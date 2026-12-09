@@ -74,7 +74,7 @@ def main():
     output = {
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "total_channels": len(channels),
-        "videos": all_videos[:500]
+        "videos": all_videos[:1500]
     }
     with open("videos.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False)
