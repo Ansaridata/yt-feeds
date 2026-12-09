@@ -399,4 +399,8 @@
       renderTabs();
       renderVideos();
     }).catch(() => {
-      document.getElementById("video
+            document.getElementById("videoList").innerHTML = `<div class="empty">Data load nahi ho paya. Thodi der baad refresh karein.</div>`;
+    });
+  </script>
+</body>
+</html>
