@@ -5,37 +5,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My YouTube Categories</title>
   <style>
-    :root { --bg: #0f0f0f; --card: #1c1c1c; --text: #f1f1f1; --muted: #aaa; --accent: #ff0033; --pill: #272727; }
+    :root { --bg: #0f0f0f; --card: #1c1c1c; --text: #f1f1f1; --muted: #aaa; --accent: #ff0033; --pill: #272727; --border: #303030; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
-    header { position: sticky; top: 0; background: rgba(15,15,15,0.95); backdrop-filter: blur(8px); z-index: 10; padding: 12px 14px 8px; border-bottom: 1px solid #262626; }
-    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 50px; }
+    header { position: sticky; top: 0; background: rgba(15,15,15,0.96); backdrop-filter: blur(8px); z-index: 10; padding: 12px 14px 8px; border-bottom: 1px solid #262626; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
     h1 { font-size: 18px; font-weight: 700; }
     .meta { font-size: 11px; color: var(--muted); }
+    .hdr-btn { background: #262626; border: 1px solid #3a3a3a; color: var(--text); padding: 6px 11px; border-radius: 16px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .controls { display: flex; gap: 8px; margin-bottom: 10px; }
-    input[type="search"] { flex: 1; background: var(--pill); border: 1px solid #333; color: var(--text); padding: 8px 12px; border-radius: 20px; font-size: 14px; outline: none; }
-    .toggle-btn { background: var(--pill); border: 1px solid #333; color: var(--text); padding: 8px 12px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    input[type="search"], input[type="text"] { flex: 1; background: var(--pill); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 20px; font-size: 14px; outline: none; }
+    .toggle-btn { background: var(--pill); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; }
     .toggle-btn.active { background: #3a1d22; border-color: var(--accent); color: #ff6b81; }
     .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
     .tabs::-webkit-scrollbar { display: none; }
     .tab { background: var(--pill); color: var(--text); border: none; padding: 7px 14px; border-radius: 16px; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
     .tab.active { background: var(--text); color: var(--bg); font-weight: 600; }
-    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 14px; max-width: 700px; margin: 0 auto; }
-    .card { display: flex; gap: 12px; background: var(--card); border-radius: 12px; overflow: hidden; text-decoration: none; color: inherit; padding: 8px; }
-    .thumb-wrap { position: relative; width: 145px; min-width: 145px; aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; background: #000; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 14px; max-width: 700px; margin: 0 auto; }
+    .card { display: flex; gap: 12px; background: var(--card); border-radius: 12px; padding: 8px; align-items: flex-start; }
+    .thumb-wrap { position: relative; width: 140px; min-width: 140px; aspect-ratio: 16/9; border-radius: 8px; overflow: hidden; background: #000; display: block; }
     .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; }
-    .badge { position: absolute; bottom: 4px; right: 4px; background: rgba(0,0,0,0.8); font-size: 10px; padding: 2px 5px; border-radius: 4px; }
-    .info { display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
-    .title { font-size: 14px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; gap: 6px; }
+    .title { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--text); text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .sub-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 65%; }
+    .cat-chip { background: #2c2c2c; border: 1px solid #3f3f3f; color: #ddd; font-size: 11px; padding: 3px 8px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+    .cat-chip.assigned { background: #1e3226; border-color: #2e6f40; color: #7ee29a; }
     .empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
+
+    /* Modal / Bottom Sheet */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
+    .modal-bg.open { display: flex; }
+    .sheet { background: #181818; width: 100%; max-width: 600px; max-height: 85vh; border-radius: 18px 18px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #333; }
+    .sheet-hdr { display: flex; justify-content: space-between; align-items: center; }
+    .sheet-title { font-size: 16px; font-weight: 700; }
+    .close-btn { background: #2b2b2b; border: none; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+    .cat-grid { display: flex; flex-wrap: wrap; gap: 8px; max-height: 220px; overflow-y: auto; }
+    .cat-option { background: #272727; border: 1px solid #3c3c3c; color: #fff; padding: 8px 14px; border-radius: 18px; font-size: 13px; cursor: pointer; }
+    .cat-option.selected { background: #fff; color: #000; font-weight: 600; }
+    .new-cat-row { display: flex; gap: 8px; }
+    .save-btn { background: var(--accent); color: #fff; border: none; padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .ch-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
+    .ch-item { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 10px 12px; border-radius: 10px; gap: 10px; }
+    .ch-name { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .backup-bar { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 8px 12px; border-radius: 10px; font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
   <header>
     <div class="top-bar">
-      <h1>My Feed</h1>
-      <span class="meta" id="metaText">Loading...</span>
+      <div>
+        <h1>My Feed</h1>
+        <span class="meta" id="metaText">Loading...</span>
+      </div>
+      <button class="hdr-btn" id="openManagerBtn">Channels</button>
     </div>
     <div class="controls">
       <input type="search" id="searchInput" placeholder="Search video or channel..." />
@@ -43,12 +66,75 @@
     </div>
     <div class="tabs" id="categoryTabs"></div>
   </header>
+
   <main class="grid" id="videoList"></main>
 
+  <!-- Category Picker Sheet -->
+  <div class="modal-bg" id="pickerModal">
+    <div class="sheet">
+      <div class="sheet-hdr">
+        <span class="sheet-title" id="pickerChannelName">Select Category</span>
+        <button class="close-btn" onclick="closePicker()">✕</button>
+      </div>
+      <div class="new-cat-row">
+        <input type="text" id="newCatInput" placeholder="Nayi category likhein (e.g. Tech, Study)..." />
+        <button class="save-btn" onclick="saveNewCat()">Add</button>
+      </div>
+      <div class="cat-grid" id="pickerOptions"></div>
+    </div>
+  </div>
+
+  <!-- All Channels Manager Sheet -->
+  <div class="modal-bg" id="managerModal">
+    <div class="sheet" style="height: 82vh;">
+      <div class="sheet-hdr">
+        <span class="sheet-title" id="managerTitle">All Channels</span>
+        <button class="close-btn" onclick="closeManager()">✕</button>
+      </div>
+      <div class="backup-bar">
+        <span>GitHub CSV backup ke liye:</span>
+        <button class="hdr-btn" id="copyCsvBtn" onclick="copyUpdatedCSV()">Copy CSV</button>
+      </div>
+      <div class="controls" style="margin-bottom:0;">
+        <input type="search" id="chSearchInput" placeholder="Channel search karein..." />
+        <button class="toggle-btn" id="onlyUncatBtn">Uncategorized</button>
+      </div>
+      <div class="ch-list" id="allChannelsList"></div>
+    </div>
+  </div>
+
   <script>
+    const STORAGE_KEY = "yt_custom_categories_v1";
+    let customCats = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     let allVideos = [];
-    let selectedCat = "All";
+    let allChannels = []; // { id, url, title, csvCat }
+    let selectedTab = "All";
     let hideShorts = true;
+    let editingChannel = null; // { id, title }
+    let filterUncatOnly = false;
+
+    function esc(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function getCategory(channelId, fallback = "Uncategorized") {
+      return customCats[channelId] || fallback || "Uncategorized";
+    }
+
+    function setChannelCategory(channelId, catName) {
+      const clean = catName.trim();
+      if (!clean || clean === "Uncategorized") {
+        delete customCats[channelId];
+      } else {
+        customCats[channelId] = clean;
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(customCats));
+      renderTabs();
+      renderVideos();
+      if (document.getElementById("managerModal").classList.contains("open")) {
+        renderManagerList();
+      }
+    }
 
     function timeAgo(iso) {
       const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -57,49 +143,178 @@
       return Math.floor(diff / 86400) + "d ago";
     }
 
-    function renderTabs() {
-      const cats = new Set(allVideos.map(v => v.category));
-      const sorted = ["All", ...Array.from(cats).filter(c => c !== "Uncategorized").sort()];
-      if (cats.has("Uncategorized")) sorted.push("Uncategorized");
+    function getAllKnownCategories() {
+      const set = new Set(["Tech", "Study", "News", "Finance", "Entertainment"]);
+      Object.values(customCats).forEach(c => set.add(c));
+      allChannels.forEach(ch => { if (ch.csvCat && ch.csvCat !== "Uncategorized") set.add(ch.csvCat); });
+      allVideos.forEach(v => { if (v.category && v.category !== "Uncategorized") set.add(v.category); });
+      return Array.from(set).sort();
+    }
 
-      const container = document.getElementById("categoryTabs");
-      container.innerHTML = sorted.map(c =>
-        `<button class="tab ${c === selectedCat ? 'active' : ''}" onclick="setCat('${c.replace(/'/g, "\\'")}')">${c}</button>`
+    function renderTabs() {
+      const activeCats = new Set();
+      allVideos.forEach(v => activeCats.add(getCategory(v.channel_id, v.category)));
+      Object.values(customCats).forEach(c => activeCats.add(c));
+
+      const sorted = ["All", ...Array.from(activeCats).filter(c => c !== "Uncategorized").sort()];
+      if (activeCats.has("Uncategorized")) sorted.push("Uncategorized");
+
+      document.getElementById("categoryTabs").innerHTML = sorted.map(c =>
+        `<button class="tab ${c === selectedTab ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`
       ).join("");
     }
 
-    function setCat(c) {
-      selectedCat = c;
+    document.getElementById("categoryTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn) return;
+      selectedTab = btn.dataset.cat;
       renderTabs();
       renderVideos();
-    }
+    });
 
     function renderVideos() {
       const q = document.getElementById("searchInput").value.toLowerCase();
       const filtered = allVideos.filter(v => {
+        const cat = getCategory(v.channel_id, v.category);
         if (hideShorts && v.is_short) return false;
-        if (selectedCat !== "All" && v.category !== selectedCat) return false;
+        if (selectedTab !== "All" && cat !== selectedTab) return false;
         if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return false;
         return true;
       });
 
       const list = document.getElementById("videoList");
       if (!filtered.length) {
-        list.innerHTML = `<div class="empty">Koi video nahi mila.</div>`;
+        list.innerHTML = `<div class="empty">Is category me abhi koi video nahi hai.</div>`;
         return;
       }
-      list.innerHTML = filtered.slice(0, 120).map(v => `
-        <a class="card" href="${v.link}" target="_blank" rel="noopener">
-          <div class="thumb-wrap">
-            <img src="${v.thumb}" loading="lazy" alt="" />
-            <span class="badge">${v.category}</span>
-          </div>
+      list.innerHTML = filtered.slice(0, 150).map(v => {
+        const cat = getCategory(v.channel_id, v.category);
+        const isAssigned = cat !== "Uncategorized";
+        return `
+        <div class="card">
+          <a class="thumb-wrap" href="${esc(v.link)}" target="_blank" rel="noopener">
+            <img src="${esc(v.thumb)}" loading="lazy" alt="" />
+          </a>
           <div class="info">
-            <div class="title">${v.title}</div>
-            <div class="sub">${v.channel} • ${timeAgo(v.published)}</div>
+            <a class="title" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.title)}</a>
+            <div class="sub-row">
+              <span class="sub">${esc(v.channel)} • ${timeAgo(v.published)}</span>
+              <button class="cat-chip ${isAssigned ? 'assigned' : ''}" data-cid="${esc(v.channel_id)}" data-cname="${esc(v.channel)}">
+                ${isAssigned ? esc(cat) : '+ Cat'}
+              </button>
+            </div>
           </div>
-        </a>
-      `).join("");
+        </div>`;
+      }).join("");
+    }
+
+    document.getElementById("videoList").addEventListener("click", (e) => {
+      const chip = e.target.closest(".cat-chip");
+      if (!chip) return;
+      openPicker(chip.dataset.cid, chip.dataset.cname);
+    });
+
+    function openPicker(cid, cname) {
+      editingChannel = { id: cid, title: cname };
+      document.getElementById("pickerChannelName").textContent = cname;
+      document.getElementById("newCatInput").value = "";
+      const current = getCategory(cid);
+      const cats = ["Uncategorized", ...getAllKnownCategories()];
+      document.getElementById("pickerOptions").innerHTML = cats.map(c =>
+        `<button class="cat-option ${c === current ? 'selected' : ''}" data-val="${esc(c)}">${esc(c)}</button>`
+      ).join("");
+      document.getElementById("pickerModal").classList.add("open");
+    }
+
+    document.getElementById("pickerOptions").addEventListener("click", (e) => {
+      const opt = e.target.closest(".cat-option");
+      if (!opt || !editingChannel) return;
+      setChannelCategory(editingChannel.id, opt.dataset.val);
+      closePicker();
+    });
+
+    function saveNewCat() {
+      const val = document.getElementById("newCatInput").value.trim();
+      if (!val || !editingChannel) return;
+      setChannelCategory(editingChannel.id, val);
+      closePicker();
+    }
+
+    function closePicker() {
+      document.getElementById("pickerModal").classList.remove("open");
+      editingChannel = null;
+    }
+
+    // Channel Manager
+    document.getElementById("openManagerBtn").addEventListener("click", () => {
+      document.getElementById("managerTitle").textContent = `Channels (${allChannels.length})`;
+      renderManagerList();
+      document.getElementById("managerModal").classList.add("open");
+    });
+
+    function closeManager() {
+      document.getElementById("managerModal").classList.remove("open");
+    }
+
+    document.getElementById("chSearchInput").addEventListener("input", renderManagerList);
+    document.getElementById("onlyUncatBtn").addEventListener("click", (e) => {
+      filterUncatOnly = !filterUncatOnly;
+      e.target.classList.toggle("active", filterUncatOnly);
+      renderManagerList();
+    });
+
+    function renderManagerList() {
+      const q = document.getElementById("chSearchInput").value.toLowerCase();
+      const filtered = allChannels.filter(ch => {
+        const cat = getCategory(ch.id, ch.csvCat);
+        if (filterUncatOnly && cat !== "Uncategorized") return false;
+        if (q && !ch.title.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById("allChannelsList").innerHTML = filtered.slice(0, 200).map(ch => {
+        const cat = getCategory(ch.id, ch.csvCat);
+        const isAssigned = cat !== "Uncategorized";
+        return `
+          <div class="ch-item">
+            <span class="ch-name">${esc(ch.title)}</span>
+            <button class="cat-chip ${isAssigned ? 'assigned' : ''}" data-cid="${esc(ch.id)}" data-cname="${esc(ch.title)}">
+              ${isAssigned ? esc(cat) : '+ Cat'}
+            </button>
+          </div>`;
+      }).join("") || `<div class="empty">Koi channel nahi mila.</div>`;
+    }
+
+    document.getElementById("allChannelsList").addEventListener("click", (e) => {
+      const chip = e.target.closest(".cat-chip");
+      if (!chip) return;
+      openPicker(chip.dataset.cid, chip.dataset.cname);
+    });
+
+    function parseCSVLine(line) {
+      const res = [];
+      let cur = "", inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { res.push(cur); cur = ""; }
+        else { cur += ch; }
+      }
+      res.push(cur);
+      return res;
+    }
+
+    function copyUpdatedCSV() {
+      const lines = ["Channel Id,Channel Url,Channel Title,Category"];
+      allChannels.forEach(ch => {
+        const cat = getCategory(ch.id, ch.csvCat);
+        const safeTitle = ch.title.includes(",") ? `"${ch.title.replace(/"/g, '""')}"` : ch.title;
+        lines.push(`${ch.id},${ch.url},${safeTitle},${cat === "Uncategorized" ? "" : cat}`);
+      });
+      navigator.clipboard.writeText(lines.join("\n")).then(() => {
+        const btn = document.getElementById("copyCsvBtn");
+        btn.textContent = "Copied!";
+        setTimeout(() => btn.textContent = "Copy CSV", 2000);
+      });
     }
 
     document.getElementById("searchInput").addEventListener("input", renderVideos);
@@ -109,17 +324,43 @@
       renderVideos();
     });
 
-    fetch("videos.json?t=" + Date.now())
-      .then(r => r.json())
-      .then(data => {
-        allVideos = data.videos || [];
-        document.getElementById("metaText").textContent = `${data.total_channels} ch • Updated ${timeAgo(data.updated_at)}`;
-        renderTabs();
-        renderVideos();
-      })
-      .catch(() => {
-        document.getElementById("videoList").innerHTML = `<div class="empty">Data abhi ready nahi hai. GitHub me Actions tab par jakar workflow run karein.</div>`;
+    // Load videos + full channel list
+    Promise.all([
+      fetch("videos.json?t=" + Date.now()).then(r => r.json()),
+      fetch("subscriptions.csv?t=" + Date.now()).then(r => r.text()).catch(() => "")
+    ]).then(([data, csvText]) => {
+      allVideos = (data.videos || []).map(v => {
+        if (!v.channel_id && v.link) {
+          // fallback match by channel title later
+        }
+        return v;
       });
+
+      const titleToId = {};
+      csvText.split(/\r?\n/).forEach(line => {
+        if (!line.trim()) return;
+        const cols = parseCSVLine(line);
+        const cid = (cols[0] || "").trim();
+        if (!cid.startsWith("UC")) return;
+        const url = (cols[1] || `http://www.youtube.com/channel/${cid}`).trim();
+        const title = (cols[2] || "Channel").trim();
+        const csvCat = (cols[3] || "").trim();
+        allChannels.push({ id: cid, url, title, csvCat });
+        titleToId[title.toLowerCase()] = cid;
+      });
+
+      allVideos.forEach(v => {
+        if (!v.channel_id) {
+          v.channel_id = titleToId[(v.channel || "").toLowerCase()] || v.channel;
+        }
+      });
+
+      document.getElementById("metaText").textContent = `${data.total_channels} ch • Updated ${timeAgo(data.updated_at)}`;
+      renderTabs();
+      renderVideos();
+    }).catch(() => {
+      document.getElementById("videoList").innerHTML = `<div class="empty">Data load nahi ho paya. Thodi der baad refresh karein.</div>`;
+    });
   </script>
 </body>
 </html>
