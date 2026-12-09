@@ -1,9 +1,11 @@
 import csv
 import json
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+
 
 def fetch_channel(row):
     channel_id = row["id"]
@@ -11,46 +13,51 @@ def fetch_channel(row):
     fallback_title = row["title"]
     url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
     videos = []
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            xml_data = resp.read()
-        root = ET.fromstring(xml_data)
-        
-        ch_title = fallback_title
-        for child in root:
-            if child.tag.endswith("title") and child.text:
-                ch_title = child.text.strip()
-                break
 
-        entries = [el for el in root if el.tag.endswith("entry")]
-        for entry in entries[:3]:  # Har channel ke latest 3 videos
-            vid_id, title, link, published = "", "", "", ""
-            for child in entry:
-                tag = child.tag
-                if tag.endswith("videoId") and child.text:
-                    vid_id = child.text.strip()
-                elif tag.endswith("title") and child.text:
-                    title = child.text.strip()
-                elif tag.endswith("link"):
-                    link = child.attrib.get("href", "")
-                elif tag.endswith("published") and child.text:
-                    published = child.text.strip()
-            if vid_id and title:
-                videos.append({
-                    "id": vid_id,
-                    "channel_id": channel_id,
-                    "title": title,
-                    "link": link or f"https://www.youtube.com/watch?v={vid_id}",
-                    "published": published,
-                    "channel": ch_title,
-                    "category": category,
-                    "thumb": f"https://i.ytimg.com/vi/{vid_id}/mqdefault.jpg",
-                    "is_short": "/shorts/" in link
-                })
-    except Exception:
-        pass
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                xml_data = resp.read()
+            root = ET.fromstring(xml_data)
+
+            ch_title = fallback_title
+            for child in root:
+                if child.tag.endswith("title") and child.text:
+                    ch_title = child.text.strip()
+                    break
+
+            entries = [el for el in root if el.tag.endswith("entry")]
+            for entry in entries[:3]:
+                vid_id, title, link, published = "", "", "", ""
+                for child in entry:
+                    tag = child.tag
+                    if tag.endswith("videoId") and child.text:
+                        vid_id = child.text.strip()
+                    elif tag.endswith("title") and child.text:
+                        title = child.text.strip()
+                    elif tag.endswith("link"):
+                        link = child.attrib.get("href", "")
+                    elif tag.endswith("published") and child.text:
+                        published = child.text.strip()
+                if vid_id and title:
+                    videos.append({
+                        "id": vid_id,
+                        "channel_id": channel_id,
+                        "title": title,
+                        "link": link or f"https://www.youtube.com/watch?v={vid_id}",
+                        "published": published,
+                        "channel": ch_title,
+                        "category": category,
+                        "thumb": f"https://i.ytimg.com/vi/{vid_id}/mqdefault.jpg",
+                        "is_short": "/shorts/" in link
+                    })
+            break
+        except Exception:
+            time.sleep(1)
+
     return videos
+
 
 def main():
     channels = []
@@ -67,7 +74,7 @@ def main():
             channels.append({"id": cid, "title": title, "category": cat})
 
     all_videos = []
-    with ThreadPoolExecutor(max_workers=8) as executor:
+    with ThreadPoolExecutor(max_workers=5) as executor:
         for res in executor.map(fetch_channel, channels):
             all_videos.extend(res)
 
@@ -80,6 +87,6 @@ def main():
     with open("videos.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False)
 
+
 if __name__ == "__main__":
     main()
-    
