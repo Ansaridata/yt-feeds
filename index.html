@@ -12,7 +12,7 @@
     .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
     h1 { font-size: 18px; font-weight: 700; }
     .meta { font-size: 11px; color: var(--muted); }
-    .hdr-btn { background: #262626; border: 1px solid #3a3a3a; color: var(--text); padding: 6px 11px; border-radius: 16px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .hdr-btn { background: #262626; border: 1px solid #3a3a3a; color: var(--text); padding: 6px 11px; border-radius: 16px; font-size: 12px; font-weight: 600; cursor: pointer; text-decoration: none; }
     .controls { display: flex; gap: 8px; margin-bottom: 10px; }
     input[type="search"], input[type="text"] { flex: 1; background: var(--pill); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 20px; font-size: 14px; outline: none; }
     .toggle-btn { background: var(--pill); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; }
@@ -29,26 +29,36 @@
     .title { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--text); text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .sub-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
     .sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 65%; }
-    .cat-chip { background: #2c2c2c; border: 1px solid #3f3f3f; color: #ddd; font-size: 11px; padding: 3px 8px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+    .cat-chip { background: #2c2c2c; border: 1px solid #3f3f3f; color: #ddd; font-size: 11px; padding: 4px 9px; border-radius: 10px; cursor: pointer; white-space: nowrap; }
     .cat-chip.assigned { background: #1e3226; border-color: #2e6f40; color: #7ee29a; }
-    .empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
+    .empty { text-align: center; padding: 30px 16px; color: var(--muted); font-size: 13px; }
 
     /* Modal / Bottom Sheet */
-    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
     .modal-bg.open { display: flex; }
-    .sheet { background: #181818; width: 100%; max-width: 600px; max-height: 85vh; border-radius: 18px 18px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #333; }
-    .sheet-hdr { display: flex; justify-content: space-between; align-items: center; }
-    .sheet-title { font-size: 16px; font-weight: 700; }
+    .sheet { background: #181818; width: 100%; max-width: 600px; max-height: 88vh; border-radius: 18px 18px 0 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #333; overflow-y: auto; }
+    .sheet-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .sheet-title { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hdr-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .close-btn { background: #2b2b2b; border: none; color: #fff; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; cursor: pointer; }
-    .cat-grid { display: flex; flex-wrap: wrap; gap: 8px; max-height: 220px; overflow-y: auto; }
+    .cat-grid { display: flex; flex-wrap: wrap; gap: 8px; max-height: 180px; overflow-y: auto; }
     .cat-option { background: #272727; border: 1px solid #3c3c3c; color: #fff; padding: 8px 14px; border-radius: 18px; font-size: 13px; cursor: pointer; }
     .cat-option.selected { background: #fff; color: #000; font-weight: 600; }
     .new-cat-row { display: flex; gap: 8px; }
     .save-btn { background: var(--accent); color: #fff; border: none; padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 13px; cursor: pointer; }
     .ch-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 4px; }
     .ch-item { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 10px 12px; border-radius: 10px; gap: 10px; }
-    .ch-name { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ch-name-btn { flex: 1; text-align: left; background: none; border: none; color: var(--text); font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; padding: 2px 0; }
+    .ch-name-btn span { color: var(--muted); font-size: 11px; margin-left: 4px; }
     .backup-bar { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 8px 12px; border-radius: 10px; font-size: 12px; color: var(--muted); }
+
+    /* Preview videos inside sheet */
+    .preview-box { background: #121212; border: 1px solid #2a2a2a; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .preview-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .pv-item { display: flex; gap: 10px; align-items: center; text-decoration: none; color: var(--text); }
+    .pv-item img { width: 96px; min-width: 96px; aspect-ratio: 16/9; border-radius: 6px; object-fit: cover; background: #000; }
+    .pv-title { font-size: 12px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .pv-time { font-size: 11px; color: var(--muted); margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -69,15 +79,24 @@
 
   <main class="grid" id="videoList"></main>
 
-  <!-- Category Picker Sheet -->
-  <div class="modal-bg" id="pickerModal">
+  <!-- Channel Preview + Category Picker Sheet -->
+  <div class="modal-bg" id="pickerModal" style="z-index: 60;">
     <div class="sheet">
       <div class="sheet-hdr">
-        <span class="sheet-title" id="pickerChannelName">Select Category</span>
-        <button class="close-btn" onclick="closePicker()">✕</button>
+        <span class="sheet-title" id="pickerChannelName">Channel</span>
+        <div class="hdr-actions">
+          <a class="hdr-btn" id="ytExternalLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
+          <button class="close-btn" onclick="closePicker()">✕</button>
+        </div>
       </div>
+
+      <div class="preview-box">
+        <div class="preview-label">Recent Videos Preview</div>
+        <div id="previewVideosList"></div>
+      </div>
+
       <div class="new-cat-row">
-        <input type="text" id="newCatInput" placeholder="Nayi category likhein (e.g. Tech, Study)..." />
+        <input type="text" id="newCatInput" placeholder="Nayi category likhein (e.g. Islam, Tech)..." />
         <button class="save-btn" onclick="saveNewCat()">Add</button>
       </div>
       <div class="cat-grid" id="pickerOptions"></div>
@@ -86,7 +105,7 @@
 
   <!-- All Channels Manager Sheet -->
   <div class="modal-bg" id="managerModal">
-    <div class="sheet" style="height: 82vh;">
+    <div class="sheet" style="height: 84vh;">
       <div class="sheet-hdr">
         <span class="sheet-title" id="managerTitle">All Channels</span>
         <button class="close-btn" onclick="closeManager()">✕</button>
@@ -107,10 +126,10 @@
     const STORAGE_KEY = "yt_custom_categories_v1";
     let customCats = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     let allVideos = [];
-    let allChannels = []; // { id, url, title, csvCat }
+    let allChannels = [];
     let selectedTab = "All";
     let hideShorts = true;
-    let editingChannel = null; // { id, title }
+    let editingChannel = null;
     let filterUncatOnly = false;
 
     function esc(str) {
@@ -144,7 +163,7 @@
     }
 
     function getAllKnownCategories() {
-      const set = new Set(["Tech", "Study", "News", "Finance", "Entertainment"]);
+      const set = new Set(["Islam", "Tech", "Study", "News", "Health", "Travel", "Finance"]);
       Object.values(customCats).forEach(c => set.add(c));
       allChannels.forEach(ch => { if (ch.csvCat && ch.csvCat !== "Uncategorized") set.add(ch.csvCat); });
       allVideos.forEach(v => { if (v.category && v.category !== "Uncategorized") set.add(v.category); });
@@ -218,6 +237,32 @@
       editingChannel = { id: cid, title: cname };
       document.getElementById("pickerChannelName").textContent = cname;
       document.getElementById("newCatInput").value = "";
+
+      const ytUrl = cid.startsWith("UC")
+        ? `https://www.youtube.com/channel/${cid}/videos`
+        : `https://www.youtube.com/results?search_query=${encodeURIComponent(cname)}`;
+      document.getElementById("ytExternalLink").href = ytUrl;
+
+      // Render channel preview videos
+      const chVids = allVideos.filter(v =>
+        v.channel_id === cid || (v.channel || "").toLowerCase() === (cname || "").toLowerCase()
+      ).slice(0, 3);
+
+      const pvBox = document.getElementById("previewVideosList");
+      if (chVids.length) {
+        pvBox.innerHTML = chVids.map(v => `
+          <a class="pv-item" href="${esc(v.link)}" target="_blank" rel="noopener">
+            <img src="${esc(v.thumb)}" loading="lazy" alt="" />
+            <div>
+              <div class="pv-title">${esc(v.title)}</div>
+              <div class="pv-time">${timeAgo(v.published)}</div>
+            </div>
+          </a>
+        `).join("");
+      } else {
+        pvBox.innerHTML = `<div style="font-size:12px; color:#888;">Is channel ke videos cache me nahi hain — upar <b>YouTube ↗</b> par tap karke preview dekhein.</div>`;
+      }
+
       const current = getCategory(cid);
       const cats = ["Uncategorized", ...getAllKnownCategories()];
       document.getElementById("pickerOptions").innerHTML = cats.map(c =>
@@ -271,12 +316,14 @@
         if (q && !ch.title.toLowerCase().includes(q)) return false;
         return true;
       });
-      document.getElementById("allChannelsList").innerHTML = filtered.slice(0, 200).map(ch => {
+      document.getElementById("allChannelsList").innerHTML = filtered.slice(0, 250).map(ch => {
         const cat = getCategory(ch.id, ch.csvCat);
         const isAssigned = cat !== "Uncategorized";
         return `
           <div class="ch-item">
-            <span class="ch-name">${esc(ch.title)}</span>
+            <button class="ch-name-btn" data-cid="${esc(ch.id)}" data-cname="${esc(ch.title)}">
+              ${esc(ch.title)} <span>• Preview</span>
+            </button>
             <button class="cat-chip ${isAssigned ? 'assigned' : ''}" data-cid="${esc(ch.id)}" data-cname="${esc(ch.title)}">
               ${isAssigned ? esc(cat) : '+ Cat'}
             </button>
@@ -285,9 +332,9 @@
     }
 
     document.getElementById("allChannelsList").addEventListener("click", (e) => {
-      const chip = e.target.closest(".cat-chip");
-      if (!chip) return;
-      openPicker(chip.dataset.cid, chip.dataset.cname);
+      const btn = e.target.closest("[data-cid]");
+      if (!btn) return;
+      openPicker(btn.dataset.cid, btn.dataset.cname);
     });
 
     function parseCSVLine(line) {
@@ -324,18 +371,11 @@
       renderVideos();
     });
 
-    // Load videos + full channel list
     Promise.all([
       fetch("videos.json?t=" + Date.now()).then(r => r.json()),
       fetch("subscriptions.csv?t=" + Date.now()).then(r => r.text()).catch(() => "")
     ]).then(([data, csvText]) => {
-      allVideos = (data.videos || []).map(v => {
-        if (!v.channel_id && v.link) {
-          // fallback match by channel title later
-        }
-        return v;
-      });
-
+      allVideos = data.videos || [];
       const titleToId = {};
       csvText.split(/\r?\n/).forEach(line => {
         if (!line.trim()) return;
@@ -359,8 +399,4 @@
       renderTabs();
       renderVideos();
     }).catch(() => {
-      document.getElementById("videoList").innerHTML = `<div class="empty">Data load nahi ho paya. Thodi der baad refresh karein.</div>`;
-    });
-  </script>
-</body>
-</html>
+      document.getElementById("video
