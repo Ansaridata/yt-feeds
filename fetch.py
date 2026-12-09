@@ -24,7 +24,7 @@ def fetch_channel(row):
                 break
 
         entries = [el for el in root if el.tag.endswith("entry")]
-        for entry in entries[:6]:  # Har channel ke latest 6 videos
+        for entry in entries[:3]:  # Har channel ke latest 3 videos
             vid_id, title, link, published = "", "", "", ""
             for child in entry:
                 tag = child.tag
@@ -39,6 +39,7 @@ def fetch_channel(row):
             if vid_id and title:
                 videos.append({
                     "id": vid_id,
+                    "channel_id": channel_id,
                     "title": title,
                     "link": link or f"https://www.youtube.com/watch?v={vid_id}",
                     "published": published,
@@ -74,11 +75,11 @@ def main():
     output = {
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "total_channels": len(channels),
-        "videos": all_videos[:1500]
+        "videos": all_videos
     }
     with open("videos.json", "w", encoding="utf-8") as f:
         json.dump(output, f, ensure_ascii=False)
 
 if __name__ == "__main__":
     main()
-  
+    
