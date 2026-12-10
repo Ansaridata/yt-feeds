@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23ff0033'/%3E%3Cpolygon points='205,155 205,357 365,256' fill='%23ffffff'/%3E%3C/svg%3E" />
   <title>My YouTube Categories</title>
   <style>
     :root { --bg:#0f0f0f; --card:#1c1c1c; --text:#f1f1f1; --muted:#aaa; --accent:#ff0033; --pill:#272727; --border:#303030; }
@@ -97,8 +101,8 @@
     <div class="filter-row">
       <button class="toggle-btn active" id="videosToggle">Videos</button>
       <button class="toggle-btn" id="shortsToggle">Shorts</button>
-      <button class="toggle-btn" id="watchedToggle">Hide Watched</button>
-      <button class="toggle-btn" id="ignoredToggle">Hide Ignored</button>
+      <button class="toggle-btn active" id="watchedToggle">Hide Watched</button>
+      <button class="toggle-btn active" id="ignoredToggle">Hide Ignored</button>
     </div>
     <div class="tabs" id="categoryTabs"></div>
   </header>
@@ -150,15 +154,20 @@
   </div>
 
   <script>
-    const CAT_KEY = "yt_custom_categories_v1", ADD_KEY = "yt_added_channels_v1", DEL_KEY = "yt_deleted_channels_v1", WATCH_KEY = "yt_watched_v1", IGN_KEY = "yt_ignored_v1", TOK_KEY = "yt_gh_token_v1";
+    const CAT_KEY = "yt_custom_categories_v1", ADD_KEY = "yt_added_channels_v1", DEL_KEY = "yt_deleted_channels_v1", WATCH_KEY = "yt_watched_v1", IGN_KEY = "yt_ignored_v1", TOK_KEY = "yt_gh_token_v1", PREF_KEY = "yt_prefs_v1";
     const REPO_API = "https://api.github.com/repos/Ansaridata/yt-feeds";
     let customCats = JSON.parse(localStorage.getItem(CAT_KEY) || "{}");
     let addedChs = JSON.parse(localStorage.getItem(ADD_KEY) || "[]");
     let deletedChs = JSON.parse(localStorage.getItem(DEL_KEY) || "{}");
     let watchedMap = JSON.parse(localStorage.getItem(WATCH_KEY) || "{}");
     let ignoredMap = JSON.parse(localStorage.getItem(IGN_KEY) || "{}");
+    let prefs = JSON.parse(localStorage.getItem(PREF_KEY) || "null") || { showVideos: true, showShorts: false, hideWatched: true, hideIgnored: true };
     let allVideos = [], csvChannels = [], lastUploadMap = {}, videoCatMap = {}, syncTimer = null;
-    let selectedTab = "All", showVideos = true, showShorts = false, hideWatched = false, hideIgnored = false, editingChannel = null, filterUncatOnly = false, sortMode = "az";
+    let selectedTab = "All", showVideos = prefs.showVideos !== false, showShorts = Boolean(prefs.showShorts), hideWatched = prefs.hideWatched !== false, hideIgnored = prefs.hideIgnored !== false, editingChannel = null, filterUncatOnly = false, sortMode = "az";
+
+    function savePrefs() {
+      localStorage.setItem(PREF_KEY, JSON.stringify({ showVideos, showShorts, hideWatched, hideIgnored }));
+    }
 
     const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const getCategory = (cid, fb = "Uncategorized") => customCats[cid] || fb || videoCatMap[cid] || "Uncategorized";
@@ -531,35 +540,36 @@
 
     const vidBtn = document.getElementById("videosToggle");
     const shBtn = document.getElementById("shortsToggle");
-    function syncTypeBtns() {
+    const wTogBtn = document.getElementById("watchedToggle");
+    const iTogBtn = document.getElementById("ignoredToggle");
+
+    function syncFilterBtns() {
       vidBtn.classList.toggle("active", showVideos);
       shBtn.classList.toggle("active", showShorts);
+      wTogBtn.classList.toggle("active", hideWatched);
+      iTogBtn.classList.toggle("active", hideIgnored);
     }
+    syncFilterBtns();
+
     vidBtn.addEventListener("click", () => {
       if (showVideos && !showShorts) { showVideos = false; showShorts = true; }
       else { showVideos = !showVideos; }
-      syncTypeBtns();
-      renderTabs();
-      renderVideos();
+      savePrefs(); syncFilterBtns(); renderTabs(); renderVideos();
     });
     shBtn.addEventListener("click", () => {
       if (showShorts && !showVideos) { showShorts = false; showVideos = true; }
       else { showShorts = !showShorts; }
-      syncTypeBtns();
-      renderTabs();
-      renderVideos();
+      savePrefs(); syncFilterBtns(); renderTabs(); renderVideos();
     });
 
     document.getElementById("searchInput").addEventListener("input", () => { renderTabs(); renderVideos(); });
-    document.getElementById("watchedToggle").addEventListener("click", e => {
+    wTogBtn.addEventListener("click", () => {
       hideWatched = !hideWatched;
-      e.target.classList.toggle("active", hideWatched);
-      renderVideos();
+      savePrefs(); syncFilterBtns(); renderVideos();
     });
-    document.getElementById("ignoredToggle").addEventListener("click", e => {
+    iTogBtn.addEventListener("click", () => {
       hideIgnored = !hideIgnored;
-      e.target.classList.toggle("active", hideIgnored);
-      renderVideos();
+      savePrefs(); syncFilterBtns(); renderVideos();
     });
 
     async function loadFeedData() {
