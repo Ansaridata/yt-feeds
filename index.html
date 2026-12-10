@@ -29,17 +29,19 @@
     .tab .cnt { opacity:0.72; font-size:11px; margin-left:2px; }
     .grid { display:grid; grid-template-columns:1fr; gap:12px; padding:14px; max-width:750px; margin:0 auto; }
     .card { display:flex; gap:12px; background:var(--card); border-radius:12px; padding:8px; align-items:flex-start; transition:opacity 0.2s; }
-    .card.watched { opacity:0.55; }
+    .card.watched, .card.ignored { opacity:0.52; }
     .thumb-wrap { position:relative; width:140px; min-width:140px; aspect-ratio:16/9; border-radius:8px; overflow:hidden; background:#000; display:block; }
     .thumb-wrap img { width:100%; height:100%; object-fit:cover; }
     .w-badge { position:absolute; bottom:4px; left:4px; background:rgba(0,0,0,0.82); color:#7ee29a; font-size:10px; font-weight:600; padding:2px 6px; border-radius:4px; }
+    .w-badge.ign { color:#ff7b89; }
     .info { flex:1; display:flex; flex-direction:column; justify-content:space-between; min-width:0; gap:6px; }
     .title { font-size:14px; font-weight:600; line-height:1.3; color:var(--text); text-decoration:none; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
     .sub-row { display:flex; align-items:center; justify-content:space-between; gap:6px; }
     .sub { font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .card-acts { display:flex; align-items:center; gap:5px; flex-shrink:0; }
-    .w-btn { background:#272727; border:1px solid #3a3a3a; color:#aaa; font-size:11px; padding:4px 7px; border-radius:10px; cursor:pointer; }
+    .w-btn, .ign-btn { background:#272727; border:1px solid #3a3a3a; color:#aaa; font-size:11px; padding:4px 7px; border-radius:10px; cursor:pointer; }
     .w-btn.done { background:#1e3226; border-color:#2e6f40; color:#7ee29a; }
+    .ign-btn.done { background:#3a1d22; border-color:#7a2832; color:#ff7b89; }
     .cat-chip { background:#2c2c2c; border:1px solid #3f3f3f; color:#ddd; font-size:11px; padding:4px 9px; border-radius:10px; cursor:pointer; white-space:nowrap; }
     .cat-chip.assigned { background:#1e3226; border-color:#2e6f40; color:#7ee29a; }
     .empty { text-align:center; padding:30px 16px; color:var(--muted); font-size:13px; }
@@ -86,6 +88,7 @@
     <div class="controls">
       <input type="search" id="searchInput" placeholder="Search video or channel..." />
       <button class="toggle-btn" id="watchedToggle">Hide Watched</button>
+      <button class="toggle-btn" id="ignoredToggle">Hide Ignored</button>
       <button class="toggle-btn active" id="videosToggle">Videos</button>
       <button class="toggle-btn" id="shortsToggle">Shorts</button>
     </div>
@@ -139,14 +142,15 @@
   </div>
 
   <script>
-    const CAT_KEY = "yt_custom_categories_v1", ADD_KEY = "yt_added_channels_v1", DEL_KEY = "yt_deleted_channels_v1", WATCH_KEY = "yt_watched_v1", TOK_KEY = "yt_gh_token_v1";
+    const CAT_KEY = "yt_custom_categories_v1", ADD_KEY = "yt_added_channels_v1", DEL_KEY = "yt_deleted_channels_v1", WATCH_KEY = "yt_watched_v1", IGN_KEY = "yt_ignored_v1", TOK_KEY = "yt_gh_token_v1";
     const REPO_API = "https://api.github.com/repos/Ansaridata/yt-feeds";
     let customCats = JSON.parse(localStorage.getItem(CAT_KEY) || "{}");
     let addedChs = JSON.parse(localStorage.getItem(ADD_KEY) || "[]");
     let deletedChs = JSON.parse(localStorage.getItem(DEL_KEY) || "{}");
     let watchedMap = JSON.parse(localStorage.getItem(WATCH_KEY) || "{}");
+    let ignoredMap = JSON.parse(localStorage.getItem(IGN_KEY) || "{}");
     let allVideos = [], csvChannels = [], lastUploadMap = {}, videoCatMap = {}, syncTimer = null;
-    let selectedTab = "All", showVideos = true, showShorts = false, hideWatched = false, editingChannel = null, filterUncatOnly = false, sortMode = "az";
+    let selectedTab = "All", showVideos = true, showShorts = false, hideWatched = false, hideIgnored = false, editingChannel = null, filterUncatOnly = false, sortMode = "az";
 
     const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const getCategory = (cid, fb = "Uncategorized") => customCats[cid] || fb || videoCatMap[cid] || "Uncategorized";
@@ -166,6 +170,7 @@
       localStorage.setItem(ADD_KEY, JSON.stringify(addedChs));
       localStorage.setItem(DEL_KEY, JSON.stringify(deletedChs));
       localStorage.setItem(WATCH_KEY, JSON.stringify(watchedMap));
+      localStorage.setItem(IGN_KEY, JSON.stringify(ignoredMap));
       if (getToken(false)) {
         clearTimeout(syncTimer);
         syncTimer = setTimeout(() => syncAll(true), 2500);
@@ -205,8 +210,25 @@
 
     function toggleWatched(vidId, forceTrue = false) {
       if (!vidId) return;
-      if (forceTrue || !watchedMap[vidId]) watchedMap[vidId] = Math.floor(Date.now() / 1000);
-      else delete watchedMap[vidId];
+      if (forceTrue || !watchedMap[vidId]) {
+        watchedMap[vidId] = Math.floor(Date.now() / 1000);
+        delete ignoredMap[vidId];
+      } else {
+        delete watchedMap[vidId];
+      }
+      saveLocalAndQueueSync();
+      renderTabs();
+      renderVideos();
+    }
+
+    function toggleIgnored(vidId) {
+      if (!vidId) return;
+      if (!ignoredMap[vidId]) {
+        ignoredMap[vidId] = Math.floor(Date.now() / 1000);
+        delete watchedMap[vidId];
+      } else {
+        delete ignoredMap[vidId];
+      }
       saveLocalAndQueueSync();
       renderTabs();
       renderVideos();
@@ -237,7 +259,7 @@
         cats.add(cat);
         if (v.is_short && !showShorts) return;
         if (!v.is_short && !showVideos) return;
-        if (hideWatched && watchedMap[v.id]) return;
+        if (watchedMap[v.id] || ignoredMap[v.id]) return;
         if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return;
         counts.All = (counts.All || 0) + 1;
         counts[cat] = (counts[cat] || 0) + 1;
@@ -265,6 +287,7 @@
         if (v.is_short && !showShorts) return false;
         if (!v.is_short && !showVideos) return false;
         if (hideWatched && watchedMap[v.id]) return false;
+        if (hideIgnored && ignoredMap[v.id]) return false;
         if (selectedTab !== "All" && cat !== selectedTab) return false;
         if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return false;
         return true;
@@ -272,11 +295,13 @@
       const list = document.getElementById("videoList");
       if (!filtered.length) { list.innerHTML = `<div class="empty">Koi video nahi mila.</div>`; return; }
       list.innerHTML = filtered.slice(0, 150).map(v => {
-        const cat = getCategory(v.channel_id, v.category), ok = cat !== "Uncategorized", w = Boolean(watchedMap[v.id]);
-        return `<div class="card ${w ? 'watched' : ''}">
+        const cat = getCategory(v.channel_id, v.category), ok = cat !== "Uncategorized";
+        const w = Boolean(watchedMap[v.id]), ign = Boolean(ignoredMap[v.id]);
+        const badge = ign ? '<span class="w-badge ign">Ignored</span>' : w ? '<span class="w-badge">Watched</span>' : '';
+        return `<div class="card ${w ? 'watched' : ''} ${ign ? 'ignored' : ''}">
           <a class="thumb-wrap" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">
             <img src="${esc(v.thumb)}" loading="lazy" alt="" />
-            ${w ? '<span class="w-badge">Watched</span>' : ''}
+            ${badge}
           </a>
           <div class="info">
             <a class="title" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.title)}</a>
@@ -284,6 +309,7 @@
               <span class="sub">${esc(v.channel)} • ${timeAgo(v.published)}</span>
               <div class="card-acts">
                 <button class="w-btn ${w ? 'done' : ''}" data-wvid="${esc(v.id)}" title="Mark watched">✓</button>
+                <button class="ign-btn ${ign ? 'done' : ''}" data-ivid="${esc(v.id)}" title="Ignore video">✕</button>
                 <button class="cat-chip ${ok ? 'assigned' : ''}" data-cid="${esc(v.channel_id)}" data-cname="${esc(v.channel)}">${ok ? esc(cat) : '+ Cat'}</button>
               </div>
             </div>
@@ -297,6 +323,8 @@
       if (chip) { openPicker(chip.dataset.cid, chip.dataset.cname); return; }
       const wBtn = e.target.closest("[data-wvid]");
       if (wBtn) { toggleWatched(wBtn.dataset.wvid, false); return; }
+      const iBtn = e.target.closest("[data-ivid]");
+      if (iBtn) { toggleIgnored(iBtn.dataset.ivid); return; }
       const link = e.target.closest("a[data-vid]");
       if (link) toggleWatched(link.dataset.vid, true);
     });
@@ -439,7 +467,8 @@
       try {
         const headers = { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github+json" };
         const trimmedWatch = Object.fromEntries(Object.entries(watchedMap).sort((a,b) => b[1]-a[1]).slice(0, 1200));
-        const statePayload = JSON.stringify({ cats: customCats, added: addedChs, deleted: deletedChs, watched: trimmedWatch });
+        const trimmedIgnore = Object.fromEntries(Object.entries(ignoredMap).sort((a,b) => b[1]-a[1]).slice(0, 1200));
+        const statePayload = JSON.stringify({ cats: customCats, added: addedChs, deleted: deletedChs, watched: trimmedWatch, ignored: trimmedIgnore });
         await putRepoFile("state.json", statePayload, headers, "Sync feed state");
         await putRepoFile("subscriptions.csv", buildCSVText(), headers, "Sync subscriptions");
         btn.textContent = "Synced ✓"; btn.classList.add("ok");
@@ -519,7 +548,11 @@
     document.getElementById("watchedToggle").addEventListener("click", e => {
       hideWatched = !hideWatched;
       e.target.classList.toggle("active", hideWatched);
-      renderTabs();
+      renderVideos();
+    });
+    document.getElementById("ignoredToggle").addEventListener("click", e => {
+      hideIgnored = !hideIgnored;
+      e.target.classList.toggle("active", hideIgnored);
       renderVideos();
     });
 
@@ -533,6 +566,7 @@
         customCats = { ...remoteState.cats, ...customCats };
         deletedChs = { ...remoteState.deleted, ...deletedChs };
         watchedMap = { ...remoteState.watched, ...watchedMap };
+        ignoredMap = { ...remoteState.ignored, ...ignoredMap };
         const seen = new Set(addedChs.map(c => c.id));
         (remoteState.added || []).forEach(c => { if (!seen.has(c.id)) addedChs.push(c); });
       }
