@@ -18,10 +18,10 @@
     .hdr-btn { background:#262626; border:1px solid #3a3a3a; color:var(--text); padding:6px 11px; border-radius:16px; font-size:12px; font-weight:600; cursor:pointer; text-decoration:none; white-space:nowrap; }
     .hdr-btn.ok { border-color:#2e6f40; color:#7ee29a; }
     .del-btn { background:#3a181c; border:1px solid #7a2832; color:#ff7b89; padding:6px 10px; border-radius:16px; font-size:12px; font-weight:600; cursor:pointer; }
-    .controls { display:flex; gap:8px; margin-bottom:10px; }
-    input[type="search"], input[type="text"] { flex:1; background:var(--pill); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:20px; font-size:13px; outline:none; min-width:0; }
+    .controls { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+    input[type="search"], input[type="text"] { flex:1; background:var(--pill); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:20px; font-size:13px; outline:none; min-width:140px; }
     .toggle-btn { background:var(--pill); border:1px solid var(--border); color:var(--text); padding:8px 11px; border-radius:20px; font-size:12px; white-space:nowrap; cursor:pointer; }
-    .toggle-btn.active { background:#3a1d22; border-color:var(--accent); color:#ff6b81; }
+    .toggle-btn.active { background:#3a1d22; border-color:var(--accent); color:#ff6b81; font-weight:600; }
     .tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; }
     .tabs::-webkit-scrollbar { display:none; }
     .tab { background:var(--pill); color:var(--text); border:none; padding:7px 14px; border-radius:16px; font-size:13px; font-weight:500; white-space:nowrap; cursor:pointer; }
@@ -85,7 +85,8 @@
     <div class="controls">
       <input type="search" id="searchInput" placeholder="Search video or channel..." />
       <button class="toggle-btn" id="watchedToggle">Hide Watched</button>
-      <button class="toggle-btn active" id="shortsToggle">No Shorts</button>
+      <button class="toggle-btn active" id="videosToggle">Videos</button>
+      <button class="toggle-btn" id="shortsToggle">Shorts</button>
     </div>
     <div class="tabs" id="categoryTabs"></div>
   </header>
@@ -144,7 +145,7 @@
     let deletedChs = JSON.parse(localStorage.getItem(DEL_KEY) || "{}");
     let watchedMap = JSON.parse(localStorage.getItem(WATCH_KEY) || "{}");
     let allVideos = [], csvChannels = [], lastUploadMap = {}, syncTimer = null;
-    let selectedTab = "All", hideShorts = true, hideWatched = false, editingChannel = null, filterUncatOnly = false, sortMode = "az";
+    let selectedTab = "All", showVideos = true, showShorts = false, hideWatched = false, editingChannel = null, filterUncatOnly = false, sortMode = "az";
 
     const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const getCategory = (cid, fb = "Uncategorized") => customCats[cid] || fb || "Uncategorized";
@@ -238,7 +239,8 @@
       const filtered = allVideos.filter(v => {
         if (isDeleted(v.channel_id, v.channel)) return false;
         const cat = getCategory(v.channel_id, v.category);
-        if (hideShorts && v.is_short) return false;
+        if (v.is_short && !showShorts) return false;
+        if (!v.is_short && !showVideos) return false;
         if (hideWatched && watchedMap[v.id]) return false;
         if (selectedTab !== "All" && cat !== selectedTab) return false;
         if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return false;
@@ -467,8 +469,26 @@
       return res;
     }
 
+    const vidBtn = document.getElementById("videosToggle");
+    const shBtn = document.getElementById("shortsToggle");
+    function syncTypeBtns() {
+      vidBtn.classList.toggle("active", showVideos);
+      shBtn.classList.toggle("active", showShorts);
+    }
+    vidBtn.addEventListener("click", () => {
+      if (showVideos && !showShorts) { showVideos = false; showShorts = true; }
+      else { showVideos = !showVideos; }
+      syncTypeBtns();
+      renderVideos();
+    });
+    shBtn.addEventListener("click", () => {
+      if (showShorts && !showVideos) { showShorts = false; showVideos = true; }
+      else { showShorts = !showShorts; }
+      syncTypeBtns();
+      renderVideos();
+    });
+
     document.getElementById("searchInput").addEventListener("input", renderVideos);
-    document.getElementById("shortsToggle").addEventListener("click", e => { hideShorts = !hideShorts; e.target.classList.toggle("active", hideShorts); renderVideos(); });
     document.getElementById("watchedToggle").addEventListener("click", e => { hideWatched = !hideWatched; e.target.classList.toggle("active", hideWatched); renderVideos(); });
 
     async function loadFeedData() {
