@@ -144,11 +144,11 @@
     let addedChs = JSON.parse(localStorage.getItem(ADD_KEY) || "[]");
     let deletedChs = JSON.parse(localStorage.getItem(DEL_KEY) || "{}");
     let watchedMap = JSON.parse(localStorage.getItem(WATCH_KEY) || "{}");
-    let allVideos = [], csvChannels = [], lastUploadMap = {}, syncTimer = null;
+    let allVideos = [], csvChannels = [], lastUploadMap = {}, videoCatMap = {}, syncTimer = null;
     let selectedTab = "All", showVideos = true, showShorts = false, hideWatched = false, editingChannel = null, filterUncatOnly = false, sortMode = "az";
 
     const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-    const getCategory = (cid, fb = "Uncategorized") => customCats[cid] || fb || "Uncategorized";
+    const getCategory = (cid, fb = "Uncategorized") => customCats[cid] || fb || videoCatMap[cid] || "Uncategorized";
     const isDeleted = (cid, title) => Boolean(deletedChs[cid] || deletedChs[(title || "").toLowerCase()]);
 
     function getToken(askIfMissing) {
@@ -191,8 +191,13 @@
 
     function setChannelCategory(cid, cat) {
       const clean = cat.trim();
-      if (!clean || clean === "Uncategorized") delete customCats[cid];
-      else customCats[cid] = clean;
+      if (!clean || clean === "Uncategorized") {
+        delete customCats[cid];
+        delete videoCatMap[cid];
+        csvChannels.forEach(c => { if (c.id === cid) c.csvCat = ""; });
+      } else {
+        customCats[cid] = clean;
+      }
       saveLocalAndQueueSync();
       refreshUI();
     }
@@ -212,8 +217,9 @@
     }
 
     function getAllKnownCategories() {
-      const set = new Set(["Islam", "Tech", "Study", "News", "Health", "Travel", "Finance"]);
+      const set = new Set(["Islam", "Tech", "Study", "News", "Health", "Travel", "Finance", "Movie Explain", "Cooking", "Sports", "Gaming"]);
       Object.values(customCats).forEach(c => set.add(c));
+      Object.values(videoCatMap).forEach(c => set.add(c));
       getMergedChannels().forEach(ch => { if (ch.csvCat && ch.csvCat !== "Uncategorized") set.add(ch.csvCat); });
       return Array.from(set).sort();
     }
@@ -295,7 +301,9 @@
           </a>`).join("")
         : `<div class="sub">Preview available nahi — upar <b>YouTube ↗</b> dekhein.</div>`;
 
-      const cur = getCategory(cid), cats = ["Uncategorized", ...getAllKnownCategories()];
+      const chObj = getMergedChannels().find(c => c.id === cid);
+      const cur = getCategory(cid, chObj ? chObj.csvCat : "");
+      const cats = ["Uncategorized", ...getAllKnownCategories()];
       document.getElementById("pickerOptions").innerHTML = cats.map(c =>
         `<button class="cat-option ${c === cur ? 'selected' : ''}" data-val="${esc(c)}">${esc(c)}</button>`
       ).join("");
@@ -505,7 +513,7 @@
         (remoteState.added || []).forEach(c => { if (!seen.has(c.id)) addedChs.push(c); });
       }
       allVideos = data.videos || [];
-      csvChannels = []; lastUploadMap = {};
+      csvChannels = []; lastUploadMap = {}; videoCatMap = {};
       const titleToId = {};
       csvText.split(/\r?\n/).forEach(line => {
         if (!line.trim()) return;
@@ -518,9 +526,15 @@
       });
       allVideos.forEach(v => {
         if (!v.channel_id) v.channel_id = titleToId[(v.channel || "").toLowerCase()] || v.channel;
+        if (v.channel_id && v.category && v.category !== "Uncategorized") {
+          videoCatMap[v.channel_id] = v.category;
+        }
         if (v.channel_id && v.published && (!lastUploadMap[v.channel_id] || v.published > lastUploadMap[v.channel_id])) {
           lastUploadMap[v.channel_id] = v.published;
         }
+      });
+      csvChannels.forEach(ch => {
+        if (!ch.csvCat && videoCatMap[ch.id]) ch.csvCat = videoCatMap[ch.id];
       });
       document.getElementById("metaText").textContent = `${getMergedChannels().length} ch • Updated ${timeAgo(data.updated_at)}`;
       refreshUI();
