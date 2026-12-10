@@ -249,4 +249,362 @@
     }
 
     function getAllKnownCategories() {
-      const set
+      const set = new Set(["Islam", "Tech", "Study", "News", "Health", "Travel", "Finance", "Movie Explain", "Cooking", "Sports", "Gaming"]);
+      Object.values(customCats).forEach(c => set.add(c));
+      Object.values(videoCatMap).forEach(c => set.add(c));
+      getMergedChannels().forEach(ch => { if (ch.csvCat && ch.csvCat !== "Uncategorized") set.add(ch.csvCat); });
+      return Array.from(set).sort();
+    }
+
+    function renderTabs() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      const cats = new Set();
+      const counts = { All: 0 };
+
+      allVideos.forEach(v => {
+        if (isDeleted(v.channel_id, v.channel)) return;
+        const cat = getCategory(v.channel_id, v.category);
+        cats.add(cat);
+        if (v.is_short && !showShorts) return;
+        if (!v.is_short && !showVideos) return;
+        if (watchedMap[v.id] || ignoredMap[v.id]) return;
+        if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return;
+        counts.All = (counts.All || 0) + 1;
+        counts[cat] = (counts[cat] || 0) + 1;
+      });
+      Object.values(customCats).forEach(c => cats.add(c));
+
+      const sorted = ["All", ...Array.from(cats).filter(c => c !== "Uncategorized").sort()];
+      if (cats.has("Uncategorized")) sorted.push("Uncategorized");
+
+      document.getElementById("categoryTabs").innerHTML = sorted.map(c =>
+        `<button class="tab ${c === selectedTab ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)} <span class="cnt">(${counts[c] || 0})</span></button>`
+      ).join("");
+    }
+
+    document.getElementById("categoryTabs").addEventListener("click", e => {
+      const btn = e.target.closest(".tab");
+      if (btn) { selectedTab = btn.dataset.cat; renderTabs(); renderVideos(); }
+    });
+
+    function renderVideos() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      const filtered = allVideos.filter(v => {
+        if (isDeleted(v.channel_id, v.channel)) return false;
+        const cat = getCategory(v.channel_id, v.category);
+        if (v.is_short && !showShorts) return false;
+        if (!v.is_short && !showVideos) return false;
+        if (hideWatched && watchedMap[v.id]) return false;
+        if (hideIgnored && ignoredMap[v.id]) return false;
+        if (selectedTab !== "All" && cat !== selectedTab) return false;
+        if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const list = document.getElementById("videoList");
+      if (!filtered.length) { list.innerHTML = `<div class="empty">Koi video nahi mila.</div>`; return; }
+      list.innerHTML = filtered.slice(0, 150).map(v => {
+        const cat = getCategory(v.channel_id, v.category), ok = cat !== "Uncategorized";
+        const w = Boolean(watchedMap[v.id]), ign = Boolean(ignoredMap[v.id]);
+        const badge = ign ? '<span class="w-badge ign">Ignored</span>' : w ? '<span class="w-badge">Watched</span>' : '';
+        return `<div class="card ${w ? 'watched' : ''} ${ign ? 'ignored' : ''}">
+          <a class="thumb-wrap" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">
+            <img src="${esc(v.thumb)}" loading="lazy" alt="" />
+            ${badge}
+          </a>
+          <div class="info">
+            <a class="title" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.title)}</a>
+            <span class="sub">${esc(v.channel)} • ${timeAgo(v.published)}</span>
+            <div class="card-acts">
+              <button class="w-btn ${w ? 'done' : ''}" data-wvid="${esc(v.id)}" title="Mark watched">✓</button>
+              <button class="ign-btn ${ign ? 'done' : ''}" data-ivid="${esc(v.id)}" title="Ignore video">✕</button>
+              <button class="cat-chip ${ok ? 'assigned' : ''}" data-cid="${esc(v.channel_id)}" data-cname="${esc(v.channel)}">${ok ? esc(cat) : '+ Cat'}</button>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    document.getElementById("videoList").addEventListener("click", e => {
+      const chip = e.target.closest(".cat-chip");
+      if (chip) { openPicker(chip.dataset.cid, chip.dataset.cname); return; }
+      const wBtn = e.target.closest("[data-wvid]");
+      if (wBtn) { toggleWatched(wBtn.dataset.wvid, false); return; }
+      const iBtn = e.target.closest("[data-ivid]");
+      if (iBtn) { toggleIgnored(iBtn.dataset.ivid); return; }
+      const link = e.target.closest("a[data-vid]");
+      if (link) toggleWatched(link.dataset.vid, true);
+    });
+
+    function openPicker(cid, cname) {
+      editingChannel = { id: cid, title: cname };
+      document.getElementById("pickerChannelName").textContent = cname;
+      document.getElementById("newCatInput").value = "";
+      document.getElementById("ytExternalLink").href = cid.startsWith("UC")
+        ? `https://www.youtube.com/channel/${cid}/videos`
+        : cid.startsWith("@") ? `https://www.youtube.com/${cid}/videos`
+        : `https://www.youtube.com/results?search_query=${encodeURIComponent(cname)}`;
+
+      const chVids = allVideos.filter(v => v.channel_id === cid || (v.channel || "").toLowerCase() === (cname || "").toLowerCase()).slice(0, 3);
+      document.getElementById("previewVideosList").innerHTML = chVids.length
+        ? chVids.map(v => `<a class="pv-item" href="${esc(v.link)}" target="_blank" rel="noopener">
+            <img src="${esc(v.thumb)}" loading="lazy" alt="" />
+            <div><div class="pv-title">${esc(v.title)}</div><div class="sub">${timeAgo(v.published)}</div></div>
+          </a>`).join("")
+        : `<div class="sub">Preview available nahi — upar <b>YouTube ↗</b> dekhein.</div>`;
+
+      const chObj = getMergedChannels().find(c => c.id === cid);
+      const cur = getCategory(cid, chObj ? chObj.csvCat : "");
+      const cats = ["Uncategorized", ...getAllKnownCategories()];
+      document.getElementById("pickerOptions").innerHTML = cats.map(c =>
+        `<button class="cat-option ${c === cur ? 'selected' : ''}" data-val="${esc(c)}">${esc(c)}</button>`
+      ).join("");
+      document.getElementById("pickerModal").classList.add("open");
+    }
+
+    document.getElementById("deleteChBtn").addEventListener("click", () => {
+      if (!editingChannel || !confirm(`"${editingChannel.title}" ko delete karein?`)) return;
+      deletedChs[editingChannel.id] = 1;
+      deletedChs[editingChannel.title.toLowerCase()] = 1;
+      addedChs = addedChs.filter(c => c.id !== editingChannel.id);
+      saveLocalAndQueueSync();
+      closePicker();
+      refreshUI();
+    });
+
+    document.getElementById("pickerOptions").addEventListener("click", e => {
+      const opt = e.target.closest(".cat-option");
+      if (opt && editingChannel) { setChannelCategory(editingChannel.id, opt.dataset.val); closePicker(); }
+    });
+
+    function saveNewCat() {
+      const val = document.getElementById("newCatInput").value.trim();
+      if (val && editingChannel) { setChannelCategory(editingChannel.id, val); closePicker(); }
+    }
+    const closePicker = () => { document.getElementById("pickerModal").classList.remove("open"); editingChannel = null; };
+    const closeManager = () => document.getElementById("managerModal").classList.remove("open");
+    const toggleAddBox = () => document.getElementById("addChannelBox").classList.toggle("open");
+
+    function addNewChannel() {
+      const raw = document.getElementById("addUrlInput").value.trim();
+      if (!raw) return;
+      const clean = raw.split("?")[0].replace(/\/+$/, "");
+      let id = clean, url = clean;
+      const ucMatch = clean.match(/(UC[a-zA-Z0-9_-]{22})/), hMatch = clean.match(/(@[a-zA-Z0-9._-]+)/);
+      if (ucMatch) { id = ucMatch[1]; url = `http://www.youtube.com/channel/${id}`; }
+      else if (hMatch) { id = hMatch[1]; url = `https://www.youtube.com/${id}`; }
+      else if (!clean.startsWith("http")) { id = "@" + clean; url = `https://www.youtube.com/${id}`; }
+
+      const name = document.getElementById("addNameInput").value.trim() || id;
+      const cat = document.getElementById("addCatInput").value.trim();
+      delete deletedChs[id]; delete deletedChs[name.toLowerCase()];
+      addedChs = addedChs.filter(c => c.id !== id);
+      addedChs.unshift({ id, url, title: name, csvCat: cat });
+      if (cat) customCats[id] = cat;
+      saveLocalAndQueueSync();
+      document.getElementById("addUrlInput").value = ""; document.getElementById("addNameInput").value = ""; document.getElementById("addCatInput").value = "";
+      document.getElementById("addChannelBox").classList.remove("open");
+      refreshUI();
+    }
+
+    document.getElementById("openManagerBtn").addEventListener("click", () => { renderManagerList(); document.getElementById("managerModal").classList.add("open"); });
+    document.getElementById("chSearchInput").addEventListener("input", renderManagerList);
+    document.getElementById("onlyUncatBtn").addEventListener("click", e => { filterUncatOnly = !filterUncatOnly; e.target.classList.toggle("active", filterUncatOnly); renderManagerList(); });
+    document.getElementById("sortChBtn").addEventListener("click", e => {
+      sortMode = sortMode === "az" ? "latest" : sortMode === "latest" ? "oldest" : "az";
+      e.target.textContent = sortMode === "az" ? "Sort: A-Z" : sortMode === "latest" ? "Sort: Latest" : "Sort: Oldest";
+      renderManagerList();
+    });
+
+    function renderManagerList() {
+      const merged = getMergedChannels();
+      document.getElementById("managerTitle").textContent = `Channels (${merged.length})`;
+      const q = document.getElementById("chSearchInput").value.toLowerCase();
+      let filtered = merged.filter(ch => {
+        const cat = getCategory(ch.id, ch.csvCat);
+        if (filterUncatOnly && cat !== "Uncategorized") return false;
+        if (q && !ch.title.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (sortMode === "latest") filtered.sort((a, b) => (lastUploadMap[b.id] || "").localeCompare(lastUploadMap[a.id] || ""));
+      else if (sortMode === "oldest") filtered.sort((a, b) => (lastUploadMap[a.id] || "9999").localeCompare(lastUploadMap[b.id] || "9999"));
+
+      document.getElementById("allChannelsList").innerHTML = filtered.slice(0, 300).map(ch => {
+        const cat = getCategory(ch.id, ch.csvCat), ok = cat !== "Uncategorized";
+        const subInfo = lastUploadMap[ch.id] ? `Last: ${timeAgo(lastUploadMap[ch.id])}` : "Tap to preview / delete";
+        return `<div class="ch-item">
+          <button class="ch-name-btn" data-cid="${esc(ch.id)}" data-cname="${esc(ch.title)}">
+            <div class="ch-title-txt">${esc(ch.title)}</div><div class="ch-sub-txt">${subInfo}</div>
+          </button>
+          <button class="cat-chip ${ok ? 'assigned' : ''}" data-cid="${esc(ch.id)}" data-cname="${esc(ch.title)}">${ok ? esc(cat) : '+ Cat'}</button>
+        </div>`;
+      }).join("") || `<div class="empty">Koi channel nahi mila.</div>`;
+    }
+
+    document.getElementById("allChannelsList").addEventListener("click", e => {
+      const btn = e.target.closest("[data-cid]");
+      if (btn) openPicker(btn.dataset.cid, btn.dataset.cname);
+    });
+
+    function buildCSVText() {
+      const lines = ["Channel Id,Channel Url,Channel Title,Category"];
+      getMergedChannels().forEach(ch => {
+        const cat = getCategory(ch.id, ch.csvCat);
+        const safe = ch.title.includes(",") ? `"${ch.title.replace(/"/g, '""')}"` : ch.title;
+        lines.push(`${ch.id},${ch.url},${safe},${cat === "Uncategorized" ? "" : cat}`);
+      });
+      return lines.join("\n");
+    }
+
+    async function putRepoFile(path, textContent, headers, msg) {
+      const url = `${REPO_API}/contents/${path}`;
+      const metaRes = await fetch(url, { headers });
+      const meta = metaRes.ok ? await metaRes.json() : {};
+      const body = { message: msg, content: btoa(unescape(encodeURIComponent(textContent))) };
+      if (meta.sha) body.sha = meta.sha;
+      const res = await fetch(url, { method: "PUT", headers, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error("Save failed");
+    }
+
+    async function syncAll(silent) {
+      const tok = getToken(!silent);
+      if (!tok) return;
+      const btn = document.getElementById("syncBtn");
+      btn.textContent = "Syncing..."; btn.classList.remove("ok");
+      try {
+        const headers = { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github+json" };
+        const trimmedWatch = Object.fromEntries(Object.entries(watchedMap).sort((a,b) => b[1]-a[1]).slice(0, 1200));
+        const trimmedIgnore = Object.fromEntries(Object.entries(ignoredMap).sort((a,b) => b[1]-a[1]).slice(0, 1200));
+        const statePayload = JSON.stringify({ cats: customCats, added: addedChs, deleted: deletedChs, watched: trimmedWatch, ignored: trimmedIgnore });
+        await putRepoFile("state.json", statePayload, headers, "Sync feed state");
+        await putRepoFile("subscriptions.csv", buildCSVText(), headers, "Sync subscriptions");
+        btn.textContent = "Synced ✓"; btn.classList.add("ok");
+      } catch (e) {
+        if (!silent) { localStorage.removeItem(TOK_KEY); alert("Token galat hai ya permission missing hai (Contents + Actions: Read & Write chahiye)."); }
+        btn.textContent = "Sync";
+      }
+    }
+
+    async function triggerUpdate() {
+      const tok = getToken(true);
+      if (!tok) return;
+      const btn = document.getElementById("manualUpdBtn");
+      btn.disabled = true; btn.textContent = "Starting...";
+      try {
+        const headers = { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github+json" };
+        const res = await fetch(`${REPO_API}/actions/workflows/update.yml/dispatches`, {
+          method: "POST", headers, body: JSON.stringify({ ref: "main" })
+        });
+        if (!res.ok && res.status !== 204) throw new Error("Dispatch failed");
+        let sec = 0;
+        const timer = setInterval(async () => {
+          sec += 6;
+          btn.textContent = `Updating ${sec}s...`;
+          if (sec < 12) return;
+          try {
+            const runs = await fetch(`${REPO_API}/actions/workflows/update.yml/runs?per_page=1&t=${Date.now()}`, { headers }).then(r => r.json());
+            const latest = (runs.workflow_runs || [])[0];
+            if ((latest && latest.status === "completed") || sec >= 90) {
+              clearInterval(timer);
+              await loadFeedData();
+              btn.disabled = false; btn.textContent = "↻ Update";
+            }
+          } catch (_) {}
+        }, 6000);
+      } catch (e) {
+        btn.disabled = false; btn.textContent = "↻ Update";
+        localStorage.removeItem(TOK_KEY);
+        alert("Update start nahi ho paya. Token me 'Actions: Read and write' permission check karein.");
+      }
+    }
+
+    function parseCSVLine(line) {
+      const res = []; let cur = "", inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') inQ = !inQ;
+        else if (ch === ',' && !inQ) { res.push(cur); cur = ""; }
+        else cur += ch;
+      }
+      res.push(cur);
+      return res;
+    }
+
+    const vidBtn = document.getElementById("videosToggle");
+    const shBtn = document.getElementById("shortsToggle");
+    function syncTypeBtns() {
+      vidBtn.classList.toggle("active", showVideos);
+      shBtn.classList.toggle("active", showShorts);
+    }
+    vidBtn.addEventListener("click", () => {
+      if (showVideos && !showShorts) { showVideos = false; showShorts = true; }
+      else { showVideos = !showVideos; }
+      syncTypeBtns();
+      renderTabs();
+      renderVideos();
+    });
+    shBtn.addEventListener("click", () => {
+      if (showShorts && !showVideos) { showShorts = false; showVideos = true; }
+      else { showShorts = !showShorts; }
+      syncTypeBtns();
+      renderTabs();
+      renderVideos();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", () => { renderTabs(); renderVideos(); });
+    document.getElementById("watchedToggle").addEventListener("click", e => {
+      hideWatched = !hideWatched;
+      e.target.classList.toggle("active", hideWatched);
+      renderVideos();
+    });
+    document.getElementById("ignoredToggle").addEventListener("click", e => {
+      hideIgnored = !hideIgnored;
+      e.target.classList.toggle("active", hideIgnored);
+      renderVideos();
+    });
+
+    async function loadFeedData() {
+      const [data, csvText, remoteState] = await Promise.all([
+        fetch("videos.json?t=" + Date.now()).then(r => r.json()),
+        fetch("subscriptions.csv?t=" + Date.now()).then(r => r.text()).catch(() => ""),
+        fetch("state.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null)
+      ]);
+      if (remoteState) {
+        customCats = { ...remoteState.cats, ...customCats };
+        deletedChs = { ...remoteState.deleted, ...deletedChs };
+        watchedMap = { ...remoteState.watched, ...watchedMap };
+        ignoredMap = { ...remoteState.ignored, ...ignoredMap };
+        const seen = new Set(addedChs.map(c => c.id));
+        (remoteState.added || []).forEach(c => { if (!seen.has(c.id)) addedChs.push(c); });
+      }
+      allVideos = data.videos || [];
+      csvChannels = []; lastUploadMap = {}; videoCatMap = {};
+      const titleToId = {};
+      csvText.split(/\r?\n/).forEach(line => {
+        if (!line.trim()) return;
+        const cols = parseCSVLine(line), cid = (cols[0] || "").trim();
+        if (!cid || cid.toLowerCase() === "channel id") return;
+        const url = (cols[1] || `http://www.youtube.com/channel/${cid}`).trim();
+        const title = (cols[2] || cid).trim(), csvCat = (cols[3] || "").trim();
+        csvChannels.push({ id: cid, url, title, csvCat });
+        titleToId[title.toLowerCase()] = cid;
+      });
+      allVideos.forEach(v => {
+        if (!v.channel_id) v.channel_id = titleToId[(v.channel || "").toLowerCase()] || v.channel;
+        if (v.channel_id && v.category && v.category !== "Uncategorized") {
+          videoCatMap[v.channel_id] = v.category;
+        }
+        if (v.channel_id && v.published && (!lastUploadMap[v.channel_id] || v.published > lastUploadMap[v.channel_id])) {
+          lastUploadMap[v.channel_id] = v.published;
+        }
+      });
+      csvChannels.forEach(ch => {
+        if (!ch.csvCat && videoCatMap[ch.id]) ch.csvCat = videoCatMap[ch.id];
+      });
+      document.getElementById("metaText").textContent = `${getMergedChannels().length} ch • Updated ${timeAgo(data.updated_at)}`;
+      refreshUI();
+    }
+
+    loadFeedData().catch(() => { document.getElementById("videoList").innerHTML = `<div class="empty">Data load nahi ho paya.</div>`; });
+  </script>
+</body>
+</html>
