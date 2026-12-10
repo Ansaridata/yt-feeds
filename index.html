@@ -24,7 +24,8 @@
     .hdr-btn.ok { border-color:#2e6f40; color:#7ee29a; }
     .del-btn { background:#3a181c; border:1px solid #7a2832; color:#ff7b89; padding:6px 10px; border-radius:16px; font-size:12px; font-weight:600; cursor:pointer; }
     .search-row { margin-bottom:8px; }
-    input[type="search"], input[type="text"] { width:100%; background:var(--pill); border:1px solid var(--border); color:var(--text); padding:7px 12px; border-radius:18px; font-size:13px; outline:none; }
+    input[type="search"], input[type="text"], select.cat-select { width:100%; background:var(--pill); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:18px; font-size:13px; outline:none; min-width:0; }
+    select.cat-select { appearance:auto; cursor:pointer; }
     .filter-row { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; }
     .filter-row::-webkit-scrollbar, .tabs::-webkit-scrollbar { display:none; }
     .toggle-btn { background:var(--pill); border:1px solid var(--border); color:var(--text); padding:5px 10px; border-radius:16px; font-size:11.5px; white-space:nowrap; cursor:pointer; flex-shrink:0; }
@@ -65,8 +66,8 @@
     .cat-grid { display:flex; flex-wrap:wrap; gap:8px; max-height:170px; overflow-y:auto; }
     .cat-option { background:#272727; border:1px solid #3c3c3c; color:#fff; padding:7px 13px; border-radius:18px; font-size:13px; cursor:pointer; }
     .cat-option.selected { background:#fff; color:#000; font-weight:600; }
-    .row-flex { display:flex; gap:8px; }
-    .save-btn { background:var(--accent); color:#fff; border:none; padding:8px 14px; border-radius:20px; font-weight:600; font-size:12px; cursor:pointer; white-space:nowrap; }
+    .row-flex { display:flex; gap:8px; align-items:center; }
+    .save-btn { background:var(--accent); color:#fff; border:none; padding:9px 14px; border-radius:20px; font-weight:600; font-size:12.5px; cursor:pointer; white-space:nowrap; }
     .ch-list { overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
     .ch-item { display:flex; justify-content:space-between; align-items:center; background:#222; padding:10px 12px; border-radius:10px; gap:10px; }
     .ch-name-btn { flex:1; text-align:left; background:none; border:none; color:var(--text); cursor:pointer; min-width:0; }
@@ -137,12 +138,15 @@
         </div>
       </div>
       <div class="add-panel" id="addChannelBox">
-        <input type="text" id="addUrlInput" placeholder="YouTube Channel Link ya @handle..." />
+        <input type="text" id="addUrlInput" placeholder="YouTube Channel Link ya @handle paste karein..." />
         <div class="row-flex">
-          <input type="text" id="addNameInput" placeholder="Channel Name (optional)" />
-          <input type="text" id="addCatInput" placeholder="Category (optional)" />
-          <button class="save-btn" onclick="addNewChannel()">Save</button>
+          <input type="text" id="addNameInput" placeholder="Channel Name (auto)" style="flex:1.15;" />
+          <select id="addCatSelect" class="cat-select" style="flex:1;"></select>
         </div>
+        <div class="row-flex" id="addNewCatRow" style="display:none;">
+          <input type="text" id="addNewCatInput" placeholder="Nayi category ka naam likhein..." />
+        </div>
+        <button class="save-btn" style="width:100%;" onclick="addNewChannel()">Save Channel</button>
       </div>
       <div class="row-flex">
         <input type="search" id="chSearchInput" placeholder="Search channel..." />
@@ -162,7 +166,7 @@
     let watchedMap = JSON.parse(localStorage.getItem(WATCH_KEY) || "{}");
     let ignoredMap = JSON.parse(localStorage.getItem(IGN_KEY) || "{}");
     let prefs = JSON.parse(localStorage.getItem(PREF_KEY) || "null") || { showVideos: true, showShorts: false, hideWatched: true, hideIgnored: true };
-    let allVideos = [], csvChannels = [], lastUploadMap = {}, videoCatMap = {}, syncTimer = null;
+    let allVideos = [], csvChannels = [], lastUploadMap = {}, videoCatMap = {}, syncTimer = null, nameLookupTimer = null;
     let selectedTab = "All", showVideos = prefs.showVideos !== false, showShorts = Boolean(prefs.showShorts), hideWatched = prefs.hideWatched !== false, hideIgnored = prefs.hideIgnored !== false, editingChannel = null, filterUncatOnly = false, sortMode = "az";
 
     function savePrefs() {
@@ -254,6 +258,7 @@
     function refreshUI() {
       renderTabs();
       renderVideos();
+      populateAddCatDropdown();
       if (document.getElementById("managerModal").classList.contains("open")) renderManagerList();
     }
 
@@ -263,6 +268,17 @@
       Object.values(videoCatMap).forEach(c => set.add(c));
       getMergedChannels().forEach(ch => { if (ch.csvCat && ch.csvCat !== "Uncategorized") set.add(ch.csvCat); });
       return Array.from(set).sort();
+    }
+
+    function populateAddCatDropdown() {
+      const sel = document.getElementById("addCatSelect");
+      if (!sel) return;
+      const prev = sel.value;
+      const cats = getAllKnownCategories();
+      sel.innerHTML = `<option value="Uncategorized">Uncategorized</option>` +
+        cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("") +
+        `<option value="__NEW__">+ New Category...</option>`;
+      if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
     }
 
     function renderTabs() {
@@ -391,7 +407,81 @@
     }
     const closePicker = () => { document.getElementById("pickerModal").classList.remove("open"); editingChannel = null; };
     const closeManager = () => document.getElementById("managerModal").classList.remove("open");
-    const toggleAddBox = () => document.getElementById("addChannelBox").classList.toggle("open");
+
+    function toggleAddBox() {
+      const box = document.getElementById("addChannelBox");
+      box.classList.toggle("open");
+      if (box.classList.contains("open")) {
+        populateAddCatDropdown();
+        document.getElementById("addNameInput").dataset.manual = "";
+        document.getElementById("addCatSelect").dataset.manual = "";
+      }
+    }
+
+    function guessCategoryFromText(txt) {
+      const s = txt.toLowerCase();
+      if (/(islam|quran|hadith|bayan|mufti|surah|deen)/.test(s)) return "Islam";
+      if (/(tech|coding|software|gadget|ai|linux|android|iphone)/.test(s)) return "Tech";
+      if (/(finance|stock|trading|business|money|invest|tax)/.test(s)) return "Finance";
+      if (/(cook|recipe|kitchen|food|biryani|chef)/.test(s)) return "Cooking";
+      if (/(study|learn|academy|upsc|neet|jee|lecture|course)/.test(s)) return "Study";
+      if (/(news|headline|politics|geopolitics)/.test(s)) return "News";
+      if (/(health|doctor|fitness|yoga|diet|medical)/.test(s)) return "Health";
+      if (/(travel|vlog|tour|trip|motovlog)/.test(s)) return "Travel";
+      if (/(cricket|ipl|football|sports)/.test(s)) return "Sports";
+      if (/(gaming|gamer|bgmi|pubg|minecraft|gta)/.test(s)) return "Gaming";
+      if (/(movie|explain|recap|film|cinema)/.test(s)) return "Movie Explain";
+      return "";
+    }
+
+    const addNameEl = document.getElementById("addNameInput");
+    const addCatEl = document.getElementById("addCatSelect");
+    addNameEl.addEventListener("input", () => { addNameEl.dataset.manual = addNameEl.value.trim() ? "1" : ""; });
+    addCatEl.addEventListener("change", () => {
+      addCatEl.dataset.manual = "1";
+      document.getElementById("addNewCatRow").style.display = addCatEl.value === "__NEW__" ? "flex" : "none";
+    });
+
+    document.getElementById("addUrlInput").addEventListener("input", e => {
+      const raw = e.target.value.trim();
+      if (!raw) return;
+      const clean = raw.split("?")[0].replace(/\/+$/, "");
+      const ucMatch = clean.match(/(UC[a-zA-Z0-9_-]{22})/);
+      const hMatch = clean.match(/(@[a-zA-Z0-9._-]+)/);
+      const slugMatch = clean.match(/youtube\.com\/(?:c\/|user\/)?([^\/]+)/i);
+      const existing = getMergedChannels().find(c => (ucMatch && c.id === ucMatch[1]) || (hMatch && c.id.toLowerCase() === hMatch[1].toLowerCase()));
+
+      let fallbackName = "";
+      if (existing) fallbackName = existing.title;
+      else if (hMatch) fallbackName = hMatch[1].replace(/^@/, "").replace(/[-_.]+/g, " ");
+      else if (slugMatch && !["channel", "watch", "shorts"].includes(slugMatch[1].toLowerCase())) fallbackName = slugMatch[1].replace(/^@/, "").replace(/[-_.]+/g, " ");
+
+      if (!addNameEl.dataset.manual && fallbackName) {
+        addNameEl.value = fallbackName;
+      }
+      if (!addCatEl.dataset.manual && fallbackName) {
+        const guessed = guessCategoryFromText(fallbackName);
+        if (guessed && Array.from(addCatEl.options).some(o => o.value === guessed)) addCatEl.value = guessed;
+      }
+
+      clearTimeout(nameLookupTimer);
+      if (!existing && (hMatch || ucMatch || clean.includes("youtube.com"))) {
+        const targetUrl = ucMatch ? `https://www.youtube.com/channel/${ucMatch[1]}` : hMatch ? `https://www.youtube.com/${hMatch[1]}` : clean;
+        nameLookupTimer = setTimeout(async () => {
+          try {
+            const info = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(targetUrl)}`).then(r => r.json());
+            const fetchedTitle = (info.author_name || info.title || "").replace(/\s*-\s*YouTube$/i, "").trim();
+            if (fetchedTitle && !addNameEl.dataset.manual) {
+              addNameEl.value = fetchedTitle;
+              if (!addCatEl.dataset.manual) {
+                const g = guessCategoryFromText(fetchedTitle);
+                if (g && Array.from(addCatEl.options).some(o => o.value === g)) addCatEl.value = g;
+              }
+            }
+          } catch (_) {}
+        }, 450);
+      }
+    });
 
     function addNewChannel() {
       const raw = document.getElementById("addUrlInput").value.trim();
@@ -403,14 +493,21 @@
       else if (hMatch) { id = hMatch[1]; url = `https://www.youtube.com/${id}`; }
       else if (!clean.startsWith("http")) { id = "@" + clean; url = `https://www.youtube.com/${id}`; }
 
-      const name = document.getElementById("addNameInput").value.trim() || id;
-      const cat = document.getElementById("addCatInput").value.trim();
+      const name = addNameEl.value.trim() || id;
+      let cat = addCatEl.value === "__NEW__" ? document.getElementById("addNewCatInput").value.trim() : addCatEl.value;
+      if (cat === "Uncategorized") cat = "";
+
       delete deletedChs[id]; delete deletedChs[name.toLowerCase()];
       addedChs = addedChs.filter(c => c.id !== id);
       addedChs.unshift({ id, url, title: name, csvCat: cat });
       if (cat) customCats[id] = cat;
       saveLocalAndQueueSync();
-      document.getElementById("addUrlInput").value = ""; document.getElementById("addNameInput").value = ""; document.getElementById("addCatInput").value = "";
+
+      document.getElementById("addUrlInput").value = "";
+      addNameEl.value = ""; addNameEl.dataset.manual = "";
+      addCatEl.value = "Uncategorized"; addCatEl.dataset.manual = "";
+      document.getElementById("addNewCatInput").value = "";
+      document.getElementById("addNewCatRow").style.display = "none";
       document.getElementById("addChannelBox").classList.remove("open");
       refreshUI();
     }
