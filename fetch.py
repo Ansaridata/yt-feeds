@@ -1,5 +1,6 @@
 import csv
 import json
+import re
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -7,8 +8,27 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 
+def resolve_channel_id(cid, url):
+    if cid.startswith("UC"):
+        return cid
+    try:
+        target = url if url.startswith("http") else f"https://www.youtube.com/{cid}"
+        req = urllib.request.Request(target, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+        m = re.search(r'"externalId":"(UC[a-zA-Z0-9_-]{22})"', html) or re.search(r'channel_id=(UC[a-zA-Z0-9_-]{22})', html)
+        if m:
+            return m.group(1)
+    except Exception:
+        pass
+    return ""
+
+
 def fetch_channel(row):
-    channel_id = row["id"]
+    raw_id = row["id"]
+    channel_id = resolve_channel_id(raw_id, row["url"])
+    if not channel_id:
+        return []
     category = row["category"]
     fallback_title = row["title"]
     url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
@@ -43,7 +63,7 @@ def fetch_channel(row):
                 if vid_id and title:
                     videos.append({
                         "id": vid_id,
-                        "channel_id": channel_id,
+                        "channel_id": raw_id if not raw_id.startswith("UC") else channel_id,
                         "title": title,
                         "link": link or f"https://www.youtube.com/watch?v={vid_id}",
                         "published": published,
@@ -67,11 +87,12 @@ def main():
             if not row:
                 continue
             cid = row[0].strip()
-            if not cid.startswith("UC"):
+            if not cid or cid.lower() == "channel id":
                 continue
-            title = row[2].strip() if len(row) > 2 else "Channel"
+            url = row[1].strip() if len(row) > 1 else ""
+            title = row[2].strip() if len(row) > 2 else cid
             cat = row[3].strip() if len(row) > 3 and row[3].strip() else "Uncategorized"
-            channels.append({"id": cid, "title": title, "category": cat})
+            channels.append({"id": cid, "url": url, "title": title, "category": cat})
 
     all_videos = []
     with ThreadPoolExecutor(max_workers=5) as executor:
