@@ -24,8 +24,9 @@
     .toggle-btn.active { background:#3a1d22; border-color:var(--accent); color:#ff6b81; font-weight:600; }
     .tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; }
     .tabs::-webkit-scrollbar { display:none; }
-    .tab { background:var(--pill); color:var(--text); border:none; padding:7px 14px; border-radius:16px; font-size:13px; font-weight:500; white-space:nowrap; cursor:pointer; }
+    .tab { background:var(--pill); color:var(--text); border:none; padding:7px 13px; border-radius:16px; font-size:13px; font-weight:500; white-space:nowrap; cursor:pointer; }
     .tab.active { background:var(--text); color:var(--bg); font-weight:600; }
+    .tab .cnt { opacity:0.72; font-size:11px; margin-left:2px; }
     .grid { display:grid; grid-template-columns:1fr; gap:12px; padding:14px; max-width:750px; margin:0 auto; }
     .card { display:flex; gap:12px; background:var(--card); border-radius:12px; padding:8px; align-items:flex-start; transition:opacity 0.2s; }
     .card.watched { opacity:0.55; }
@@ -207,6 +208,7 @@
       if (forceTrue || !watchedMap[vidId]) watchedMap[vidId] = Math.floor(Date.now() / 1000);
       else delete watchedMap[vidId];
       saveLocalAndQueueSync();
+      renderTabs();
       renderVideos();
     }
 
@@ -225,13 +227,28 @@
     }
 
     function renderTabs() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
       const cats = new Set();
-      allVideos.forEach(v => { if (!isDeleted(v.channel_id, v.channel)) cats.add(getCategory(v.channel_id, v.category)); });
+      const counts = { All: 0 };
+
+      allVideos.forEach(v => {
+        if (isDeleted(v.channel_id, v.channel)) return;
+        const cat = getCategory(v.channel_id, v.category);
+        cats.add(cat);
+        if (v.is_short && !showShorts) return;
+        if (!v.is_short && !showVideos) return;
+        if (hideWatched && watchedMap[v.id]) return;
+        if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return;
+        counts.All = (counts.All || 0) + 1;
+        counts[cat] = (counts[cat] || 0) + 1;
+      });
       Object.values(customCats).forEach(c => cats.add(c));
+
       const sorted = ["All", ...Array.from(cats).filter(c => c !== "Uncategorized").sort()];
       if (cats.has("Uncategorized")) sorted.push("Uncategorized");
+
       document.getElementById("categoryTabs").innerHTML = sorted.map(c =>
-        `<button class="tab ${c === selectedTab ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`
+        `<button class="tab ${c === selectedTab ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)} <span class="cnt">(${counts[c] || 0})</span></button>`
       ).join("");
     }
 
@@ -487,17 +504,24 @@
       if (showVideos && !showShorts) { showVideos = false; showShorts = true; }
       else { showVideos = !showVideos; }
       syncTypeBtns();
+      renderTabs();
       renderVideos();
     });
     shBtn.addEventListener("click", () => {
       if (showShorts && !showVideos) { showShorts = false; showVideos = true; }
       else { showShorts = !showShorts; }
       syncTypeBtns();
+      renderTabs();
       renderVideos();
     });
 
-    document.getElementById("searchInput").addEventListener("input", renderVideos);
-    document.getElementById("watchedToggle").addEventListener("click", e => { hideWatched = !hideWatched; e.target.classList.toggle("active", hideWatched); renderVideos(); });
+    document.getElementById("searchInput").addEventListener("input", () => { renderTabs(); renderVideos(); });
+    document.getElementById("watchedToggle").addEventListener("click", e => {
+      hideWatched = !hideWatched;
+      e.target.classList.toggle("active", hideWatched);
+      renderTabs();
+      renderVideos();
+    });
 
     async function loadFeedData() {
       const [data, csvText, remoteState] = await Promise.all([
