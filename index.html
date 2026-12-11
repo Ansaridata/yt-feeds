@@ -21,21 +21,32 @@
     .upd-btn { background:#232323; border:1px solid #3c3c3c; color:#e2e2e2; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap; flex-shrink:0; }
     .upd-btn:disabled { opacity:0.65; cursor:wait; }
     .hdr-btn { background:#262626; border:1px solid #3a3a3a; color:var(--text); padding:6px 10px; border-radius:16px; font-size:12px; font-weight:600; cursor:pointer; text-decoration:none; white-space:nowrap; }
+    .hdr-btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
     .hdr-btn.ok { border-color:#2e6f40; color:#7ee29a; }
     .hdr-btn:disabled { opacity:0.5; cursor:default; }
     .del-btn { background:#3a181c; border:1px solid #7a2832; color:#ff7b89; padding:6px 10px; border-radius:16px; font-size:12px; font-weight:600; cursor:pointer; }
-    .search-row { margin-bottom:8px; }
-    input[type="search"], input[type="text"], select.cat-select { width:100%; background:var(--pill); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:18px; font-size:13px; outline:none; min-width:0; }
+
+    .toolbar-row { display:flex; gap:6px; align-items:center; margin-bottom:8px; }
+    .search-wrap { flex:1.15; min-width:0; }
+    .ch-drop-wrap { flex:0.85; min-width:0; max-width:210px; }
+    input[type="search"], input[type="text"], select.cat-select { width:100%; background:var(--pill); border:1px solid var(--border); color:var(--text); padding:7px 11px; border-radius:18px; font-size:12.5px; outline:none; min-width:0; }
     select.cat-select { appearance:auto; cursor:pointer; }
+
     .filter-row { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; }
-    .filter-row::-webkit-scrollbar, .tabs::-webkit-scrollbar { display:none; }
+    .filter-row::-webkit-scrollbar, .tabs::-webkit-scrollbar, .sub-tabs::-webkit-scrollbar { display:none; }
     .toggle-btn { background:var(--pill); border:1px solid var(--border); color:var(--text); padding:5px 10px; border-radius:16px; font-size:11.5px; white-space:nowrap; cursor:pointer; flex-shrink:0; }
     .toggle-btn.active { background:#3a1d22; border-color:var(--accent); color:#ff6b81; font-weight:600; }
     .toggle-btn.mark-all { background:#1b2c22; border-color:#2e6f40; color:#7ee29a; font-weight:600; }
+
     .tabs { display:flex; gap:7px; overflow-x:auto; padding-top:2px; padding-bottom:2px; scrollbar-width:none; }
     .tab { background:var(--pill); color:var(--text); border:none; padding:6px 12px; border-radius:16px; font-size:12.5px; font-weight:500; white-space:nowrap; cursor:pointer; flex-shrink:0; }
     .tab.active { background:var(--text); color:var(--bg); font-weight:600; }
     .tab .cnt { opacity:0.72; font-size:11px; margin-left:2px; }
+
+    .sub-tabs { display:none; gap:6px; overflow-x:auto; padding-top:7px; margin-top:6px; border-top:1px dashed #2e2e2e; scrollbar-width:none; }
+    .sub-tab { background:#1e1e1e; color:#ccc; border:1px solid #363636; padding:4px 10px; border-radius:14px; font-size:11.5px; font-weight:500; white-space:nowrap; cursor:pointer; flex-shrink:0; }
+    .sub-tab.active { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+
     .grid { display:grid; grid-template-columns:1fr; gap:10px; padding:10px 12px; max-width:750px; margin:0 auto; }
     .card { display:flex; gap:10px; background:var(--card); border-radius:12px; padding:8px; align-items:flex-start; overflow:hidden; transition:opacity 0.2s; }
     .card.watched, .card.ignored { opacity:0.52; }
@@ -46,7 +57,8 @@
     .info { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
     .title { font-size:13.5px; font-weight:600; line-height:1.28; color:var(--text); text-decoration:none; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
     .sub { font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
-    .ch-link { cursor:pointer; }
+    .ch-link { cursor:pointer; color:#d4d4d4; }
+    .ch-link:hover { text-decoration:underline; color:#fff; }
     .card-acts { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:1px; }
     .w-btn, .ign-btn { background:#272727; border:1px solid #3a3a3a; color:#bbb; font-size:11px; padding:3px 8px; border-radius:10px; cursor:pointer; line-height:1.2; }
     .w-btn.done { background:#1e3226; border-color:#2e6f40; color:#7ee29a; }
@@ -57,6 +69,7 @@
       .thumb-wrap { width:150px; min-width:150px; }
       .title { font-size:14.5px; }
       .card { gap:12px; padding:10px; }
+      .ch-drop-wrap { max-width:250px; }
     }
     .empty { text-align:center; padding:30px 16px; color:var(--muted); font-size:13px; }
     .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:50; display:none; align-items:flex-end; justify-content:center; }
@@ -100,9 +113,16 @@
         <button class="hdr-btn" id="openManagerBtn">Channels</button>
       </div>
     </div>
-    <div class="search-row">
-      <input type="search" id="searchInput" placeholder="Search video or channel..." />
+
+    <div class="toolbar-row">
+      <div class="search-wrap">
+        <input type="search" id="searchInput" placeholder="Search video or channel..." />
+      </div>
+      <div class="ch-drop-wrap">
+        <select id="channelFilterSelect" class="cat-select" title="Filter by specific channel"></select>
+      </div>
     </div>
+
     <div class="filter-row">
       <button class="toggle-btn active" id="videosToggle">Videos</button>
       <button class="toggle-btn" id="shortsToggle">Shorts</button>
@@ -110,7 +130,9 @@
       <button class="toggle-btn active" id="ignoredToggle">Hide Ignored</button>
       <button class="toggle-btn mark-all" id="markAllViewBtn" onclick="markCurrentViewWatched()">✓ Mark All</button>
     </div>
+
     <div class="tabs" id="categoryTabs"></div>
+    <div class="sub-tabs" id="channelSubTabs"></div>
   </header>
   <main class="grid" id="videoList"></main>
 
@@ -119,6 +141,7 @@
       <div class="sheet-hdr">
         <span class="sheet-title" id="pickerChannelName">Channel</span>
         <div class="hdr-actions">
+          <button class="hdr-btn primary" onclick="filterToEditingChannel()">View Videos</button>
           <a class="hdr-btn" id="ytExternalLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
           <button class="del-btn" id="deleteChBtn">Delete</button>
           <button class="close-btn" onclick="closePicker()">✕</button>
@@ -174,7 +197,7 @@
     let ignoredMap = JSON.parse(localStorage.getItem(IGN_KEY) || "{}");
     let prefs = JSON.parse(localStorage.getItem(PREF_KEY) || "null") || { showVideos: true, showShorts: false, hideWatched: true, hideIgnored: true };
     let allVideos = [], csvChannels = [], lastUploadMap = {}, videoCatMap = {}, syncTimer = null, nameLookupTimer = null;
-    let selectedTab = "All", showVideos = prefs.showVideos !== false, showShorts = Boolean(prefs.showShorts), hideWatched = prefs.hideWatched !== false, hideIgnored = prefs.hideIgnored !== false, editingChannel = null, matchedExisting = null, filterUncatOnly = false, sortMode = "az";
+    let selectedTab = "All", selectedChannel = "ALL", showVideos = prefs.showVideos !== false, showShorts = Boolean(prefs.showShorts), hideWatched = prefs.hideWatched !== false, hideIgnored = prefs.hideIgnored !== false, editingChannel = null, matchedExisting = null, filterUncatOnly = false, sortMode = "az";
 
     function savePrefs() {
       localStorage.setItem(PREF_KEY, JSON.stringify({ showVideos, showShorts, hideWatched, hideIgnored }));
@@ -210,6 +233,19 @@
       csvChannels.forEach(c => { if (!isDeleted(c.id, c.title)) map.set(c.id, c); });
       addedChs.forEach(c => { if (!isDeleted(c.id, c.title)) map.set(c.id, c); });
       return Array.from(map.values());
+    }
+
+    function resolveChannelByIdOrTitle(cid, cname) {
+      const merged = getMergedChannels();
+      const low = (cname || "").toLowerCase();
+      return merged.find(c => c.id === cid || (low && (c.title || "").toLowerCase() === low)) || (cid ? { id: cid, title: cname || cid } : null);
+    }
+
+    function videoMatchesSelectedChannel(v) {
+      if (selectedChannel === "ALL") return true;
+      const target = getMergedChannels().find(c => c.id === selectedChannel);
+      if (!target) return v.channel_id === selectedChannel || (v.channel || "").toLowerCase() === selectedChannel.toLowerCase();
+      return v.channel_id === target.id || (v.channel || "").toLowerCase() === (target.title || "").toLowerCase();
     }
 
     function timeAgo(iso) {
@@ -256,6 +292,7 @@
         if (v.is_short && !showShorts) return false;
         if (!v.is_short && !showVideos) return false;
         if (selectedTab !== "All" && cat !== selectedTab) return false;
+        if (!videoMatchesSelectedChannel(v)) return false;
         if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return false;
         return true;
       });
@@ -264,10 +301,11 @@
     function markCurrentViewWatched() {
       const targets = getUnwatchedInCurrentView();
       if (!targets.length) {
-        alert("Is tab me koi unwatched video nahi bacha hai.");
+        alert("Is view me koi unwatched video nahi bacha hai.");
         return;
       }
-      const label = selectedTab === "All" ? "All" : `"${selectedTab}" category`;
+      const chObj = selectedChannel !== "ALL" ? getMergedChannels().find(c => c.id === selectedChannel) : null;
+      const label = chObj ? `"${chObj.title}"` : selectedTab === "All" ? "All" : `"${selectedTab}" category`;
       if (!confirm(`${label} ke ${targets.length} videos ko Watched mark karein?`)) return;
       markManyWatched(targets);
     }
@@ -300,6 +338,23 @@
       if (!confirm(`"${editingChannel.title}" ke ${targets.length} videos ko Watched mark karein?`)) return;
       markManyWatched(targets);
       updateChannelMarkBtn(editingChannel.id, editingChannel.title);
+    }
+
+    function filterByChannel(cid, cname = "") {
+      const chObj = resolveChannelByIdOrTitle(cid, cname);
+      selectedChannel = chObj ? chObj.id : cid;
+      if (selectedChannel !== "ALL" && selectedTab !== "All") {
+        const chCat = chObj ? getCategory(chObj.id, chObj.csvCat) : "";
+        if (chCat && chCat !== selectedTab) selectedTab = "All";
+      }
+      closePicker();
+      closeManager();
+      renderTabs();
+      renderVideos();
+    }
+
+    function filterToEditingChannel() {
+      if (editingChannel) filterByChannel(editingChannel.id, editingChannel.title);
     }
 
     function toggleWatched(vidId, forceTrue = false) {
@@ -358,6 +413,17 @@
       const q = document.getElementById("searchInput").value.toLowerCase();
       const cats = new Set();
       const counts = { All: 0 };
+      const merged = getMergedChannels();
+      const byId = new Map();
+      const byTitle = new Map();
+      const chCounts = new Map();
+
+      merged.forEach(c => {
+        byId.set(c.id, c);
+        byTitle.set((c.title || "").toLowerCase(), c);
+        chCounts.set(c.id, 0);
+        cats.add(getCategory(c.id, c.csvCat));
+      });
 
       allVideos.forEach(v => {
         if (isDeleted(v.channel_id, v.channel)) return;
@@ -369,6 +435,10 @@
         if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return;
         counts.All = (counts.All || 0) + 1;
         counts[cat] = (counts[cat] || 0) + 1;
+
+        const chObj = byId.get(v.channel_id) || byTitle.get((v.channel || "").toLowerCase());
+        const key = chObj ? chObj.id : v.channel_id;
+        if (key) chCounts.set(key, (chCounts.get(key) || 0) + 1);
       });
       Object.values(customCats).forEach(c => cats.add(c));
 
@@ -378,11 +448,94 @@
       document.getElementById("categoryTabs").innerHTML = sorted.map(c =>
         `<button class="tab ${c === selectedTab ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)} <span class="cnt">(${counts[c] || 0})</span></button>`
       ).join("");
+
+      populateChannelFilterDropdown(merged, chCounts);
+      renderChannelSubTabs(merged, chCounts, counts[selectedTab] || 0);
+    }
+
+    function populateChannelFilterDropdown(merged, chCounts) {
+      const sel = document.getElementById("channelFilterSelect");
+      if (!sel) return;
+      const sortedChs = merged.slice().sort((a, b) => {
+        const ca = chCounts.get(a.id) || 0;
+        const cb = chCounts.get(b.id) || 0;
+        if (cb !== ca) return cb - ca;
+        return (a.title || "").localeCompare(b.title || "");
+      });
+
+      sel.innerHTML = `<option value="ALL">All Channels (${merged.length})</option>` +
+        sortedChs.map(c => {
+          const cnt = chCounts.get(c.id) || 0;
+          return `<option value="${esc(c.id)}">${esc(c.title)} (${cnt})</option>`;
+        }).join("");
+
+      sel.value = Array.from(sel.options).some(o => o.value === selectedChannel) ? selectedChannel : "ALL";
+    }
+
+    function renderChannelSubTabs(merged, chCounts, catTotal) {
+      const subBar = document.getElementById("channelSubTabs");
+      if (!subBar) return;
+      if (selectedTab === "All") {
+        subBar.style.display = "none";
+        return;
+      }
+
+      const chsInCat = merged.filter(c => getCategory(c.id, c.csvCat) === selectedTab);
+      if (!chsInCat.length) {
+        subBar.style.display = "none";
+        return;
+      }
+
+      chsInCat.sort((a, b) => {
+        const ca = chCounts.get(a.id) || 0;
+        const cb = chCounts.get(b.id) || 0;
+        if (cb !== ca) return cb - ca;
+        return (a.title || "").localeCompare(b.title || "");
+      });
+
+      const visibleChs = chsInCat.slice(0, 200);
+      if (selectedChannel !== "ALL" && !visibleChs.some(c => c.id === selectedChannel)) {
+        const activeObj = chsInCat.find(c => c.id === selectedChannel);
+        if (activeObj) visibleChs.unshift(activeObj);
+      }
+
+      subBar.style.display = "flex";
+      subBar.innerHTML = `<button class="sub-tab ${selectedChannel === 'ALL' ? 'active' : ''}" data-chid="ALL">All ${esc(selectedTab)} (${catTotal})</button>` +
+        visibleChs.map(c => {
+          const cnt = chCounts.get(c.id) || 0;
+          return `<button class="sub-tab ${selectedChannel === c.id ? 'active' : ''}" data-chid="${esc(c.id)}">${esc(c.title)} (${cnt})</button>`;
+        }).join("");
     }
 
     document.getElementById("categoryTabs").addEventListener("click", e => {
       const btn = e.target.closest(".tab");
-      if (btn) { selectedTab = btn.dataset.cat; renderTabs(); renderVideos(); }
+      if (btn) {
+        selectedTab = btn.dataset.cat;
+        selectedChannel = "ALL";
+        renderTabs();
+        renderVideos();
+      }
+    });
+
+    document.getElementById("channelSubTabs").addEventListener("click", e => {
+      const btn = e.target.closest(".sub-tab");
+      if (btn) {
+        selectedChannel = btn.dataset.chid;
+        renderTabs();
+        renderVideos();
+      }
+    });
+
+    document.getElementById("channelFilterSelect").addEventListener("change", e => {
+      selectedChannel = e.target.value;
+      if (selectedChannel !== "ALL" && selectedTab !== "All") {
+        const chObj = getMergedChannels().find(c => c.id === selectedChannel);
+        if (chObj && getCategory(chObj.id, chObj.csvCat) !== selectedTab) {
+          selectedTab = "All";
+        }
+      }
+      renderTabs();
+      renderVideos();
     });
 
     function renderVideos() {
@@ -395,6 +548,7 @@
         if (hideWatched && watchedMap[v.id]) return false;
         if (hideIgnored && ignoredMap[v.id]) return false;
         if (selectedTab !== "All" && cat !== selectedTab) return false;
+        if (!videoMatchesSelectedChannel(v)) return false;
         if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return false;
         return true;
       });
@@ -411,7 +565,7 @@
           </a>
           <div class="info">
             <a class="title" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.title)}</a>
-            <span class="sub ch-link" data-cid="${esc(v.channel_id)}" data-cname="${esc(v.channel)}">${esc(v.channel)} • ${timeAgo(v.published)}</span>
+            <span class="sub"><span class="ch-link" data-cid="${esc(v.channel_id)}" data-cname="${esc(v.channel)}" title="Is channel ke saare videos dekhein">${esc(v.channel)}</span> • ${timeAgo(v.published)}</span>
             <div class="card-acts">
               <button class="w-btn ${w ? 'done' : ''}" data-wvid="${esc(v.id)}" title="Mark watched">✓</button>
               <button class="ign-btn ${ign ? 'done' : ''}" data-ivid="${esc(v.id)}" title="Ignore video">✕</button>
@@ -426,7 +580,7 @@
       const chip = e.target.closest(".cat-chip");
       if (chip) { openPicker(chip.dataset.cid, chip.dataset.cname); return; }
       const chLink = e.target.closest(".ch-link");
-      if (chLink) { openPicker(chLink.dataset.cid, chLink.dataset.cname); return; }
+      if (chLink) { filterByChannel(chLink.dataset.cid, chLink.dataset.cname); return; }
       const wBtn = e.target.closest("[data-wvid]");
       if (wBtn) { toggleWatched(wBtn.dataset.wvid, false); return; }
       const iBtn = e.target.closest("[data-ivid]");
@@ -468,6 +622,7 @@
       deletedChs[editingChannel.id] = 1;
       deletedChs[editingChannel.title.toLowerCase()] = 1;
       addedChs = addedChs.filter(c => c.id !== editingChannel.id);
+      if (selectedChannel === editingChannel.id) selectedChannel = "ALL";
       saveLocalAndQueueSync();
       closePicker();
       refreshUI();
@@ -671,20 +826,22 @@
       document.getElementById("allChannelsList").innerHTML = filtered.slice(0, 300).map(ch => {
         const cat = getCategory(ch.id, ch.csvCat), ok = cat !== "Uncategorized";
         const unw = getUnwatchedForChannel(ch.id, ch.title).length;
-        const baseSub = lastUploadMap[ch.id] ? `Last: ${timeAgo(lastUploadMap[ch.id])}` : "Tap to manage";
+        const baseSub = lastUploadMap[ch.id] ? `Last: ${timeAgo(lastUploadMap[ch.id])}` : "Tap to view videos";
         const subInfo = unw > 0 ? `${baseSub} • ${unw} unread` : baseSub;
         return `<div class="ch-item">
-          <button class="ch-name-btn" data-cid="${esc(ch.id)}" data-cname="${esc(ch.title)}">
+          <button class="ch-name-btn" data-view-cid="${esc(ch.id)}" data-view-cname="${esc(ch.title)}" title="Is channel ke videos dekhein">
             <div class="ch-title-txt">${esc(ch.title)}</div><div class="ch-sub-txt">${subInfo}</div>
           </button>
-          <button class="cat-chip ${ok ? 'assigned' : ''}" data-cid="${esc(ch.id)}" data-cname="${esc(ch.title)}">${ok ? esc(cat) : '+ Cat'}</button>
+          <button class="cat-chip ${ok ? 'assigned' : ''}" data-edit-cid="${esc(ch.id)}" data-edit-cname="${esc(ch.title)}">${ok ? esc(cat) : '+ Cat'}</button>
         </div>`;
       }).join("") || `<div class="empty">Koi channel nahi mila.</div>`;
     }
 
     document.getElementById("allChannelsList").addEventListener("click", e => {
-      const btn = e.target.closest("[data-cid]");
-      if (btn) openPicker(btn.dataset.cid, btn.dataset.cname);
+      const viewBtn = e.target.closest("[data-view-cid]");
+      if (viewBtn) { filterByChannel(viewBtn.dataset.viewCid, viewBtn.dataset.viewCname); return; }
+      const editBtn = e.target.closest("[data-edit-cid]");
+      if (editBtn) openPicker(editBtn.dataset.editCid, editBtn.dataset.editCname);
     });
 
     function buildCSVText() {
