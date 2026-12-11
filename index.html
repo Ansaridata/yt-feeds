@@ -83,7 +83,7 @@
     .cat-option { background:#272727; border:1px solid #3c3c3c; color:#fff; padding:7px 13px; border-radius:18px; font-size:13px; cursor:pointer; }
     .cat-option.selected { background:#fff; color:#000; font-weight:600; }
     .row-flex { display:flex; gap:8px; align-items:center; }
-    .save-btn { background:var(--accent); color:#fff; border:none; padding:9px 14px; border-radius:20px; font-weight:600; font-size:12.5px; cursor:pointer; white-space:nowrap; }
+    .save-btn { background:var(--accent); color:#fff; border:none; padding:8px 14px; border-radius:20px; font-weight:600; font-size:12.5px; cursor:pointer; white-space:nowrap; }
     .dup-warn { background:#33270d; border:1px solid #785a18; color:#ffd166; font-size:12px; padding:7px 11px; border-radius:10px; display:none; line-height:1.35; }
     .ch-list { overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
     .ch-item { display:flex; justify-content:space-between; align-items:center; background:#222; padding:10px 12px; border-radius:10px; gap:10px; }
@@ -147,6 +147,10 @@
           <button class="close-btn" onclick="closePicker()">✕</button>
         </div>
       </div>
+      <div class="row-flex">
+        <input type="text" id="renameChInput" placeholder="Channel ka naya naam..." />
+        <button class="hdr-btn ok" onclick="saveRenamedChannel()">Rename</button>
+      </div>
       <button class="hdr-btn ok" id="markChReadBtn" style="width:100%;text-align:center;padding:8px;" onclick="markChannelWatched()">✓ Mark All Watched</button>
       <div class="preview-box" id="previewVideosList"></div>
       <div class="row-flex">
@@ -162,10 +166,20 @@
       <div class="sheet-hdr">
         <span class="sheet-title" id="managerTitle">Channels</span>
         <div class="hdr-actions">
+          <button class="hdr-btn" onclick="toggleRenameCatBox()">Rename Cat</button>
           <button class="save-btn" onclick="toggleAddBox()">+ Add</button>
           <button class="close-btn" onclick="closeManager()">✕</button>
         </div>
       </div>
+
+      <div class="add-panel" id="renameCategoryBox">
+        <div class="row-flex">
+          <select id="oldCatSelect" class="cat-select" style="flex:1;"></select>
+          <input type="text" id="renameCatNewInput" placeholder="Naya category naam..." style="flex:1.1;" />
+          <button class="save-btn" onclick="applyCategoryRename()">Rename</button>
+        </div>
+      </div>
+
       <div class="add-panel" id="addChannelBox">
         <input type="text" id="addUrlInput" placeholder="YouTube Channel Link ya @handle paste karein..." />
         <div class="dup-warn" id="dupWarnBox"></div>
@@ -178,6 +192,7 @@
         </div>
         <button class="save-btn" id="addSaveBtn" style="width:100%;" onclick="addNewChannel()">Save Channel</button>
       </div>
+
       <div class="row-flex">
         <input type="search" id="chSearchInput" placeholder="Search channel..." />
         <button class="toggle-btn" id="sortChBtn">Sort: A-Z</button>
@@ -188,9 +203,10 @@
   </div>
 
   <script>
-    const CAT_KEY = "yt_custom_categories_v1", ADD_KEY = "yt_added_channels_v1", DEL_KEY = "yt_deleted_channels_v1", WATCH_KEY = "yt_watched_v1", IGN_KEY = "yt_ignored_v1", TOK_KEY = "yt_gh_token_v1", PREF_KEY = "yt_prefs_v1";
+    const CAT_KEY = "yt_custom_categories_v1", NAME_KEY = "yt_custom_names_v1", ADD_KEY = "yt_added_channels_v1", DEL_KEY = "yt_deleted_channels_v1", WATCH_KEY = "yt_watched_v1", IGN_KEY = "yt_ignored_v1", TOK_KEY = "yt_gh_token_v1", PREF_KEY = "yt_prefs_v1";
     const REPO_API = "https://api.github.com/repos/Ansaridata/yt-feeds";
     let customCats = JSON.parse(localStorage.getItem(CAT_KEY) || "{}");
+    let customNames = JSON.parse(localStorage.getItem(NAME_KEY) || "{}");
     let addedChs = JSON.parse(localStorage.getItem(ADD_KEY) || "[]");
     let deletedChs = JSON.parse(localStorage.getItem(DEL_KEY) || "{}");
     let watchedMap = JSON.parse(localStorage.getItem(WATCH_KEY) || "{}");
@@ -205,6 +221,7 @@
 
     const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const getCategory = (cid, fb = "Uncategorized") => customCats[cid] || fb || videoCatMap[cid] || "Uncategorized";
+    const getChannelTitle = (cid, fb = "") => customNames[cid] || fb || cid;
     const isDeleted = (cid, title) => Boolean(deletedChs[cid] || deletedChs[(title || "").toLowerCase()]);
 
     function getToken(askIfMissing) {
@@ -218,6 +235,7 @@
 
     function saveLocalAndQueueSync() {
       localStorage.setItem(CAT_KEY, JSON.stringify(customCats));
+      localStorage.setItem(NAME_KEY, JSON.stringify(customNames));
       localStorage.setItem(ADD_KEY, JSON.stringify(addedChs));
       localStorage.setItem(DEL_KEY, JSON.stringify(deletedChs));
       localStorage.setItem(WATCH_KEY, JSON.stringify(watchedMap));
@@ -230,22 +248,27 @@
 
     function getMergedChannels() {
       const map = new Map();
-      csvChannels.forEach(c => { if (!isDeleted(c.id, c.title)) map.set(c.id, c); });
-      addedChs.forEach(c => { if (!isDeleted(c.id, c.title)) map.set(c.id, c); });
+      csvChannels.forEach(c => {
+        if (!isDeleted(c.id, c.title)) map.set(c.id, { ...c, title: getChannelTitle(c.id, c.title) });
+      });
+      addedChs.forEach(c => {
+        if (!isDeleted(c.id, c.title)) map.set(c.id, { ...c, title: getChannelTitle(c.id, c.title) });
+      });
       return Array.from(map.values());
     }
 
     function resolveChannelByIdOrTitle(cid, cname) {
       const merged = getMergedChannels();
       const low = (cname || "").toLowerCase();
-      return merged.find(c => c.id === cid || (low && (c.title || "").toLowerCase() === low)) || (cid ? { id: cid, title: cname || cid } : null);
+      return merged.find(c => c.id === cid || (low && (c.title || "").toLowerCase() === low)) || (cid ? { id: cid, title: getChannelTitle(cid, cname) } : null);
     }
 
     function videoMatchesSelectedChannel(v) {
       if (selectedChannel === "ALL") return true;
+      const vTitle = getChannelTitle(v.channel_id, v.channel);
       const target = getMergedChannels().find(c => c.id === selectedChannel);
-      if (!target) return v.channel_id === selectedChannel || (v.channel || "").toLowerCase() === selectedChannel.toLowerCase();
-      return v.channel_id === target.id || (v.channel || "").toLowerCase() === (target.title || "").toLowerCase();
+      if (!target) return v.channel_id === selectedChannel || vTitle.toLowerCase() === selectedChannel.toLowerCase();
+      return v.channel_id === target.id || vTitle.toLowerCase() === (target.title || "").toLowerCase();
     }
 
     function timeAgo(iso) {
@@ -265,9 +288,23 @@
         delete customCats[cid];
         delete videoCatMap[cid];
         csvChannels.forEach(c => { if (c.id === cid) c.csvCat = ""; });
+        addedChs.forEach(c => { if (c.id === cid) c.csvCat = ""; });
       } else {
         customCats[cid] = clean;
       }
+      saveLocalAndQueueSync();
+      refreshUI();
+    }
+
+    function saveRenamedChannel() {
+      if (!editingChannel) return;
+      const newName = document.getElementById("renameChInput").value.trim();
+      if (!newName) return;
+      customNames[editingChannel.id] = newName;
+      editingChannel.title = newName;
+      document.getElementById("pickerChannelName").textContent = newName;
+      csvChannels.forEach(c => { if (c.id === editingChannel.id) c.title = newName; });
+      addedChs.forEach(c => { if (c.id === editingChannel.id) c.title = newName; });
       saveLocalAndQueueSync();
       refreshUI();
     }
@@ -286,14 +323,15 @@
     function getUnwatchedInCurrentView() {
       const q = document.getElementById("searchInput").value.toLowerCase();
       return allVideos.filter(v => {
-        if (isDeleted(v.channel_id, v.channel)) return false;
+        const chTitle = getChannelTitle(v.channel_id, v.channel);
+        if (isDeleted(v.channel_id, chTitle)) return false;
         if (watchedMap[v.id] || ignoredMap[v.id]) return false;
         const cat = getCategory(v.channel_id, v.category);
         if (v.is_short && !showShorts) return false;
         if (!v.is_short && !showVideos) return false;
         if (selectedTab !== "All" && cat !== selectedTab) return false;
         if (!videoMatchesSelectedChannel(v)) return false;
-        if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return false;
+        if (q && !v.title.toLowerCase().includes(q) && !chTitle.toLowerCase().includes(q)) return false;
         return true;
       });
     }
@@ -313,9 +351,10 @@
     function getUnwatchedForChannel(cid, cname) {
       const lowName = (cname || "").toLowerCase();
       return allVideos.filter(v => {
-        if (isDeleted(v.channel_id, v.channel)) return false;
+        const chTitle = getChannelTitle(v.channel_id, v.channel);
+        if (isDeleted(v.channel_id, chTitle)) return false;
         if (watchedMap[v.id] || ignoredMap[v.id]) return false;
-        return v.channel_id === cid || (lowName && (v.channel || "").toLowerCase() === lowName);
+        return v.channel_id === cid || (lowName && chTitle.toLowerCase() === lowName);
       });
     }
 
@@ -387,6 +426,7 @@
       renderTabs();
       renderVideos();
       populateAddCatDropdown();
+      populateRenameCatDropdown();
       if (document.getElementById("managerModal").classList.contains("open")) renderManagerList();
     }
 
@@ -409,6 +449,24 @@
       if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
     }
 
+    function populateRenameCatDropdown() {
+      const sel = document.getElementById("oldCatSelect");
+      if (!sel) return;
+      const activeCats = new Set();
+      getMergedChannels().forEach(ch => {
+        const c = getCategory(ch.id, ch.csvCat);
+        if (c && c !== "Uncategorized") activeCats.add(c);
+      });
+      allVideos.forEach(v => {
+        const c = getCategory(v.channel_id, v.category);
+        if (c && c !== "Uncategorized") activeCats.add(c);
+      });
+      const list = Array.from(activeCats).sort();
+      sel.innerHTML = list.length
+        ? list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")
+        : `<option value="">Koi category nahi</option>`;
+    }
+
     function renderTabs() {
       const q = document.getElementById("searchInput").value.toLowerCase();
       const cats = new Set();
@@ -426,17 +484,18 @@
       });
 
       allVideos.forEach(v => {
-        if (isDeleted(v.channel_id, v.channel)) return;
+        const chTitle = getChannelTitle(v.channel_id, v.channel);
+        if (isDeleted(v.channel_id, chTitle)) return;
         const cat = getCategory(v.channel_id, v.category);
         cats.add(cat);
         if (v.is_short && !showShorts) return;
         if (!v.is_short && !showVideos) return;
         if (watchedMap[v.id] || ignoredMap[v.id]) return;
-        if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return;
+        if (q && !v.title.toLowerCase().includes(q) && !chTitle.toLowerCase().includes(q)) return;
         counts.All = (counts.All || 0) + 1;
         counts[cat] = (counts[cat] || 0) + 1;
 
-        const chObj = byId.get(v.channel_id) || byTitle.get((v.channel || "").toLowerCase());
+        const chObj = byId.get(v.channel_id) || byTitle.get(chTitle.toLowerCase());
         const key = chObj ? chObj.id : v.channel_id;
         if (key) chCounts.set(key, (chCounts.get(key) || 0) + 1);
       });
@@ -541,7 +600,8 @@
     function renderVideos() {
       const q = document.getElementById("searchInput").value.toLowerCase();
       const filtered = allVideos.filter(v => {
-        if (isDeleted(v.channel_id, v.channel)) return false;
+        const chTitle = getChannelTitle(v.channel_id, v.channel);
+        if (isDeleted(v.channel_id, chTitle)) return false;
         const cat = getCategory(v.channel_id, v.category);
         if (v.is_short && !showShorts) return false;
         if (!v.is_short && !showVideos) return false;
@@ -549,12 +609,13 @@
         if (hideIgnored && ignoredMap[v.id]) return false;
         if (selectedTab !== "All" && cat !== selectedTab) return false;
         if (!videoMatchesSelectedChannel(v)) return false;
-        if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return false;
+        if (q && !v.title.toLowerCase().includes(q) && !chTitle.toLowerCase().includes(q)) return false;
         return true;
       });
       const list = document.getElementById("videoList");
       if (!filtered.length) { list.innerHTML = `<div class="empty">Koi video nahi mila.</div>`; return; }
       list.innerHTML = filtered.slice(0, 150).map(v => {
+        const chTitle = getChannelTitle(v.channel_id, v.channel);
         const cat = getCategory(v.channel_id, v.category), ok = cat !== "Uncategorized";
         const w = Boolean(watchedMap[v.id]), ign = Boolean(ignoredMap[v.id]);
         const badge = ign ? '<span class="w-badge ign">Ignored</span>' : w ? '<span class="w-badge">Watched</span>' : '';
@@ -565,11 +626,11 @@
           </a>
           <div class="info">
             <a class="title" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.title)}</a>
-            <span class="sub"><span class="ch-link" data-cid="${esc(v.channel_id)}" data-cname="${esc(v.channel)}" title="Is channel ke saare videos dekhein">${esc(v.channel)}</span> • ${timeAgo(v.published)}</span>
+            <span class="sub"><span class="ch-link" data-cid="${esc(v.channel_id)}" data-cname="${esc(chTitle)}" title="Is channel ke saare videos dekhein">${esc(chTitle)}</span> • ${timeAgo(v.published)}</span>
             <div class="card-acts">
               <button class="w-btn ${w ? 'done' : ''}" data-wvid="${esc(v.id)}" title="Mark watched">✓</button>
               <button class="ign-btn ${ign ? 'done' : ''}" data-ivid="${esc(v.id)}" title="Ignore video">✕</button>
-              <button class="cat-chip ${ok ? 'assigned' : ''}" data-cid="${esc(v.channel_id)}" data-cname="${esc(v.channel)}">${ok ? esc(cat) : '+ Cat'}</button>
+              <button class="cat-chip ${ok ? 'assigned' : ''}" data-cid="${esc(v.channel_id)}" data-cname="${esc(chTitle)}">${ok ? esc(cat) : '+ Cat'}</button>
             </div>
           </div>
         </div>`;
@@ -590,17 +651,19 @@
     });
 
     function openPicker(cid, cname) {
-      editingChannel = { id: cid, title: cname };
-      document.getElementById("pickerChannelName").textContent = cname;
+      const resolvedTitle = getChannelTitle(cid, cname);
+      editingChannel = { id: cid, title: resolvedTitle };
+      document.getElementById("pickerChannelName").textContent = resolvedTitle;
+      document.getElementById("renameChInput").value = resolvedTitle;
       document.getElementById("newCatInput").value = "";
       document.getElementById("ytExternalLink").href = cid.startsWith("UC")
         ? `https://www.youtube.com/channel/${cid}/videos`
         : cid.startsWith("@") ? `https://www.youtube.com/${cid}/videos`
-        : `https://www.youtube.com/results?search_query=${encodeURIComponent(cname)}`;
+        : `https://www.youtube.com/results?search_query=${encodeURIComponent(resolvedTitle)}`;
 
-      updateChannelMarkBtn(cid, cname);
+      updateChannelMarkBtn(cid, resolvedTitle);
 
-      const chVids = allVideos.filter(v => v.channel_id === cid || (v.channel || "").toLowerCase() === (cname || "").toLowerCase()).slice(0, 3);
+      const chVids = allVideos.filter(v => v.channel_id === cid || getChannelTitle(v.channel_id, v.channel).toLowerCase() === resolvedTitle.toLowerCase()).slice(0, 3);
       document.getElementById("previewVideosList").innerHTML = chVids.length
         ? chVids.map(v => `<a class="pv-item" href="${esc(v.link)}" target="_blank" rel="noopener">
             <img src="${esc(v.thumb)}" loading="lazy" alt="" />
@@ -675,8 +738,60 @@
       }) || null;
     }
 
+    function toggleRenameCatBox() {
+      const box = document.getElementById("renameCategoryBox");
+      document.getElementById("addChannelBox").classList.remove("open");
+      box.classList.toggle("open");
+      if (box.classList.contains("open")) {
+        populateRenameCatDropdown();
+        document.getElementById("renameCatNewInput").value = "";
+      }
+    }
+
+    function applyCategoryRename() {
+      const oldCat = document.getElementById("oldCatSelect").value;
+      const newCat = document.getElementById("renameCatNewInput").value.trim();
+      if (!oldCat || !newCat || oldCat === newCat) return;
+      if (!confirm(`"${oldCat}" category ka naam badal kar "${newCat}" karein?`)) return;
+
+      const isUncat = newCat === "Uncategorized";
+      getMergedChannels().forEach(ch => {
+        if (getCategory(ch.id, ch.csvCat) === oldCat) {
+          if (isUncat) delete customCats[ch.id];
+          else customCats[ch.id] = newCat;
+        }
+      });
+      csvChannels.forEach(ch => {
+        if (getCategory(ch.id, ch.csvCat) === oldCat || ch.csvCat === oldCat) {
+          ch.csvCat = isUncat ? "" : newCat;
+          if (isUncat) delete customCats[ch.id];
+          else customCats[ch.id] = newCat;
+        }
+      });
+      addedChs.forEach(ch => {
+        if (getCategory(ch.id, ch.csvCat) === oldCat || ch.csvCat === oldCat) {
+          ch.csvCat = isUncat ? "" : newCat;
+          if (isUncat) delete customCats[ch.id];
+          else customCats[ch.id] = newCat;
+        }
+      });
+      allVideos.forEach(v => {
+        if (v.channel_id && getCategory(v.channel_id, v.category) === oldCat) {
+          if (isUncat) delete customCats[v.channel_id];
+          else customCats[v.channel_id] = newCat;
+        }
+      });
+
+      if (selectedTab === oldCat) selectedTab = newCat;
+      document.getElementById("renameCatNewInput").value = "";
+      document.getElementById("renameCategoryBox").classList.remove("open");
+      saveLocalAndQueueSync();
+      refreshUI();
+    }
+
     function toggleAddBox() {
       const box = document.getElementById("addChannelBox");
+      document.getElementById("renameCategoryBox").classList.remove("open");
       box.classList.toggle("open");
       if (box.classList.contains("open")) {
         populateAddCatDropdown();
@@ -781,13 +896,17 @@
 
       const targetExisting = matchedExisting || findExistingChannel({ ucId: ucMatch ? ucMatch[1] : "", handle: hMatch ? hMatch[1] : "", url, title: name });
       if (targetExisting) {
-        if (name && name !== id) targetExisting.title = name;
+        if (name && name !== id) {
+          customNames[targetExisting.id] = name;
+          targetExisting.title = name;
+        }
         setChannelCategory(targetExisting.id, cat || "Uncategorized");
       } else {
         delete deletedChs[id]; delete deletedChs[name.toLowerCase()];
         addedChs = addedChs.filter(c => c.id !== id);
         addedChs.unshift({ id, url, title: name, csvCat: cat });
         if (cat) customCats[id] = cat;
+        customNames[id] = name;
         saveLocalAndQueueSync();
         refreshUI();
       }
@@ -873,7 +992,7 @@
         const headers = { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github+json" };
         const trimmedWatch = Object.fromEntries(Object.entries(watchedMap).sort((a,b) => b[1]-a[1]).slice(0, 4000));
         const trimmedIgnore = Object.fromEntries(Object.entries(ignoredMap).sort((a,b) => b[1]-a[1]).slice(0, 4000));
-        const statePayload = JSON.stringify({ cats: customCats, added: addedChs, deleted: deletedChs, watched: trimmedWatch, ignored: trimmedIgnore });
+        const statePayload = JSON.stringify({ cats: customCats, names: customNames, added: addedChs, deleted: deletedChs, watched: trimmedWatch, ignored: trimmedIgnore });
         await putRepoFile("state.json", statePayload, headers, "Sync feed state");
         await putRepoFile("subscriptions.csv", buildCSVText(), headers, "Sync subscriptions");
         btn.textContent = "Synced ✓"; btn.classList.add("ok");
@@ -970,6 +1089,7 @@
       ]);
       if (remoteState) {
         customCats = { ...remoteState.cats, ...customCats };
+        customNames = { ...remoteState.names, ...customNames };
         deletedChs = { ...remoteState.deleted, ...deletedChs };
         watchedMap = { ...remoteState.watched, ...watchedMap };
         ignoredMap = { ...remoteState.ignored, ...ignoredMap };
