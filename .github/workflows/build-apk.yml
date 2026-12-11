@@ -23,7 +23,7 @@ jobs:
         run: |
           gradle wrapper --gradle-version 8.9
           ./gradlew assembleDebug
-          cp build/outputs/apk/debug/apk-debug.apk ../MyFeed.apk
+          cp build/outputs/apk/debug/*.apk ../MyFeed.apk
 
       - name: Upload MyFeed.apk
         uses: actions/upload-artifact@v4
