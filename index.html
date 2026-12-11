@@ -22,6 +22,7 @@
     .upd-btn:disabled { opacity:0.65; cursor:wait; }
     .hdr-btn { background:#262626; border:1px solid #3a3a3a; color:var(--text); padding:6px 10px; border-radius:16px; font-size:12px; font-weight:600; cursor:pointer; text-decoration:none; white-space:nowrap; }
     .hdr-btn.ok { border-color:#2e6f40; color:#7ee29a; }
+    .hdr-btn:disabled { opacity:0.5; cursor:default; }
     .del-btn { background:#3a181c; border:1px solid #7a2832; color:#ff7b89; padding:6px 10px; border-radius:16px; font-size:12px; font-weight:600; cursor:pointer; }
     .search-row { margin-bottom:8px; }
     input[type="search"], input[type="text"], select.cat-select { width:100%; background:var(--pill); border:1px solid var(--border); color:var(--text); padding:8px 12px; border-radius:18px; font-size:13px; outline:none; min-width:0; }
@@ -30,6 +31,7 @@
     .filter-row::-webkit-scrollbar, .tabs::-webkit-scrollbar { display:none; }
     .toggle-btn { background:var(--pill); border:1px solid var(--border); color:var(--text); padding:5px 10px; border-radius:16px; font-size:11.5px; white-space:nowrap; cursor:pointer; flex-shrink:0; }
     .toggle-btn.active { background:#3a1d22; border-color:var(--accent); color:#ff6b81; font-weight:600; }
+    .toggle-btn.mark-all { background:#1b2c22; border-color:#2e6f40; color:#7ee29a; font-weight:600; }
     .tabs { display:flex; gap:7px; overflow-x:auto; padding-top:2px; padding-bottom:2px; scrollbar-width:none; }
     .tab { background:var(--pill); color:var(--text); border:none; padding:6px 12px; border-radius:16px; font-size:12.5px; font-weight:500; white-space:nowrap; cursor:pointer; flex-shrink:0; }
     .tab.active { background:var(--text); color:var(--bg); font-weight:600; }
@@ -44,6 +46,7 @@
     .info { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
     .title { font-size:13.5px; font-weight:600; line-height:1.28; color:var(--text); text-decoration:none; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
     .sub { font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
+    .ch-link { cursor:pointer; }
     .card-acts { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:1px; }
     .w-btn, .ign-btn { background:#272727; border:1px solid #3a3a3a; color:#bbb; font-size:11px; padding:3px 8px; border-radius:10px; cursor:pointer; line-height:1.2; }
     .w-btn.done { background:#1e3226; border-color:#2e6f40; color:#7ee29a; }
@@ -68,6 +71,7 @@
     .cat-option.selected { background:#fff; color:#000; font-weight:600; }
     .row-flex { display:flex; gap:8px; align-items:center; }
     .save-btn { background:var(--accent); color:#fff; border:none; padding:9px 14px; border-radius:20px; font-weight:600; font-size:12.5px; cursor:pointer; white-space:nowrap; }
+    .dup-warn { background:#33270d; border:1px solid #785a18; color:#ffd166; font-size:12px; padding:7px 11px; border-radius:10px; display:none; line-height:1.35; }
     .ch-list { overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
     .ch-item { display:flex; justify-content:space-between; align-items:center; background:#222; padding:10px 12px; border-radius:10px; gap:10px; }
     .ch-name-btn { flex:1; text-align:left; background:none; border:none; color:var(--text); cursor:pointer; min-width:0; }
@@ -104,6 +108,7 @@
       <button class="toggle-btn" id="shortsToggle">Shorts</button>
       <button class="toggle-btn active" id="watchedToggle">Hide Watched</button>
       <button class="toggle-btn active" id="ignoredToggle">Hide Ignored</button>
+      <button class="toggle-btn mark-all" id="markAllViewBtn" onclick="markCurrentViewWatched()">✓ Mark All</button>
     </div>
     <div class="tabs" id="categoryTabs"></div>
   </header>
@@ -119,6 +124,7 @@
           <button class="close-btn" onclick="closePicker()">✕</button>
         </div>
       </div>
+      <button class="hdr-btn ok" id="markChReadBtn" style="width:100%;text-align:center;padding:8px;" onclick="markChannelWatched()">✓ Mark All Watched</button>
       <div class="preview-box" id="previewVideosList"></div>
       <div class="row-flex">
         <input type="text" id="newCatInput" placeholder="Nayi category likhein (e.g. Islam, Tech)..." />
@@ -139,6 +145,7 @@
       </div>
       <div class="add-panel" id="addChannelBox">
         <input type="text" id="addUrlInput" placeholder="YouTube Channel Link ya @handle paste karein..." />
+        <div class="dup-warn" id="dupWarnBox"></div>
         <div class="row-flex">
           <input type="text" id="addNameInput" placeholder="Channel Name (auto)" style="flex:1.15;" />
           <select id="addCatSelect" class="cat-select" style="flex:1;"></select>
@@ -146,7 +153,7 @@
         <div class="row-flex" id="addNewCatRow" style="display:none;">
           <input type="text" id="addNewCatInput" placeholder="Nayi category ka naam likhein..." />
         </div>
-        <button class="save-btn" style="width:100%;" onclick="addNewChannel()">Save Channel</button>
+        <button class="save-btn" id="addSaveBtn" style="width:100%;" onclick="addNewChannel()">Save Channel</button>
       </div>
       <div class="row-flex">
         <input type="search" id="chSearchInput" placeholder="Search channel..." />
@@ -167,7 +174,7 @@
     let ignoredMap = JSON.parse(localStorage.getItem(IGN_KEY) || "{}");
     let prefs = JSON.parse(localStorage.getItem(PREF_KEY) || "null") || { showVideos: true, showShorts: false, hideWatched: true, hideIgnored: true };
     let allVideos = [], csvChannels = [], lastUploadMap = {}, videoCatMap = {}, syncTimer = null, nameLookupTimer = null;
-    let selectedTab = "All", showVideos = prefs.showVideos !== false, showShorts = Boolean(prefs.showShorts), hideWatched = prefs.hideWatched !== false, hideIgnored = prefs.hideIgnored !== false, editingChannel = null, filterUncatOnly = false, sortMode = "az";
+    let selectedTab = "All", showVideos = prefs.showVideos !== false, showShorts = Boolean(prefs.showShorts), hideWatched = prefs.hideWatched !== false, hideIgnored = prefs.hideIgnored !== false, editingChannel = null, matchedExisting = null, filterUncatOnly = false, sortMode = "az";
 
     function savePrefs() {
       localStorage.setItem(PREF_KEY, JSON.stringify({ showVideos, showShorts, hideWatched, hideIgnored }));
@@ -227,6 +234,72 @@
       }
       saveLocalAndQueueSync();
       refreshUI();
+    }
+
+    function markManyWatched(vids) {
+      if (!vids.length) return;
+      const now = Math.floor(Date.now() / 1000);
+      vids.forEach(v => {
+        watchedMap[v.id] = now;
+        delete ignoredMap[v.id];
+      });
+      saveLocalAndQueueSync();
+      refreshUI();
+    }
+
+    function getUnwatchedInCurrentView() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      return allVideos.filter(v => {
+        if (isDeleted(v.channel_id, v.channel)) return false;
+        if (watchedMap[v.id] || ignoredMap[v.id]) return false;
+        const cat = getCategory(v.channel_id, v.category);
+        if (v.is_short && !showShorts) return false;
+        if (!v.is_short && !showVideos) return false;
+        if (selectedTab !== "All" && cat !== selectedTab) return false;
+        if (q && !v.title.toLowerCase().includes(q) && !v.channel.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function markCurrentViewWatched() {
+      const targets = getUnwatchedInCurrentView();
+      if (!targets.length) {
+        alert("Is tab me koi unwatched video nahi bacha hai.");
+        return;
+      }
+      const label = selectedTab === "All" ? "All" : `"${selectedTab}" category`;
+      if (!confirm(`${label} ke ${targets.length} videos ko Watched mark karein?`)) return;
+      markManyWatched(targets);
+    }
+
+    function getUnwatchedForChannel(cid, cname) {
+      const lowName = (cname || "").toLowerCase();
+      return allVideos.filter(v => {
+        if (isDeleted(v.channel_id, v.channel)) return false;
+        if (watchedMap[v.id] || ignoredMap[v.id]) return false;
+        return v.channel_id === cid || (lowName && (v.channel || "").toLowerCase() === lowName);
+      });
+    }
+
+    function updateChannelMarkBtn(cid, cname) {
+      const btn = document.getElementById("markChReadBtn");
+      const count = getUnwatchedForChannel(cid, cname).length;
+      if (count > 0) {
+        btn.disabled = false;
+        btn.textContent = `✓ Mark All Watched (${count})`;
+      } else {
+        btn.disabled = true;
+        btn.textContent = "✓ All Watched";
+      }
+    }
+
+    function markChannelWatched() {
+      if (!editingChannel) return;
+      const targets = getUnwatchedForChannel(editingChannel.id, editingChannel.title);
+      if (!targets.length) return;
+      if (!confirm(`"${editingChannel.title}" ke ${targets.length} videos ko Watched mark karein?`)) return;
+      markManyWatched(targets);
+      updateChannelMarkBtn(editingChannel.id, editingChannel.title);
     }
 
     function toggleWatched(vidId, forceTrue = false) {
@@ -338,7 +411,7 @@
           </a>
           <div class="info">
             <a class="title" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.title)}</a>
-            <span class="sub">${esc(v.channel)} • ${timeAgo(v.published)}</span>
+            <span class="sub ch-link" data-cid="${esc(v.channel_id)}" data-cname="${esc(v.channel)}">${esc(v.channel)} • ${timeAgo(v.published)}</span>
             <div class="card-acts">
               <button class="w-btn ${w ? 'done' : ''}" data-wvid="${esc(v.id)}" title="Mark watched">✓</button>
               <button class="ign-btn ${ign ? 'done' : ''}" data-ivid="${esc(v.id)}" title="Ignore video">✕</button>
@@ -352,6 +425,8 @@
     document.getElementById("videoList").addEventListener("click", e => {
       const chip = e.target.closest(".cat-chip");
       if (chip) { openPicker(chip.dataset.cid, chip.dataset.cname); return; }
+      const chLink = e.target.closest(".ch-link");
+      if (chLink) { openPicker(chLink.dataset.cid, chLink.dataset.cname); return; }
       const wBtn = e.target.closest("[data-wvid]");
       if (wBtn) { toggleWatched(wBtn.dataset.wvid, false); return; }
       const iBtn = e.target.closest("[data-ivid]");
@@ -368,6 +443,8 @@
         ? `https://www.youtube.com/channel/${cid}/videos`
         : cid.startsWith("@") ? `https://www.youtube.com/${cid}/videos`
         : `https://www.youtube.com/results?search_query=${encodeURIComponent(cname)}`;
+
+      updateChannelMarkBtn(cid, cname);
 
       const chVids = allVideos.filter(v => v.channel_id === cid || (v.channel || "").toLowerCase() === (cname || "").toLowerCase()).slice(0, 3);
       document.getElementById("previewVideosList").innerHTML = chVids.length
@@ -408,13 +485,49 @@
     const closePicker = () => { document.getElementById("pickerModal").classList.remove("open"); editingChannel = null; };
     const closeManager = () => document.getElementById("managerModal").classList.remove("open");
 
+    const addNameEl = document.getElementById("addNameInput");
+    const addCatEl = document.getElementById("addCatSelect");
+    const dupWarnEl = document.getElementById("dupWarnBox");
+    const addSaveBtnEl = document.getElementById("addSaveBtn");
+
+    function updateDuplicateState(found) {
+      matchedExisting = found;
+      if (found) {
+        const curCat = getCategory(found.id, found.csvCat);
+        dupWarnEl.innerHTML = `⚠️ Pehle se list me hai: <b>${esc(found.title)}</b> (${esc(curCat)})`;
+        dupWarnEl.style.display = "block";
+        addSaveBtnEl.textContent = "Update Existing";
+        if (!addNameEl.dataset.manual) addNameEl.value = found.title;
+        if (!addCatEl.dataset.manual && Array.from(addCatEl.options).some(o => o.value === curCat)) {
+          addCatEl.value = curCat;
+        }
+      } else {
+        dupWarnEl.style.display = "none";
+        addSaveBtnEl.textContent = "Save Channel";
+      }
+    }
+
+    function findExistingChannel({ ucId, handle, url, title }) {
+      const all = getMergedChannels();
+      const cleanTitle = (title || "").trim().toLowerCase();
+      const cleanHandle = (handle || "").trim().toLowerCase();
+      return all.find(c => {
+        if (ucId && c.id === ucId) return true;
+        if (cleanHandle && (c.id.toLowerCase() === cleanHandle || (c.url || "").toLowerCase().includes(cleanHandle))) return true;
+        if (url && (c.url || "").toLowerCase() === url.toLowerCase()) return true;
+        if (cleanTitle && c.title.trim().toLowerCase() === cleanTitle) return true;
+        return false;
+      }) || null;
+    }
+
     function toggleAddBox() {
       const box = document.getElementById("addChannelBox");
       box.classList.toggle("open");
       if (box.classList.contains("open")) {
         populateAddCatDropdown();
-        document.getElementById("addNameInput").dataset.manual = "";
-        document.getElementById("addCatSelect").dataset.manual = "";
+        addNameEl.dataset.manual = "";
+        addCatEl.dataset.manual = "";
+        updateDuplicateState(null);
       }
     }
 
@@ -434,9 +547,14 @@
       return "";
     }
 
-    const addNameEl = document.getElementById("addNameInput");
-    const addCatEl = document.getElementById("addCatSelect");
-    addNameEl.addEventListener("input", () => { addNameEl.dataset.manual = addNameEl.value.trim() ? "1" : ""; });
+    addNameEl.addEventListener("input", () => {
+      addNameEl.dataset.manual = addNameEl.value.trim() ? "1" : "";
+      if (!matchedExisting && addNameEl.value.trim()) {
+        const byName = findExistingChannel({ title: addNameEl.value });
+        if (byName) updateDuplicateState(byName);
+      }
+    });
+
     addCatEl.addEventListener("change", () => {
       addCatEl.dataset.manual = "1";
       document.getElementById("addNewCatRow").style.display = addCatEl.value === "__NEW__" ? "flex" : "none";
@@ -444,22 +562,26 @@
 
     document.getElementById("addUrlInput").addEventListener("input", e => {
       const raw = e.target.value.trim();
-      if (!raw) return;
+      if (!raw) { updateDuplicateState(null); return; }
       const clean = raw.split("?")[0].replace(/\/+$/, "");
       const ucMatch = clean.match(/(UC[a-zA-Z0-9_-]{22})/);
       const hMatch = clean.match(/(@[a-zA-Z0-9._-]+)/);
       const slugMatch = clean.match(/youtube\.com\/(?:c\/|user\/)?([^\/]+)/i);
-      const existing = getMergedChannels().find(c => (ucMatch && c.id === ucMatch[1]) || (hMatch && c.id.toLowerCase() === hMatch[1].toLowerCase()));
+
+      const existing = findExistingChannel({
+        ucId: ucMatch ? ucMatch[1] : "",
+        handle: hMatch ? hMatch[1] : "",
+        url: clean
+      });
+      updateDuplicateState(existing);
 
       let fallbackName = "";
       if (existing) fallbackName = existing.title;
       else if (hMatch) fallbackName = hMatch[1].replace(/^@/, "").replace(/[-_.]+/g, " ");
       else if (slugMatch && !["channel", "watch", "shorts"].includes(slugMatch[1].toLowerCase())) fallbackName = slugMatch[1].replace(/^@/, "").replace(/[-_.]+/g, " ");
 
-      if (!addNameEl.dataset.manual && fallbackName) {
-        addNameEl.value = fallbackName;
-      }
-      if (!addCatEl.dataset.manual && fallbackName) {
+      if (!addNameEl.dataset.manual && fallbackName) addNameEl.value = fallbackName;
+      if (!existing && !addCatEl.dataset.manual && fallbackName) {
         const guessed = guessCategoryFromText(fallbackName);
         if (guessed && Array.from(addCatEl.options).some(o => o.value === guessed)) addCatEl.value = guessed;
       }
@@ -471,8 +593,13 @@
           try {
             const info = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(targetUrl)}`).then(r => r.json());
             const fetchedTitle = (info.author_name || info.title || "").replace(/\s*-\s*YouTube$/i, "").trim();
-            if (fetchedTitle && !addNameEl.dataset.manual) {
-              addNameEl.value = fetchedTitle;
+            if (fetchedTitle) {
+              const dupByTitle = findExistingChannel({ title: fetchedTitle });
+              if (dupByTitle) {
+                updateDuplicateState(dupByTitle);
+                return;
+              }
+              if (!addNameEl.dataset.manual) addNameEl.value = fetchedTitle;
               if (!addCatEl.dataset.manual) {
                 const g = guessCategoryFromText(fetchedTitle);
                 if (g && Array.from(addCatEl.options).some(o => o.value === g)) addCatEl.value = g;
@@ -497,19 +624,26 @@
       let cat = addCatEl.value === "__NEW__" ? document.getElementById("addNewCatInput").value.trim() : addCatEl.value;
       if (cat === "Uncategorized") cat = "";
 
-      delete deletedChs[id]; delete deletedChs[name.toLowerCase()];
-      addedChs = addedChs.filter(c => c.id !== id);
-      addedChs.unshift({ id, url, title: name, csvCat: cat });
-      if (cat) customCats[id] = cat;
-      saveLocalAndQueueSync();
+      const targetExisting = matchedExisting || findExistingChannel({ ucId: ucMatch ? ucMatch[1] : "", handle: hMatch ? hMatch[1] : "", url, title: name });
+      if (targetExisting) {
+        if (name && name !== id) targetExisting.title = name;
+        setChannelCategory(targetExisting.id, cat || "Uncategorized");
+      } else {
+        delete deletedChs[id]; delete deletedChs[name.toLowerCase()];
+        addedChs = addedChs.filter(c => c.id !== id);
+        addedChs.unshift({ id, url, title: name, csvCat: cat });
+        if (cat) customCats[id] = cat;
+        saveLocalAndQueueSync();
+        refreshUI();
+      }
 
       document.getElementById("addUrlInput").value = "";
       addNameEl.value = ""; addNameEl.dataset.manual = "";
       addCatEl.value = "Uncategorized"; addCatEl.dataset.manual = "";
       document.getElementById("addNewCatInput").value = "";
       document.getElementById("addNewCatRow").style.display = "none";
+      updateDuplicateState(null);
       document.getElementById("addChannelBox").classList.remove("open");
-      refreshUI();
     }
 
     document.getElementById("openManagerBtn").addEventListener("click", () => { renderManagerList(); document.getElementById("managerModal").classList.add("open"); });
@@ -536,7 +670,9 @@
 
       document.getElementById("allChannelsList").innerHTML = filtered.slice(0, 300).map(ch => {
         const cat = getCategory(ch.id, ch.csvCat), ok = cat !== "Uncategorized";
-        const subInfo = lastUploadMap[ch.id] ? `Last: ${timeAgo(lastUploadMap[ch.id])}` : "Tap to preview / delete";
+        const unw = getUnwatchedForChannel(ch.id, ch.title).length;
+        const baseSub = lastUploadMap[ch.id] ? `Last: ${timeAgo(lastUploadMap[ch.id])}` : "Tap to manage";
+        const subInfo = unw > 0 ? `${baseSub} • ${unw} unread` : baseSub;
         return `<div class="ch-item">
           <button class="ch-name-btn" data-cid="${esc(ch.id)}" data-cname="${esc(ch.title)}">
             <div class="ch-title-txt">${esc(ch.title)}</div><div class="ch-sub-txt">${subInfo}</div>
@@ -578,8 +714,8 @@
       btn.textContent = "Syncing..."; btn.classList.remove("ok");
       try {
         const headers = { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github+json" };
-        const trimmedWatch = Object.fromEntries(Object.entries(watchedMap).sort((a,b) => b[1]-a[1]).slice(0, 1200));
-        const trimmedIgnore = Object.fromEntries(Object.entries(ignoredMap).sort((a,b) => b[1]-a[1]).slice(0, 1200));
+        const trimmedWatch = Object.fromEntries(Object.entries(watchedMap).sort((a,b) => b[1]-a[1]).slice(0, 4000));
+        const trimmedIgnore = Object.fromEntries(Object.entries(ignoredMap).sort((a,b) => b[1]-a[1]).slice(0, 4000));
         const statePayload = JSON.stringify({ cats: customCats, added: addedChs, deleted: deletedChs, watched: trimmedWatch, ignored: trimmedIgnore });
         await putRepoFile("state.json", statePayload, headers, "Sync feed state");
         await putRepoFile("subscriptions.csv", buildCSVText(), headers, "Sync subscriptions");
