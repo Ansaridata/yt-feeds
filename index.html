@@ -118,23 +118,35 @@
     }
     .empty { text-align:center; padding:32px 16px; color:var(--muted); font-size:13px; }
 
+    /* In-App Normal Video Preview Modal */
+    .vid-modal { position:fixed; inset:0; background:rgba(0,0,0,0.86); z-index:80; display:none; align-items:center; justify-content:center; padding:10px; }
+    .vid-modal.open { display:flex; }
+    .vid-sheet { width:100%; max-width:680px; background:#161616; border:1px solid #303030; border-radius:16px; overflow:hidden; display:flex; flex-direction:column; gap:10px; padding-bottom:14px; }
+    .vid-box { position:relative; width:100%; aspect-ratio:16/9; background:#000; }
+    .vid-box iframe { width:100%; height:100%; border:none; }
+    .vid-meta { padding:0 14px; display:flex; flex-direction:column; gap:8px; }
+    .vid-m-title { font-size:14.5px; font-weight:700; line-height:1.35; }
+    .vid-m-sub { font-size:12px; color:var(--muted); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    .vid-m-acts { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding-top:4px; }
+
     /* Full-Screen Shorts Swipe-Up Player */
     .shorts-modal { position:fixed; inset:0; height:100vh; height:100dvh; background:#000; z-index:85; display:none; flex-direction:column; overflow:hidden; user-select:none; }
     .shorts-modal.open { display:flex; }
     .shorts-stage { position:relative; width:100%; max-width:460px; height:100%; margin:0 auto; background:#050505; overflow:hidden; }
-    .shorts-frame-wrap { position:absolute; inset:0; will-change:transform; transition:transform 0.22s ease; }
-    .shorts-frame-wrap iframe { width:100%; height:100%; border:none; background:#000; }
-    .shorts-touch-shield { position:absolute; top:58px; left:0; right:66px; bottom:96px; z-index:4; touch-action:none; }
+    .shorts-frame-wrap { position:absolute; inset:0; z-index:1; will-change:transform; transition:transform 0.2s ease; }
+    .shorts-frame-wrap iframe { width:100%; height:100%; border:none; background:#000; display:block; }
+    .shorts-touch-shield { position:absolute; inset:0; z-index:3; touch-action:none; background:transparent; }
     .shorts-touch-shield.unlocked { pointer-events:none; }
 
     .shorts-top { position:absolute; top:0; left:0; right:0; z-index:6; display:flex; align-items:center; justify-content:space-between; padding:12px 12px 24px; background:linear-gradient(to bottom, rgba(0,0,0,0.8), transparent); pointer-events:none; }
     .shorts-top-left { display:flex; align-items:center; gap:8px; pointer-events:auto; }
-    .sh-circle-btn { width:36px; height:36px; border-radius:50%; background:rgba(24,24,24,0.82); border:1px solid rgba(255,255,255,0.18); color:#fff; font-size:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; }
-    .shorts-pill-info { background:rgba(24,24,24,0.82); border:1px solid rgba(255,255,255,0.14); color:#eee; font-size:11.5px; font-weight:600; padding:5px 11px; border-radius:16px; }
+    #shortsUnlockBtn { pointer-events:auto; }
+    .sh-circle-btn { width:36px; height:36px; border-radius:50%; background:rgba(24,24,24,0.85); border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; }
+    .shorts-pill-info { background:rgba(24,24,24,0.85); border:1px solid rgba(255,255,255,0.16); color:#eee; font-size:11.5px; font-weight:600; padding:5px 11px; border-radius:16px; cursor:pointer; }
 
     .shorts-rail { position:absolute; right:10px; bottom:105px; z-index:6; display:flex; flex-direction:column; align-items:center; gap:11px; }
     .rail-item { display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:none; color:#fff; cursor:pointer; text-decoration:none; }
-    .rail-btn { width:42px; height:42px; border-radius:50%; background:rgba(28,28,28,0.85); border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:16px; display:flex; align-items:center; justify-content:center; }
+    .rail-btn { width:42px; height:42px; border-radius:50%; background:rgba(28,28,28,0.88); border:1px solid rgba(255,255,255,0.22); color:#fff; font-size:16px; display:flex; align-items:center; justify-content:center; }
     .rail-btn.wl-on { background:#b45309; border-color:#fbbf24; }
     .rail-btn.ign-on { background:#991b1b; border-color:#f87171; }
     .rail-btn:disabled { opacity:0.35; cursor:default; }
@@ -242,6 +254,37 @@
 
   <main class="grid" id="videoList"></main>
 
+  <!-- In-App Normal Video Preview Modal -->
+  <div class="vid-modal" id="videoPreviewModal">
+    <div class="vid-sheet">
+      <div class="sheet-hdr" style="padding:12px 14px 0;">
+        <span class="sheet-title" id="vidPrevHdrCh">Video Preview</span>
+        <div class="hdr-actions">
+          <a class="hdr-btn" id="vidPrevExtLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
+          <button class="close-btn" onclick="closeVideoPreview()">✕</button>
+        </div>
+      </div>
+      <div class="vid-box">
+        <iframe id="vidPrevIframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      </div>
+      <div class="vid-meta">
+        <div class="vid-m-title" id="vidPrevTitle">Title</div>
+        <div class="vid-m-sub">
+          <span class="ch-link" id="vidPrevChBtn">Channel</span>
+          <span id="vidPrevTime"></span>
+        </div>
+        <div class="vid-m-acts">
+          <div class="card-acts">
+            <button class="w-btn" id="vidPrevWatchBtn">✓ Watched</button>
+            <button class="wl-btn" id="vidPrevWlBtn">🕒 Later</button>
+            <button class="ign-btn" id="vidPrevIgnBtn">✕ Ignore</button>
+          </div>
+          <button class="cat-chip" id="vidPrevCatBtn">+ Cat</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Full-Screen Shorts Swipe-Up Player -->
   <div class="shorts-modal" id="shortsPlayerModal">
     <div class="shorts-stage">
@@ -249,7 +292,7 @@
         <iframe id="shortsIframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
       </div>
 
-      <!-- Swipe-Up / Swipe-Down Touch Overlay -->
+      <!-- Full-Screen Swipe-Up / Swipe-Down Touch Overlay -->
       <div class="shorts-touch-shield" id="shortsTouchShield"></div>
 
       <!-- Top Bar -->
@@ -496,6 +539,7 @@
       density: "comfortable",
       startupView: "All",
       startupContent: "videos",
+      inAppVideoPreview: true,
       inAppShorts: true,
       hideWatched: true,
       hideIgnored: true,
@@ -517,7 +561,8 @@
     let editingChannel = null, matchedExisting = null, filterUncatOnly = false, sortMode = "az";
     let managedCategory = null, catDetailSortMode = "az", justSwiped = false, activeSettingsTab = "display";
 
-    // Shorts Swipe Player State
+    // Preview & Shorts State
+    let previewingVideoId = null;
     let shortsQueue = [], shortsIndex = 0, unlockTimer = null;
 
     function savePrefs() {
@@ -740,7 +785,7 @@
       document.addEventListener("touchstart", e => {
         if (e.touches.length !== 1) return;
         const x = e.touches[0].clientX;
-        if (x < 24 && !document.querySelector(".modal-bg.open") && !document.getElementById("shortsPlayerModal").classList.contains("open")) {
+        if (x < 24 && !document.querySelector(".modal-bg.open") && !document.getElementById("shortsPlayerModal").classList.contains("open") && !document.getElementById("videoPreviewModal").classList.contains("open")) {
           edgeStartX = x; edgeStartY = e.touches[0].clientY; trackingEdge = true;
         } else { trackingEdge = false; }
       }, { passive: true });
@@ -910,6 +955,7 @@
         const chCat = chObj ? getCategory(chObj.id, chObj.csvCat) : "";
         if (chCat && chCat !== selectedTab) selectedTab = "All";
       }
+      closeVideoPreview();
       closeShortsPlayer();
       closePicker();
       closeManager();
@@ -1018,6 +1064,7 @@
       renderNavigationAndFilters();
       renderVideos();
       populateAddCatDropdown();
+      if (document.getElementById("videoPreviewModal").classList.contains("open")) updateVideoPreviewControls();
       if (document.getElementById("shortsPlayerModal").classList.contains("open")) updateShortsPlayerButtons();
       if (document.getElementById("managerModal").classList.contains("open")) renderManagerList();
       if (document.getElementById("catManagerModal").classList.contains("open")) {
@@ -1105,7 +1152,6 @@
       const sortedCats = ["All", ...orderedOtherCats];
       if (cats.has("Uncategorized")) sortedCats.push("Uncategorized");
 
-      // Populate Category Dropdown (Row 2)
       const catSel = document.getElementById("categoryFilterSelect");
       if (catSel) {
         catSel.innerHTML = sortedCats.map(c =>
@@ -1114,7 +1160,6 @@
         catSel.value = sortedCats.includes(selectedTab) ? selectedTab : "All";
       }
 
-      // Populate Channel Dropdown (Row 2)
       const chSel = document.getElementById("channelFilterSelect");
       if (chSel) {
         let listToUse = merged;
@@ -1140,7 +1185,6 @@
         chSel.value = Array.from(chSel.options).some(o => o.value === selectedChannel) ? selectedChannel : "ALL";
       }
 
-      // Update Header Title & Count Pill
       const chObj = selectedChannel !== "ALL" ? merged.find(c => c.id === selectedChannel) : null;
       const modePrefix = onlyWatchLater ? "Watch Later • " : onlyHistory ? "History • " : "";
       const mainLabel = chObj ? chObj.title : selectedTab;
@@ -1149,7 +1193,6 @@
       const activeViewCount = chObj ? (chCounts.get(chObj.id) || 0) : (counts[selectedTab] || 0);
       document.getElementById("headerCountPill").textContent = activeViewCount;
 
-      // Update Quick Strip Bulk Button
       const bulkBtn = document.getElementById("markAllViewBtn");
       if (onlyHistory) {
         bulkBtn.textContent = "🗑 Clear History";
@@ -1159,7 +1202,6 @@
         bulkBtn.className = "toggle-btn mark-all";
       }
 
-      // Update Left Drawer Items
       document.getElementById("drawerChCount").textContent = merged.length;
       document.getElementById("drawerAllCnt").textContent = counts.All || 0;
       document.getElementById("drawerWlCnt").textContent = getWatchLaterList().length;
@@ -1385,9 +1427,75 @@
           openShortsPlayer(link.dataset.vid);
           return;
         }
+        if (prefs.inAppVideoPreview !== false) {
+          e.preventDefault();
+          openVideoPreview(link.dataset.vid);
+          return;
+        }
         if (prefs.autoWatchOnOpen !== false) toggleWatched(link.dataset.vid, true);
       }
     });
+
+    // ==========================================
+    // IN-APP NORMAL VIDEO PREVIEW PLAYER
+    // ==========================================
+    function openVideoPreview(vidId) {
+      const v = allVideos.find(x => x.id === vidId) || watchLaterMap[vidId] || watchHistoryMap[vidId];
+      if (!v) return;
+      previewingVideoId = v.id;
+      const ytId = extractYtId(v);
+      const chTitle = getChannelTitle(v.channel_id, v.channel);
+
+      document.getElementById("vidPrevHdrCh").textContent = chTitle;
+      document.getElementById("vidPrevTitle").textContent = v.title;
+      document.getElementById("vidPrevTime").textContent = timeAgo(v.published);
+      document.getElementById("vidPrevExtLink").href = v.link || `https://www.youtube.com/watch?v=${ytId}`;
+
+      const chBtn = document.getElementById("vidPrevChBtn");
+      chBtn.textContent = chTitle;
+      chBtn.onclick = () => filterByChannel(v.channel_id, chTitle);
+
+      const catBtn = document.getElementById("vidPrevCatBtn");
+      catBtn.onclick = () => openPicker(v.channel_id, chTitle);
+
+      document.getElementById("vidPrevWatchBtn").onclick = () => toggleWatched(v.id, false);
+      document.getElementById("vidPrevWlBtn").onclick = () => toggleWatchLater(v.id, false);
+      document.getElementById("vidPrevIgnBtn").onclick = () => toggleIgnored(v.id, false);
+
+      document.getElementById("vidPrevIframe").src = `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&playsinline=1&rel=0`;
+      document.getElementById("videoPreviewModal").classList.add("open");
+
+      if (prefs.autoWatchOnOpen !== false && !watchedMap[v.id]) {
+        const now = Math.floor(Date.now() / 1000);
+        watchedMap[v.id] = now;
+        saveVideoToHistory(v.id, now);
+        delete watchLaterMap[v.id];
+        saveLocalAndQueueSync();
+      }
+      updateVideoPreviewControls();
+    }
+
+    function updateVideoPreviewControls() {
+      if (!previewingVideoId) return;
+      const v = allVideos.find(x => x.id === previewingVideoId) || watchLaterMap[previewingVideoId] || watchHistoryMap[previewingVideoId];
+      if (!v) return;
+      const cat = getCategory(v.channel_id, v.category);
+      const catBtn = document.getElementById("vidPrevCatBtn");
+      catBtn.textContent = cat !== "Uncategorized" ? cat : "+ Cat";
+      catBtn.classList.toggle("assigned", cat !== "Uncategorized");
+      document.getElementById("vidPrevWatchBtn").classList.toggle("done", Boolean(watchedMap[v.id]));
+      document.getElementById("vidPrevWlBtn").classList.toggle("done", Boolean(watchLaterMap[v.id]));
+      document.getElementById("vidPrevIgnBtn").classList.toggle("done", Boolean(ignoredMap[v.id]));
+    }
+
+    function closeVideoPreview() {
+      const modal = document.getElementById("videoPreviewModal");
+      if (!modal.classList.contains("open")) return;
+      modal.classList.remove("open");
+      document.getElementById("vidPrevIframe").src = "about:blank";
+      previewingVideoId = null;
+      refreshUI();
+    }
 
     // ==========================================
     // FULL-SCREEN SHORTS SWIPE-UP PLAYER LOGIC
@@ -1463,7 +1571,13 @@
         watchedMap[v.id] = now;
         saveVideoToHistory(v.id, now);
         delete watchLaterMap[v.id];
-        saveLocalAndQueueSync();
+        localStorage.setItem(WATCH_KEY, JSON.stringify(watchedMap));
+        localStorage.setItem(HIST_KEY, JSON.stringify(watchHistoryMap));
+        localStorage.setItem(WL_KEY, JSON.stringify(watchLaterMap));
+        if (getToken(false)) {
+          clearTimeout(syncTimer);
+          syncTimer = setTimeout(() => syncAll(true), 2500);
+        }
       }
       updateShortsPlayerButtons();
     }
@@ -1485,12 +1599,12 @@
         return;
       }
       const wrap = document.getElementById("shortsFrameWrap");
-      wrap.style.transition = "transform 0.18s ease";
+      wrap.style.transition = "transform 0.16s ease";
       wrap.style.transform = delta > 0 ? "translateY(-100%)" : "translateY(100%)";
       setTimeout(() => {
         shortsIndex = target;
         loadCurrentShort();
-      }, 170);
+      }, 150);
     }
 
     function toggleCurrentShortWL() {
@@ -1539,7 +1653,7 @@
       if (v) openPicker(v.channel_id, getChannelTitle(v.channel_id, v.channel));
     }
 
-    // Vertical Touch Swipe Gesture for Shorts Player
+    // Smooth Vertical Touch Swipe Gesture for Shorts Player
     (() => {
       const shield = document.getElementById("shortsTouchShield");
       const wrap = document.getElementById("shortsFrameWrap");
@@ -1560,7 +1674,7 @@
         const dx = e.touches[0].clientX - startX;
         if (Math.abs(dy) > Math.abs(dx)) {
           e.preventDefault();
-          curDy = Math.max(-180, Math.min(180, dy));
+          curDy = Math.max(-220, Math.min(220, dy));
           wrap.style.transform = `translateY(${curDy}px)`;
         }
       }, { passive: false });
@@ -1568,16 +1682,16 @@
       function endVerticalSwipe() {
         if (!dragging) return;
         dragging = false;
-        if (curDy <= -55) {
+        if (curDy <= -45) {
           stepShort(1);
-        } else if (curDy >= 55) {
+        } else if (curDy >= 45) {
           if (shortsIndex > 0) stepShort(-1);
           else {
-            wrap.style.transition = "transform 0.2s ease";
+            wrap.style.transition = "transform 0.18s ease";
             wrap.style.transform = "translateY(0)";
           }
         } else {
-          wrap.style.transition = "transform 0.2s ease";
+          wrap.style.transition = "transform 0.18s ease";
           wrap.style.transform = "translateY(0)";
           if (Math.abs(curDy) < 10) unlockShortsTouch(5000);
         }
@@ -1588,8 +1702,10 @@
       shield.addEventListener("touchcancel", endVerticalSwipe);
     })();
 
-    // Keyboard shortcuts when Shorts player is open
     document.addEventListener("keydown", e => {
+      if (document.getElementById("videoPreviewModal").classList.contains("open") && e.key === "Escape") {
+        e.preventDefault(); closeVideoPreview(); return;
+      }
       if (!document.getElementById("shortsPlayerModal").classList.contains("open")) return;
       if (e.key === "ArrowDown") { e.preventDefault(); stepShort(1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); stepShort(-1); }
@@ -1948,6 +2064,10 @@
           </div>
 
           <div class="set-card">
+            <div class="set-row">
+              <div><b>In-App Video Preview</b><div class="set-desc">Video par tap karte hi app ke andar preview kholein</div></div>
+              <button class="toggle-btn ${prefs.inAppVideoPreview !== false ? 'active' : ''}" onclick="updateSetting('inAppVideoPreview', !(prefs.inAppVideoPreview !== false))">${prefs.inAppVideoPreview !== false ? 'ON' : 'OFF'}</button>
+            </div>
             <div class="set-row">
               <div><b>In-App Shorts Swipe Player</b><div class="set-desc">Shorts ko app ke andar swipe-up player me chalayein</div></div>
               <button class="toggle-btn ${prefs.inAppShorts !== false ? 'active' : ''}" onclick="updateSetting('inAppShorts', !(prefs.inAppShorts !== false))">${prefs.inAppShorts !== false ? 'ON' : 'OFF'}</button>
