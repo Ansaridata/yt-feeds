@@ -44,6 +44,7 @@
     .strip-left::-webkit-scrollbar { display:none; }
     .toggle-btn { background:var(--pill); border:1px solid var(--border); color:var(--text); padding:4px 10px; border-radius:15px; font-size:11.5px; white-space:nowrap; cursor:pointer; flex-shrink:0; }
     .toggle-btn.active { background:#3a1d22; border-color:var(--accent); color:#ff6b81; font-weight:600; }
+    .toggle-btn.play-shorts { background:#2a1736; border-color:#7e3af2; color:#d8b4fe; font-weight:600; }
     .toggle-btn.mark-all { background:#1b2c22; border-color:#2e6f40; color:#7ee29a; font-weight:600; }
     .toggle-btn.clear-hist { background:#3a181c; border-color:#7a2832; color:#ff7b89; font-weight:600; }
 
@@ -92,6 +93,7 @@
     .w-badge { position:absolute; bottom:3px; left:3px; background:rgba(0,0,0,0.85); color:#7ee29a; font-size:9.5px; font-weight:600; padding:2px 5px; border-radius:4px; }
     .w-badge.ign { color:#ff7b89; }
     .w-badge.wl { color:#ffd166; }
+    .short-tag { position:absolute; top:3px; left:3px; background:rgba(255,0,51,0.9); color:#fff; font-size:9px; font-weight:700; padding:1px 5px; border-radius:4px; }
     .dur-badge { position:absolute; bottom:3px; right:3px; background:rgba(0,0,0,0.88); color:#fff; font-size:10px; font-weight:700; padding:1px 5px; border-radius:4px; }
     .inline-dur { background:#272727; color:#ddd; font-size:10.5px; font-weight:600; padding:1px 6px; border-radius:6px; margin-left:4px; }
 
@@ -116,6 +118,35 @@
     }
     .empty { text-align:center; padding:32px 16px; color:var(--muted); font-size:13px; }
 
+    /* Full-Screen Shorts Swipe-Up Player */
+    .shorts-modal { position:fixed; inset:0; height:100vh; height:100dvh; background:#000; z-index:85; display:none; flex-direction:column; overflow:hidden; user-select:none; }
+    .shorts-modal.open { display:flex; }
+    .shorts-stage { position:relative; width:100%; max-width:460px; height:100%; margin:0 auto; background:#050505; overflow:hidden; }
+    .shorts-frame-wrap { position:absolute; inset:0; will-change:transform; transition:transform 0.22s ease; }
+    .shorts-frame-wrap iframe { width:100%; height:100%; border:none; background:#000; }
+    .shorts-touch-shield { position:absolute; top:58px; left:0; right:66px; bottom:96px; z-index:4; touch-action:none; }
+    .shorts-touch-shield.unlocked { pointer-events:none; }
+
+    .shorts-top { position:absolute; top:0; left:0; right:0; z-index:6; display:flex; align-items:center; justify-content:space-between; padding:12px 12px 24px; background:linear-gradient(to bottom, rgba(0,0,0,0.8), transparent); pointer-events:none; }
+    .shorts-top-left { display:flex; align-items:center; gap:8px; pointer-events:auto; }
+    .sh-circle-btn { width:36px; height:36px; border-radius:50%; background:rgba(24,24,24,0.82); border:1px solid rgba(255,255,255,0.18); color:#fff; font-size:16px; display:flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; }
+    .shorts-pill-info { background:rgba(24,24,24,0.82); border:1px solid rgba(255,255,255,0.14); color:#eee; font-size:11.5px; font-weight:600; padding:5px 11px; border-radius:16px; }
+
+    .shorts-rail { position:absolute; right:10px; bottom:105px; z-index:6; display:flex; flex-direction:column; align-items:center; gap:11px; }
+    .rail-item { display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:none; color:#fff; cursor:pointer; text-decoration:none; }
+    .rail-btn { width:42px; height:42px; border-radius:50%; background:rgba(28,28,28,0.85); border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:16px; display:flex; align-items:center; justify-content:center; }
+    .rail-btn.wl-on { background:#b45309; border-color:#fbbf24; }
+    .rail-btn.ign-on { background:#991b1b; border-color:#f87171; }
+    .rail-btn:disabled { opacity:0.35; cursor:default; }
+    .rail-lbl { font-size:10px; font-weight:600; color:#e5e5e5; text-shadow:0 1px 3px rgba(0,0,0,0.9); }
+
+    .shorts-bottom { position:absolute; left:0; right:64px; bottom:0; z-index:6; padding:26px 12px 14px; background:linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.55) 70%, transparent); display:flex; flex-direction:column; gap:5px; pointer-events:none; }
+    .shorts-ch-row { display:flex; align-items:center; gap:7px; pointer-events:auto; flex-wrap:wrap; }
+    .shorts-ch-name { font-size:13px; font-weight:700; color:#fff; background:none; border:none; cursor:pointer; text-align:left; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .shorts-cat-tag { background:rgba(255,255,255,0.18); color:#fff; font-size:10.5px; font-weight:600; padding:2px 8px; border-radius:10px; border:none; cursor:pointer; }
+    .shorts-vid-title { font-size:13px; line-height:1.32; color:#f3f4f6; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; text-shadow:0 1px 2px rgba(0,0,0,0.8); }
+    .shorts-hint { font-size:10.5px; color:#cbd5e1; opacity:0.85; }
+
     /* Bottom Sheets / Modals */
     .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:50; display:none; align-items:flex-end; justify-content:center; }
     .modal-bg.open { display:flex; }
@@ -126,7 +157,6 @@
     .sheet { background:#181818; width:100%; max-width:600px; max-height:89vh; border-radius:18px 18px 0 0; padding:16px; display:flex; flex-direction:column; gap:11px; border:1px solid #303030; overflow-y:auto; }
     .sheet-hdr { display:flex; justify-content:space-between; align-items:center; gap:8px; }
     .sheet-title { font-size:15px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .hdr-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
     .close-btn { background:#2b2b2b; border:none; color:#fff; width:28px; height:28px; border-radius:50%; font-size:15px; cursor:pointer; flex-shrink:0; }
     .cat-grid { display:flex; flex-wrap:wrap; gap:8px; max-height:170px; overflow-y:auto; }
     .cat-option { background:#272727; border:1px solid #3c3c3c; color:#fff; padding:7px 13px; border-radius:18px; font-size:13px; cursor:pointer; }
@@ -162,7 +192,7 @@
     .ord-btn { background:#2b2b2b; border:1px solid #3d3d3d; color:#fff; width:26px; height:26px; border-radius:8px; font-size:12px; cursor:pointer; }
 
     /* Undo Toast */
-    .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#262626; border:1px solid #444; color:#fff; padding:9px 14px; border-radius:22px; font-size:12.5px; display:none; align-items:center; gap:12px; z-index:95; box-shadow:0 8px 24px rgba(0,0,0,0.6); white-space:nowrap; }
+    .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#262626; border:1px solid #444; color:#fff; padding:9px 14px; border-radius:22px; font-size:12.5px; display:none; align-items:center; gap:12px; z-index:98; box-shadow:0 8px 24px rgba(0,0,0,0.6); white-space:nowrap; }
     .toast.show { display:flex; }
     .toast-undo { background:none; border:none; color:#ffd166; font-weight:700; font-size:12.5px; cursor:pointer; }
   </style>
@@ -204,12 +234,68 @@
       <div class="strip-left">
         <button class="toggle-btn active" id="videosToggle">Videos</button>
         <button class="toggle-btn" id="shortsToggle">Shorts</button>
+        <button class="toggle-btn play-shorts" id="launchShortsBtn" onclick="openShortsPlayer()" style="display:none;">▶ Shorts</button>
       </div>
       <button class="toggle-btn mark-all" id="markAllViewBtn" onclick="handleBulkActionBtn()">✓ Mark All</button>
     </div>
   </header>
 
   <main class="grid" id="videoList"></main>
+
+  <!-- Full-Screen Shorts Swipe-Up Player -->
+  <div class="shorts-modal" id="shortsPlayerModal">
+    <div class="shorts-stage">
+      <div class="shorts-frame-wrap" id="shortsFrameWrap">
+        <iframe id="shortsIframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      </div>
+
+      <!-- Swipe-Up / Swipe-Down Touch Overlay -->
+      <div class="shorts-touch-shield" id="shortsTouchShield"></div>
+
+      <!-- Top Bar -->
+      <div class="shorts-top">
+        <div class="shorts-top-left">
+          <button class="sh-circle-btn" onclick="closeShortsPlayer()" title="Close">✕</button>
+          <span class="shorts-pill-info" id="shortsCounterPill">1 / 1</span>
+        </div>
+        <button class="shorts-pill-info" id="shortsUnlockBtn" onclick="unlockShortsTouch(5000)">🎛 Controls</button>
+      </div>
+
+      <!-- Right Action Rail -->
+      <div class="shorts-rail">
+        <button class="rail-item" id="shPrevBtn" onclick="stepShort(-1)">
+          <span class="rail-btn">▲</span>
+          <span class="rail-lbl">Prev</span>
+        </button>
+        <button class="rail-item" id="shNextBtn" onclick="stepShort(1)">
+          <span class="rail-btn">▼</span>
+          <span class="rail-lbl">Next</span>
+        </button>
+        <button class="rail-item" onclick="toggleCurrentShortWL()">
+          <span class="rail-btn" id="shWlBtn">🕒</span>
+          <span class="rail-lbl">Later</span>
+        </button>
+        <button class="rail-item" onclick="ignoreCurrentShort()">
+          <span class="rail-btn" id="shIgnBtn">✕</span>
+          <span class="rail-lbl">Ignore</span>
+        </button>
+        <a class="rail-item" id="shExtLink" href="#" target="_blank" rel="noopener">
+          <span class="rail-btn">↗</span>
+          <span class="rail-lbl">YouTube</span>
+        </a>
+      </div>
+
+      <!-- Bottom Info Bar -->
+      <div class="shorts-bottom">
+        <div class="shorts-ch-row">
+          <button class="shorts-ch-name" id="shChannelBtn" onclick="filterToCurrentShortChannel()">Channel</button>
+          <button class="shorts-cat-tag" id="shCatBtn" onclick="editCurrentShortCategory()">Category</button>
+        </div>
+        <div class="shorts-vid-title" id="shVideoTitle">Loading Short...</div>
+        <div class="shorts-hint">Swipe ↑ agle Short ke liye • Tap Controls unmute/pause ke liye</div>
+      </div>
+    </div>
+  </div>
 
   <!-- Gmail-Style Left Drawer -->
   <div class="drawer-bg" id="drawerBackdrop" onclick="closeDrawer()"></div>
@@ -265,7 +351,7 @@
   </div>
 
   <!-- Channel Picker / Edit Modal -->
-  <div class="modal-bg" id="pickerModal" style="z-index:68;">
+  <div class="modal-bg" id="pickerModal" style="z-index:92;">
     <div class="sheet">
       <div class="sheet-hdr">
         <span class="sheet-title" id="pickerChannelName">Channel</span>
@@ -410,6 +496,7 @@
       density: "comfortable",
       startupView: "All",
       startupContent: "videos",
+      inAppShorts: true,
       hideWatched: true,
       hideIgnored: true,
       swipeRight: "wl",
@@ -430,17 +517,30 @@
     let editingChannel = null, matchedExisting = null, filterUncatOnly = false, sortMode = "az";
     let managedCategory = null, catDetailSortMode = "az", justSwiped = false, activeSettingsTab = "display";
 
+    // Shorts Swipe Player State
+    let shortsQueue = [], shortsIndex = 0, unlockTimer = null;
+
     function savePrefs() {
       localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
     }
 
     const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const isShortVideo = v => Boolean(v && (v.is_short || /\/shorts\//i.test(v.link || "")));
     const getCategory = (cid, fb = "Uncategorized") => {
       const c = customCats[cid] || fb || videoCatMap[cid] || "Uncategorized";
       return deletedCats[c] ? "Uncategorized" : c;
     };
     const getChannelTitle = (cid, fb = "") => customNames[cid] || fb || cid;
     const isDeleted = (cid, title) => Boolean(deletedChs[cid] || deletedChs[(title || "").toLowerCase()]);
+
+    function extractYtId(v) {
+      if (!v) return "";
+      const raw = String(v.id || "").replace(/^yt:video:/, "");
+      if (/^[a-zA-Z0-9_-]{11}$/.test(raw)) return raw;
+      const url = String(v.link || raw);
+      const m = url.match(/(?:shorts\/|watch\?v=|youtu\.be\/|embed\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : raw;
+    }
 
     function getToken(askIfMissing) {
       let t = localStorage.getItem(TOK_KEY);
@@ -538,7 +638,7 @@
         id: v.id, title: v.title, channel: v.channel, channel_id: v.channel_id,
         link: v.link, thumb: v.thumb, published: v.published,
         duration: formatDuration(v), category: v.category || "",
-        is_short: Boolean(v.is_short), watchedAt: ts
+        is_short: isShortVideo(v), watchedAt: ts
       };
     }
 
@@ -593,6 +693,21 @@
       return v.channel_id === target.id || vTitle.toLowerCase() === (target.title || "").toLowerCase();
     }
 
+    function getShortsForCurrentContext() {
+      const q = document.getElementById("searchInput").value.toLowerCase();
+      return getActiveVideoPool().filter(v => {
+        if (!isShortVideo(v)) return false;
+        const chTitle = getChannelTitle(v.channel_id, v.channel);
+        if (isDeleted(v.channel_id, chTitle)) return false;
+        if (!onlyWatchLater && !onlyHistory && hideIgnored && ignoredMap[v.id]) return false;
+        const cat = getCategory(v.channel_id, v.category);
+        if (selectedTab !== "All" && cat !== selectedTab) return false;
+        if (!videoMatchesSelectedChannel(v)) return false;
+        if (q && !v.title.toLowerCase().includes(q) && !chTitle.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
     function timeAgo(iso) {
       if (!iso) return "";
       const diff = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -625,7 +740,7 @@
       document.addEventListener("touchstart", e => {
         if (e.touches.length !== 1) return;
         const x = e.touches[0].clientX;
-        if (x < 24 && !document.querySelector(".modal-bg.open")) {
+        if (x < 24 && !document.querySelector(".modal-bg.open") && !document.getElementById("shortsPlayerModal").classList.contains("open")) {
           edgeStartX = x; edgeStartY = e.touches[0].clientY; trackingEdge = true;
         } else { trackingEdge = false; }
       }, { passive: true });
@@ -717,8 +832,9 @@
         if (isDeleted(v.channel_id, chTitle)) return false;
         if (!onlyWatchLater && !onlyHistory && (watchedMap[v.id] || ignoredMap[v.id])) return false;
         const cat = getCategory(v.channel_id, v.category);
-        if (v.is_short && !showShorts) return false;
-        if (!v.is_short && !showVideos) return false;
+        const isSh = isShortVideo(v);
+        if (isSh && !showShorts) return false;
+        if (!isSh && !showVideos) return false;
         if (selectedTab !== "All" && cat !== selectedTab) return false;
         if (!videoMatchesSelectedChannel(v)) return false;
         if (q && !v.title.toLowerCase().includes(q) && !chTitle.toLowerCase().includes(q)) return false;
@@ -794,6 +910,7 @@
         const chCat = chObj ? getCategory(chObj.id, chObj.csvCat) : "";
         if (chCat && chCat !== selectedTab) selectedTab = "All";
       }
+      closeShortsPlayer();
       closePicker();
       closeManager();
       closeCatManager();
@@ -817,7 +934,7 @@
           id: v.id, title: v.title, channel: v.channel, channel_id: v.channel_id,
           link: v.link, thumb: v.thumb, published: v.published,
           duration: formatDuration(v), category: v.category || "",
-          is_short: Boolean(v.is_short), savedAt: Math.floor(Date.now() / 1000)
+          is_short: isShortVideo(v), savedAt: Math.floor(Date.now() / 1000)
         };
         delete watchedMap[vidId];
         delete watchHistoryMap[vidId];
@@ -901,6 +1018,7 @@
       renderNavigationAndFilters();
       renderVideos();
       populateAddCatDropdown();
+      if (document.getElementById("shortsPlayerModal").classList.contains("open")) updateShortsPlayerButtons();
       if (document.getElementById("managerModal").classList.contains("open")) renderManagerList();
       if (document.getElementById("catManagerModal").classList.contains("open")) {
         if (managedCategory) renderCatDetailView();
@@ -938,6 +1056,7 @@
       const byId = new Map();
       const byTitle = new Map();
       const chCounts = new Map();
+      let shortsInContextCount = 0;
 
       merged.forEach(c => {
         byId.set(c.id, c);
@@ -952,8 +1071,14 @@
         if (isDeleted(v.channel_id, chTitle)) return;
         const cat = getCategory(v.channel_id, v.category);
         cats.add(cat);
-        if (v.is_short && !showShorts) return;
-        if (!v.is_short && !showVideos) return;
+        const isSh = isShortVideo(v);
+        if (!isSpecialList && isSh && !(hideIgnored && ignoredMap[v.id])) {
+          if ((selectedTab === "All" || cat === selectedTab) && videoMatchesSelectedChannel(v)) {
+            if (!hideWatched || !watchedMap[v.id]) shortsInContextCount++;
+          }
+        }
+        if (isSh && !showShorts) return;
+        if (!isSh && !showVideos) return;
         if (!isSpecialList && (watchedMap[v.id] || ignoredMap[v.id])) return;
         if (q && !v.title.toLowerCase().includes(q) && !chTitle.toLowerCase().includes(q)) return;
         counts.All = (counts.All || 0) + 1;
@@ -965,6 +1090,16 @@
       });
       if (!isSpecialList) Object.values(customCats).forEach(c => { if (!deletedCats[c]) cats.add(c); });
       if (selectedTab !== "All") cats.add(selectedTab);
+
+      const launchShBtn = document.getElementById("launchShortsBtn");
+      if (launchShBtn) {
+        if (shortsInContextCount > 0 && prefs.inAppShorts !== false) {
+          launchShBtn.style.display = "inline-block";
+          launchShBtn.textContent = `▶ Shorts (${shortsInContextCount})`;
+        } else {
+          launchShBtn.style.display = "none";
+        }
+      }
 
       const orderedOtherCats = sortCategoriesList(Array.from(cats).filter(c => c && c !== "Uncategorized" && !deletedCats[c]));
       const sortedCats = ["All", ...orderedOtherCats];
@@ -979,7 +1114,7 @@
         catSel.value = sortedCats.includes(selectedTab) ? selectedTab : "All";
       }
 
-      // Populate Channel Dropdown (Row 2 - filtered by selectedTab if not All)
+      // Populate Channel Dropdown (Row 2)
       const chSel = document.getElementById("channelFilterSelect");
       if (chSel) {
         let listToUse = merged;
@@ -1086,8 +1221,9 @@
         const chTitle = getChannelTitle(v.channel_id, v.channel);
         if (isDeleted(v.channel_id, chTitle)) return false;
         const cat = getCategory(v.channel_id, v.category);
-        if (v.is_short && !showShorts) return false;
-        if (!v.is_short && !showVideos) return false;
+        const isSh = isShortVideo(v);
+        if (isSh && !showShorts) return false;
+        if (!isSh && !showVideos) return false;
         if (!onlyWatchLater && !onlyHistory) {
           if (hideWatched && watchedMap[v.id]) return false;
           if (hideIgnored && ignoredMap[v.id]) return false;
@@ -1113,10 +1249,12 @@
         const chTitle = getChannelTitle(v.channel_id, v.channel);
         const cat = getCategory(v.channel_id, v.category), ok = cat !== "Uncategorized";
         const w = Boolean(watchedMap[v.id]), ign = Boolean(ignoredMap[v.id]), wl = Boolean(watchLaterMap[v.id]);
+        const isSh = isShortVideo(v);
         const dur = formatDuration(v);
         const badge = ign ? '<span class="w-badge ign">Ignored</span>'
           : w ? '<span class="w-badge">Watched</span>'
           : wl ? '<span class="w-badge wl">Watch Later</span>' : '';
+        const shTag = isSh ? '<span class="short-tag">SHORTS</span>' : '';
         const durTag = dur ? `<span class="dur-badge">${esc(dur)}</span>` : "";
         const inlineDurTag = dur && prefs.density === "text" ? `<span class="inline-dur">${esc(dur)}</span>` : "";
         const timeInfo = onlyHistory && v.watchedAt
@@ -1125,13 +1263,14 @@
         return `<div class="swipe-wrap" data-svid="${esc(v.id)}">
           <div class="swipe-bg"><span class="swipe-pill">${rLbl}</span><span class="swipe-pill">${lLbl}</span></div>
           <div class="card ${w ? 'watched' : ''} ${ign ? 'ignored' : ''} ${onlyHistory ? 'in-history' : ''}">
-            <a class="thumb-wrap" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">
+            <a class="thumb-wrap" data-vid="${esc(v.id)}" data-isshort="${isSh ? '1' : '0'}" href="${esc(v.link)}" target="_blank" rel="noopener">
               <img src="${esc(v.thumb)}" loading="lazy" alt="" />
+              ${shTag}
               ${badge}
               ${durTag}
             </a>
             <div class="info">
-              <a class="title" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.title)}${inlineDurTag}</a>
+              <a class="title" data-vid="${esc(v.id)}" data-isshort="${isSh ? '1' : '0'}" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.title)}${inlineDurTag}</a>
               <span class="sub"><span class="ch-link" data-cid="${esc(v.channel_id)}" data-cname="${esc(chTitle)}" title="Is channel ke saare videos dekhein">${esc(chTitle)}</span> • ${timeInfo}</span>
               <div class="card-acts">
                 <button class="w-btn ${w ? 'done' : ''}" data-wvid="${esc(v.id)}" title="${w ? 'Remove from watched' : 'Mark watched'}">✓</button>
@@ -1145,7 +1284,7 @@
       }).join("");
     }
 
-    // Gmail-Style Touch Swipe Handler on Cards
+    // Gmail-Style Touch Swipe Handler on Feed Cards
     (() => {
       const listEl = document.getElementById("videoList");
       let activeWrap = null, activeCard = null, activeBg = null, startX = 0, startY = 0, curDx = 0, axisLocked = false, isHoriz = false;
@@ -1240,9 +1379,226 @@
       const wlBtn = e.target.closest("[data-wlvid]");
       if (wlBtn) { toggleWatchLater(wlBtn.dataset.wlvid, false); return; }
       const link = e.target.closest("a[data-vid]");
-      if (link && prefs.autoWatchOnOpen !== false) toggleWatched(link.dataset.vid, true);
+      if (link) {
+        if (link.dataset.isshort === "1" && prefs.inAppShorts !== false) {
+          e.preventDefault();
+          openShortsPlayer(link.dataset.vid);
+          return;
+        }
+        if (prefs.autoWatchOnOpen !== false) toggleWatched(link.dataset.vid, true);
+      }
     });
 
+    // ==========================================
+    // FULL-SCREEN SHORTS SWIPE-UP PLAYER LOGIC
+    // ==========================================
+    function openShortsPlayer(startVidId = null) {
+      let list = getShortsForCurrentContext();
+      if (!onlyWatchLater && !onlyHistory && hideWatched) {
+        const unwatched = list.filter(v => !watchedMap[v.id] || v.id === startVidId);
+        if (unwatched.length) list = unwatched;
+      }
+      if (!list.length) {
+        alert("Is filter me koi Shorts nahi mila.");
+        return;
+      }
+      shortsQueue = list;
+      const foundIdx = startVidId ? shortsQueue.findIndex(v => v.id === startVidId) : 0;
+      shortsIndex = foundIdx >= 0 ? foundIdx : 0;
+
+      document.getElementById("shortsPlayerModal").classList.add("open");
+      loadCurrentShort();
+    }
+
+    function closeShortsPlayer() {
+      const modal = document.getElementById("shortsPlayerModal");
+      if (!modal.classList.contains("open")) return;
+      modal.classList.remove("open");
+      document.getElementById("shortsIframe").src = "about:blank";
+      clearTimeout(unlockTimer);
+      refreshUI();
+    }
+
+    function unlockShortsTouch(ms = 5000) {
+      const shield = document.getElementById("shortsTouchShield");
+      const btn = document.getElementById("shortsUnlockBtn");
+      shield.classList.add("unlocked");
+      btn.textContent = "🎛 Active (5s)";
+      clearTimeout(unlockTimer);
+      unlockTimer = setTimeout(() => {
+        shield.classList.remove("unlocked");
+        btn.textContent = "🎛 Controls";
+      }, ms);
+    }
+
+    function loadCurrentShort() {
+      const v = shortsQueue[shortsIndex];
+      if (!v) return;
+
+      const shield = document.getElementById("shortsTouchShield");
+      shield.classList.remove("unlocked");
+      document.getElementById("shortsUnlockBtn").textContent = "🎛 Controls";
+      clearTimeout(unlockTimer);
+
+      const ytId = extractYtId(v);
+      const embedUrl = `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=${encodeURIComponent(ytId)}`;
+      const wrap = document.getElementById("shortsFrameWrap");
+      wrap.style.transition = "none";
+      wrap.style.transform = "translateY(0)";
+      document.getElementById("shortsIframe").src = embedUrl;
+
+      const chTitle = getChannelTitle(v.channel_id, v.channel);
+      const cat = getCategory(v.channel_id, v.category);
+      document.getElementById("shortsCounterPill").textContent = `${shortsIndex + 1} / ${shortsQueue.length}`;
+      document.getElementById("shChannelBtn").textContent = chTitle;
+      document.getElementById("shCatBtn").textContent = cat;
+      document.getElementById("shVideoTitle").textContent = v.title;
+      document.getElementById("shExtLink").href = v.link || `https://www.youtube.com/shorts/${ytId}`;
+
+      document.getElementById("shPrevBtn").disabled = shortsIndex <= 0;
+      document.getElementById("shNextBtn").disabled = shortsIndex >= shortsQueue.length - 1;
+
+      if (prefs.autoWatchOnOpen !== false && !onlyHistory && !watchedMap[v.id]) {
+        const now = Math.floor(Date.now() / 1000);
+        watchedMap[v.id] = now;
+        saveVideoToHistory(v.id, now);
+        delete watchLaterMap[v.id];
+        saveLocalAndQueueSync();
+      }
+      updateShortsPlayerButtons();
+    }
+
+    function updateShortsPlayerButtons() {
+      const v = shortsQueue[shortsIndex];
+      if (!v) return;
+      document.getElementById("shWlBtn").classList.toggle("wl-on", Boolean(watchLaterMap[v.id]));
+      document.getElementById("shIgnBtn").classList.toggle("ign-on", Boolean(ignoredMap[v.id]));
+      document.getElementById("shChannelBtn").textContent = getChannelTitle(v.channel_id, v.channel);
+      document.getElementById("shCatBtn").textContent = getCategory(v.channel_id, v.category);
+    }
+
+    function stepShort(delta) {
+      const target = shortsIndex + delta;
+      if (target < 0) return;
+      if (target >= shortsQueue.length) {
+        showToast("Is list ke saare Shorts khatam ho gaye!", null);
+        return;
+      }
+      const wrap = document.getElementById("shortsFrameWrap");
+      wrap.style.transition = "transform 0.18s ease";
+      wrap.style.transform = delta > 0 ? "translateY(-100%)" : "translateY(100%)";
+      setTimeout(() => {
+        shortsIndex = target;
+        loadCurrentShort();
+      }, 170);
+    }
+
+    function toggleCurrentShortWL() {
+      const v = shortsQueue[shortsIndex];
+      if (!v) return;
+      const wasWL = Boolean(watchLaterMap[v.id]);
+      if (wasWL) {
+        delete watchLaterMap[v.id];
+        showToast("Watch Later se hataya", null);
+      } else {
+        watchLaterMap[v.id] = {
+          id: v.id, title: v.title, channel: v.channel, channel_id: v.channel_id,
+          link: v.link, thumb: v.thumb, published: v.published,
+          duration: formatDuration(v), category: v.category || "",
+          is_short: true, savedAt: Math.floor(Date.now() / 1000)
+        };
+        delete watchedMap[v.id];
+        delete watchHistoryMap[v.id];
+        delete ignoredMap[v.id];
+        showToast("Watch Later me save hua", null);
+      }
+      saveLocalAndQueueSync();
+      updateShortsPlayerButtons();
+    }
+
+    function ignoreCurrentShort() {
+      const v = shortsQueue[shortsIndex];
+      if (!v) return;
+      ignoredMap[v.id] = Math.floor(Date.now() / 1000);
+      delete watchedMap[v.id];
+      delete watchHistoryMap[v.id];
+      delete watchLaterMap[v.id];
+      saveLocalAndQueueSync();
+      showToast("Short Ignored", null);
+      if (shortsIndex < shortsQueue.length - 1) stepShort(1);
+      else closeShortsPlayer();
+    }
+
+    function filterToCurrentShortChannel() {
+      const v = shortsQueue[shortsIndex];
+      if (v) filterByChannel(v.channel_id, getChannelTitle(v.channel_id, v.channel));
+    }
+
+    function editCurrentShortCategory() {
+      const v = shortsQueue[shortsIndex];
+      if (v) openPicker(v.channel_id, getChannelTitle(v.channel_id, v.channel));
+    }
+
+    // Vertical Touch Swipe Gesture for Shorts Player
+    (() => {
+      const shield = document.getElementById("shortsTouchShield");
+      const wrap = document.getElementById("shortsFrameWrap");
+      let startY = 0, startX = 0, curDy = 0, dragging = false;
+
+      shield.addEventListener("touchstart", e => {
+        if (e.touches.length !== 1) return;
+        startY = e.touches[0].clientY;
+        startX = e.touches[0].clientX;
+        curDy = 0;
+        dragging = true;
+        wrap.style.transition = "none";
+      }, { passive: true });
+
+      shield.addEventListener("touchmove", e => {
+        if (!dragging || e.touches.length !== 1) return;
+        const dy = e.touches[0].clientY - startY;
+        const dx = e.touches[0].clientX - startX;
+        if (Math.abs(dy) > Math.abs(dx)) {
+          e.preventDefault();
+          curDy = Math.max(-180, Math.min(180, dy));
+          wrap.style.transform = `translateY(${curDy}px)`;
+        }
+      }, { passive: false });
+
+      function endVerticalSwipe() {
+        if (!dragging) return;
+        dragging = false;
+        if (curDy <= -55) {
+          stepShort(1);
+        } else if (curDy >= 55) {
+          if (shortsIndex > 0) stepShort(-1);
+          else {
+            wrap.style.transition = "transform 0.2s ease";
+            wrap.style.transform = "translateY(0)";
+          }
+        } else {
+          wrap.style.transition = "transform 0.2s ease";
+          wrap.style.transform = "translateY(0)";
+          if (Math.abs(curDy) < 10) unlockShortsTouch(5000);
+        }
+        curDy = 0;
+      }
+
+      shield.addEventListener("touchend", endVerticalSwipe);
+      shield.addEventListener("touchcancel", endVerticalSwipe);
+    })();
+
+    // Keyboard shortcuts when Shorts player is open
+    document.addEventListener("keydown", e => {
+      if (!document.getElementById("shortsPlayerModal").classList.contains("open")) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); stepShort(1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); stepShort(-1); }
+      else if (e.key === "Escape") { e.preventDefault(); closeShortsPlayer(); }
+    });
+
+    // ==========================================
+    // CHANNEL PICKER, CATEGORY & SETTINGS MODALS
+    // ==========================================
     function openPicker(cid, cname) {
       const resolvedTitle = getChannelTitle(cid, cname);
       editingChannel = { id: cid, title: resolvedTitle };
@@ -1297,7 +1653,6 @@
     const closeManager = () => document.getElementById("managerModal").classList.remove("open");
     function openManagerModal() { renderManagerList(); document.getElementById("managerModal").classList.add("open"); }
 
-    // Category Manager Logic
     function openCatManager(specificCat = null) {
       managedCategory = null;
       document.getElementById("catManagerModal").classList.add("open");
@@ -1593,6 +1948,10 @@
           </div>
 
           <div class="set-card">
+            <div class="set-row">
+              <div><b>In-App Shorts Swipe Player</b><div class="set-desc">Shorts ko app ke andar swipe-up player me chalayein</div></div>
+              <button class="toggle-btn ${prefs.inAppShorts !== false ? 'active' : ''}" onclick="updateSetting('inAppShorts', !(prefs.inAppShorts !== false))">${prefs.inAppShorts !== false ? 'ON' : 'OFF'}</button>
+            </div>
             <div class="set-row">
               <div><b>Hide Watched Videos</b><div class="set-desc">Dekhi hui videos feed se chhupayein</div></div>
               <button class="toggle-btn ${hideWatched ? 'active' : ''}" onclick="updateSetting('hideWatched', !hideWatched)">${hideWatched ? 'ON' : 'OFF'}</button>
