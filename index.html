@@ -391,12 +391,13 @@
   <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
 
   <script>
-    const CAT_KEY = "yt_custom_categories_v1", CAT_LIST_KEY = "yt_custom_cat_list_v1", CAT_ORD_KEY = "yt_cat_order_v1", NAME_KEY = "yt_custom_names_v1", ADD_KEY = "yt_added_channels_v1", DEL_KEY = "yt_deleted_channels_v1", WATCH_KEY = "yt_watched_v1", HIST_KEY = "yt_watch_history_v1", IGN_KEY = "yt_ignored_v1", WL_KEY = "yt_watch_later_v1", TOK_KEY = "yt_gh_token_v1", PREF_KEY = "yt_prefs_v2";
+    const CAT_KEY = "yt_custom_categories_v1", CAT_LIST_KEY = "yt_custom_cat_list_v1", CAT_ORD_KEY = "yt_cat_order_v1", DEL_CAT_KEY = "yt_deleted_cats_v1", NAME_KEY = "yt_custom_names_v1", ADD_KEY = "yt_added_channels_v1", DEL_KEY = "yt_deleted_channels_v1", WATCH_KEY = "yt_watched_v1", HIST_KEY = "yt_watch_history_v1", IGN_KEY = "yt_ignored_v1", WL_KEY = "yt_watch_later_v1", TOK_KEY = "yt_gh_token_v1", PREF_KEY = "yt_prefs_v2";
     const REPO_API = "https://api.github.com/repos/Ansaridata/yt-feeds";
 
     let customCats = JSON.parse(localStorage.getItem(CAT_KEY) || "{}");
     let customCatList = JSON.parse(localStorage.getItem(CAT_LIST_KEY) || "[]");
     let customCatOrder = JSON.parse(localStorage.getItem(CAT_ORD_KEY) || "[]");
+    let deletedCats = JSON.parse(localStorage.getItem(DEL_CAT_KEY) || "{}");
     let customNames = JSON.parse(localStorage.getItem(NAME_KEY) || "{}");
     let addedChs = JSON.parse(localStorage.getItem(ADD_KEY) || "[]");
     let deletedChs = JSON.parse(localStorage.getItem(DEL_KEY) || "{}");
@@ -434,7 +435,10 @@
     }
 
     const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
-    const getCategory = (cid, fb = "Uncategorized") => customCats[cid] || fb || videoCatMap[cid] || "Uncategorized";
+    const getCategory = (cid, fb = "Uncategorized") => {
+      const c = customCats[cid] || fb || videoCatMap[cid] || "Uncategorized";
+      return deletedCats[c] ? "Uncategorized" : c;
+    };
     const getChannelTitle = (cid, fb = "") => customNames[cid] || fb || cid;
     const isDeleted = (cid, title) => Boolean(deletedChs[cid] || deletedChs[(title || "").toLowerCase()]);
 
@@ -476,6 +480,7 @@
       localStorage.setItem(CAT_KEY, JSON.stringify(customCats));
       localStorage.setItem(CAT_LIST_KEY, JSON.stringify(customCatList));
       localStorage.setItem(CAT_ORD_KEY, JSON.stringify(customCatOrder));
+      localStorage.setItem(DEL_CAT_KEY, JSON.stringify(deletedCats));
       localStorage.setItem(NAME_KEY, JSON.stringify(customNames));
       localStorage.setItem(ADD_KEY, JSON.stringify(addedChs));
       localStorage.setItem(DEL_KEY, JSON.stringify(deletedChs));
@@ -670,6 +675,7 @@
         csvChannels.forEach(c => { if (c.id === cid) c.csvCat = ""; });
         addedChs.forEach(c => { if (c.id === cid) c.csvCat = ""; });
       } else {
+        delete deletedCats[clean];
         customCats[cid] = clean;
         if (!customCatList.includes(clean)) customCatList.push(clean);
         if (!customCatOrder.includes(clean)) customCatOrder.push(clean);
@@ -908,7 +914,7 @@
       Object.values(customCats).forEach(c => set.add(c));
       Object.values(videoCatMap).forEach(c => set.add(c));
       getMergedChannels().forEach(ch => { if (ch.csvCat && ch.csvCat !== "Uncategorized") set.add(ch.csvCat); });
-      return sortCategoriesList(Array.from(set).filter(c => c && c !== "Uncategorized"));
+      return sortCategoriesList(Array.from(set).filter(c => c && c !== "Uncategorized" && !deletedCats[c]));
     }
 
     function populateAddCatDropdown() {
@@ -939,7 +945,7 @@
         chCounts.set(c.id, 0);
         if (!isSpecialList) cats.add(getCategory(c.id, c.csvCat));
       });
-      if (!isSpecialList) customCatList.forEach(c => cats.add(c));
+      if (!isSpecialList) customCatList.forEach(c => { if (!deletedCats[c]) cats.add(c); });
 
       pool.forEach(v => {
         const chTitle = getChannelTitle(v.channel_id, v.channel);
@@ -957,10 +963,10 @@
         const key = chObj ? chObj.id : v.channel_id;
         if (key) chCounts.set(key, (chCounts.get(key) || 0) + 1);
       });
-      if (!isSpecialList) Object.values(customCats).forEach(c => cats.add(c));
+      if (!isSpecialList) Object.values(customCats).forEach(c => { if (!deletedCats[c]) cats.add(c); });
       if (selectedTab !== "All") cats.add(selectedTab);
 
-      const orderedOtherCats = sortCategoriesList(Array.from(cats).filter(c => c && c !== "Uncategorized"));
+      const orderedOtherCats = sortCategoriesList(Array.from(cats).filter(c => c && c !== "Uncategorized" && !deletedCats[c]));
       const sortedCats = ["All", ...orderedOtherCats];
       if (cats.has("Uncategorized")) sortedCats.push("Uncategorized");
 
@@ -1315,7 +1321,7 @@
         if (c && c !== "Uncategorized") catNames.add(c);
       });
 
-      const list = sortCategoriesList(Array.from(catNames));
+      const list = sortCategoriesList(Array.from(catNames).filter(c => c && c !== "Uncategorized" && !deletedCats[c]));
       document.getElementById("categoryManagerList").innerHTML = list.map(cat => {
         const chs = merged.filter(ch => getCategory(ch.id, ch.csvCat) === cat);
         const unw = chs.reduce((acc, ch) => acc + getUnwatchedForChannel(ch.id, ch.title).length, 0);
@@ -1338,6 +1344,7 @@
       const inp = document.getElementById("createCatInput");
       const name = inp.value.trim();
       if (!name || name === "Uncategorized") return;
+      delete deletedCats[name];
       if (!customCatList.includes(name)) customCatList.push(name);
       if (!customCatOrder.includes(name)) customCatOrder.push(name);
       inp.value = "";
@@ -1422,6 +1429,8 @@
       if (!confirm(`"${oldCat}" ka naam badal kar "${newCat}" karein?`)) return;
 
       const isUncat = newCat === "Uncategorized";
+      deletedCats[oldCat] = 1;
+      if (!isUncat) delete deletedCats[newCat];
       customCatList = customCatList.filter(c => c !== oldCat);
       customCatOrder = customCatOrder.map(c => c === oldCat ? newCat : c).filter(c => c && c !== "Uncategorized");
       if (!isUncat && !customCatList.includes(newCat)) customCatList.push(newCat);
@@ -1429,6 +1438,14 @@
       getMergedChannels().forEach(ch => {
         if (getCategory(ch.id, ch.csvCat) === oldCat) setChannelCategory(ch.id, newCat, true);
       });
+      Object.keys(videoCatMap).forEach(cid => {
+        if (videoCatMap[cid] === oldCat) {
+          if (isUncat) delete videoCatMap[cid];
+          else videoCatMap[cid] = newCat;
+        }
+      });
+      csvChannels.forEach(c => { if (c.csvCat === oldCat) c.csvCat = isUncat ? "" : newCat; });
+      addedChs.forEach(c => { if (c.csvCat === oldCat) c.csvCat = isUncat ? "" : newCat; });
       allVideos.forEach(v => {
         if (v.channel_id && getCategory(v.channel_id, v.category) === oldCat) {
           if (isUncat) delete customCats[v.channel_id];
@@ -1449,9 +1466,15 @@
       const chs = getMergedChannels().filter(ch => getCategory(ch.id, ch.csvCat) === targetCat);
       if (!confirm(`"${targetCat}" category delete karein? Iske ${chs.length} channels "Uncategorized" ho jayenge.`)) return;
 
+      deletedCats[targetCat] = 1;
       customCatList = customCatList.filter(c => c !== targetCat);
       customCatOrder = customCatOrder.filter(c => c !== targetCat);
       chs.forEach(ch => setChannelCategory(ch.id, "Uncategorized", true));
+      Object.keys(videoCatMap).forEach(cid => {
+        if (videoCatMap[cid] === targetCat) delete videoCatMap[cid];
+      });
+      csvChannels.forEach(c => { if (c.csvCat === targetCat) c.csvCat = ""; });
+      addedChs.forEach(c => { if (c.csvCat === targetCat) c.csvCat = ""; });
       allVideos.forEach(v => {
         if (v.channel_id && getCategory(v.channel_id, v.category) === targetCat) delete customCats[v.channel_id];
       });
@@ -1504,6 +1527,7 @@
       const inp = document.getElementById("setNewCatInp");
       const name = (inp ? inp.value : "").trim();
       if (!name || name === "Uncategorized") return;
+      delete deletedCats[name];
       if (!customCatList.includes(name)) customCatList.push(name);
       if (!customCatOrder.includes(name)) customCatOrder.push(name);
       inp.value = "";
@@ -1670,6 +1694,7 @@
         customCats,
         customCatList,
         customCatOrder,
+        deletedCats,
         customNames,
         addedChs,
         deletedChs,
@@ -1698,6 +1723,7 @@
         if (data.customCats) customCats = { ...customCats, ...data.customCats };
         if (Array.isArray(data.customCatList)) customCatList = Array.from(new Set([...customCatList, ...data.customCatList]));
         if (Array.isArray(data.customCatOrder) && data.customCatOrder.length) customCatOrder = data.customCatOrder;
+        if (data.deletedCats) deletedCats = { ...deletedCats, ...data.deletedCats };
         if (data.customNames) customNames = { ...customNames, ...data.customNames };
         if (data.deletedChs) deletedChs = { ...deletedChs, ...data.deletedChs };
         if (data.watchedMap) watchedMap = { ...watchedMap, ...data.watchedMap };
@@ -1885,6 +1911,7 @@
         addedChs = addedChs.filter(c => c.id !== id);
         addedChs.unshift({ id, url, title: name, csvCat: cat });
         if (cat) {
+          delete deletedCats[cat];
           customCats[id] = cat;
           if (!customCatList.includes(cat)) customCatList.push(cat);
           if (!customCatOrder.includes(cat)) customCatOrder.push(cat);
@@ -1977,7 +2004,7 @@
         const trimmedIgnore = Object.fromEntries(Object.entries(ignoredMap).sort((a,b) => b[1]-a[1]).slice(0, 4000));
         const trimmedWL = Object.fromEntries(Object.entries(watchLaterMap).sort((a,b) => (b[1].savedAt || 0) - (a[1].savedAt || 0)).slice(0, 1000));
         const statePayload = JSON.stringify({
-          cats: customCats, catList: customCatList, catOrder: customCatOrder,
+          cats: customCats, catList: customCatList, catOrder: customCatOrder, deletedCats,
           names: customNames, added: addedChs, deleted: deletedChs,
           watched: trimmedWatch, watchHistory: trimmedHist, ignored: trimmedIgnore, watchLater: trimmedWL
         });
@@ -2065,10 +2092,11 @@
         fetch("state.json?t=" + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null)
       ]);
       if (remoteState) {
+        deletedCats = { ...(remoteState.deletedCats || {}), ...deletedCats };
         customCats = { ...remoteState.cats, ...customCats };
-        customCatList = Array.from(new Set([...(remoteState.catList || []), ...customCatList]));
+        customCatList = Array.from(new Set([...(remoteState.catList || []), ...customCatList])).filter(c => !deletedCats[c]);
         if (Array.isArray(remoteState.catOrder) && remoteState.catOrder.length && !customCatOrder.length) {
-          customCatOrder = remoteState.catOrder;
+          customCatOrder = remoteState.catOrder.filter(c => !deletedCats[c]);
         }
         customNames = { ...remoteState.names, ...customNames };
         deletedChs = { ...remoteState.deleted, ...deletedChs };
@@ -2089,13 +2117,15 @@
         const cols = parseCSVLine(line), cid = (cols[0] || "").trim();
         if (!cid || cid.toLowerCase() === "channel id") return;
         const url = (cols[1] || `http://www.youtube.com/channel/${cid}`).trim();
-        const title = (cols[2] || cid).trim(), csvCat = (cols[3] || "").trim();
+        const title = (cols[2] || cid).trim();
+        let csvCat = (cols[3] || "").trim();
+        if (csvCat && deletedCats[csvCat]) csvCat = "";
         csvChannels.push({ id: cid, url, title, csvCat });
         titleToId[title.toLowerCase()] = cid;
       });
       allVideos.forEach(v => {
         if (!v.channel_id) v.channel_id = titleToId[(v.channel || "").toLowerCase()] || v.channel;
-        if (v.channel_id && v.category && v.category !== "Uncategorized") {
+        if (v.channel_id && v.category && v.category !== "Uncategorized" && !deletedCats[v.category]) {
           videoCatMap[v.channel_id] = v.category;
         }
         if (v.channel_id && v.published && (!lastUploadMap[v.channel_id] || v.published > lastUploadMap[v.channel_id])) {
