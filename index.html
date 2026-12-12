@@ -11,65 +11,93 @@
   <style>
     :root { --bg:#0f0f0f; --card:#1c1c1c; --text:#f1f1f1; --muted:#aaa; --accent:#ff0033; --pill:#272727; --border:#303030; }
     * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,sans-serif; }
-    body { background:var(--bg); color:var(--text); padding-bottom:60px; overflow-x:hidden; }
-    header { position:sticky; top:0; background:rgba(15,15,15,0.97); backdrop-filter:blur(8px); z-index:10; padding:10px 12px 8px; border-bottom:1px solid #262626; }
-    .top-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; }
+    body { background:var(--bg); color:var(--text); padding-bottom:64px; overflow-x:hidden; }
+
+    /* Sticky Compact 3-Row Header */
+    header { position:sticky; top:0; background:rgba(15,15,15,0.97); backdrop-filter:blur(8px); z-index:20; padding:9px 11px 8px; border-bottom:1px solid #262626; }
+    .top-bar { display:flex; align-items:center; justify-content:space-between; gap:7px; margin-bottom:8px; }
+    .menu-btn { background:var(--pill); border:1px solid var(--border); color:var(--text); width:34px; height:34px; border-radius:50%; font-size:17px; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
     .title-area { min-width:0; flex:1; }
-    h1 { font-size:17px; font-weight:700; line-height:1.2; }
-    .meta-row { display:flex; align-items:center; gap:6px; margin-top:3px; flex-wrap:nowrap; }
-    .meta { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .upd-btn { background:#232323; border:1px solid #3c3c3c; color:#e2e2e2; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap; flex-shrink:0; }
-    .upd-btn:disabled { opacity:0.65; cursor:wait; }
-    .hdr-btn { background:#262626; border:1px solid #3a3a3a; color:var(--text); padding:6px 10px; border-radius:16px; font-size:12px; font-weight:600; cursor:pointer; text-decoration:none; white-space:nowrap; }
+    .title-line { display:flex; align-items:center; gap:6px; }
+    h1 { font-size:16px; font-weight:700; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cnt-pill { background:#272727; color:#ddd; font-size:11px; font-weight:700; padding:1px 7px; border-radius:10px; flex-shrink:0; }
+    .meta { font-size:10.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; margin-top:2px; }
+    .hdr-actions { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+    .hdr-btn { background:#242424; border:1px solid #383838; color:var(--text); padding:5px 9px; border-radius:16px; font-size:11.5px; font-weight:600; cursor:pointer; text-decoration:none; white-space:nowrap; }
+    .hdr-btn.icon-only { padding:5px 8px; font-size:13px; }
     .hdr-btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
     .hdr-btn.ok { border-color:#2e6f40; color:#7ee29a; }
-    .hdr-btn:disabled { opacity:0.5; cursor:default; }
-    .del-btn { background:#3a181c; border:1px solid #7a2832; color:#ff7b89; padding:6px 10px; border-radius:16px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .hdr-btn:disabled { opacity:0.55; cursor:wait; }
+    .del-btn { background:#3a181c; border:1px solid #7a2832; color:#ff7b89; padding:5px 10px; border-radius:16px; font-size:11.5px; font-weight:600; cursor:pointer; white-space:nowrap; }
 
-    .toolbar-row { display:flex; gap:6px; align-items:center; margin-bottom:8px; }
-    .search-wrap { flex:1.15; min-width:0; }
-    .ch-drop-wrap { flex:0.85; min-width:0; max-width:210px; }
-    input[type="search"], input[type="text"], select.cat-select { width:100%; background:var(--pill); border:1px solid var(--border); color:var(--text); padding:7px 11px; border-radius:18px; font-size:12.5px; outline:none; min-width:0; }
+    /* Row 2: Search | Category Dropdown | Channel Dropdown */
+    .toolbar-row { display:flex; gap:5px; align-items:center; margin-bottom:7px; }
+    .search-wrap { flex:1.1; min-width:0; }
+    .cat-drop-wrap { flex:0.95; min-width:0; }
+    .ch-drop-wrap { flex:0.95; min-width:0; }
+    input[type="search"], input[type="text"], select.cat-select { width:100%; background:var(--pill); border:1px solid var(--border); color:var(--text); padding:6px 9px; border-radius:16px; font-size:12px; outline:none; min-width:0; }
     select.cat-select { appearance:auto; cursor:pointer; }
 
-    .filter-row { display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; scrollbar-width:none; }
-    .filter-row::-webkit-scrollbar, .tabs::-webkit-scrollbar, .sub-tabs::-webkit-scrollbar { display:none; }
-    .toggle-btn { background:var(--pill); border:1px solid var(--border); color:var(--text); padding:5px 10px; border-radius:16px; font-size:11.5px; white-space:nowrap; cursor:pointer; flex-shrink:0; }
+    /* Row 3: Quick Strip */
+    .quick-strip { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+    .strip-left { display:flex; align-items:center; gap:6px; overflow-x:auto; scrollbar-width:none; }
+    .strip-left::-webkit-scrollbar { display:none; }
+    .toggle-btn { background:var(--pill); border:1px solid var(--border); color:var(--text); padding:4px 10px; border-radius:15px; font-size:11.5px; white-space:nowrap; cursor:pointer; flex-shrink:0; }
     .toggle-btn.active { background:#3a1d22; border-color:var(--accent); color:#ff6b81; font-weight:600; }
-    .toggle-btn.wl-btn-top.active { background:#33270d; border-color:#b48327; color:#ffd166; font-weight:600; }
-    .toggle-btn.hist-btn-top.active { background:#182b3a; border-color:#2b6cb0; color:#7cc4fa; font-weight:600; }
     .toggle-btn.mark-all { background:#1b2c22; border-color:#2e6f40; color:#7ee29a; font-weight:600; }
     .toggle-btn.clear-hist { background:#3a181c; border-color:#7a2832; color:#ff7b89; font-weight:600; }
 
-    .tabs { display:flex; gap:7px; overflow-x:auto; padding-top:2px; padding-bottom:2px; scrollbar-width:none; }
-    .tab { background:var(--pill); color:var(--text); border:none; padding:6px 12px; border-radius:16px; font-size:12.5px; font-weight:500; white-space:nowrap; cursor:pointer; flex-shrink:0; }
-    .tab.active { background:var(--text); color:var(--bg); font-weight:600; }
-    .tab .cnt { opacity:0.72; font-size:11px; margin-left:2px; }
+    /* Gmail-Style Slide-Out Drawer */
+    .drawer-bg { position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:40; display:none; }
+    .drawer-bg.open { display:block; }
+    .drawer { position:fixed; top:0; left:0; bottom:0; width:282px; max-width:82vw; background:#161616; border-right:1px solid #2c2c2c; z-index:45; transform:translateX(-102%); transition:transform 0.22s ease; display:flex; flex-direction:column; overflow-y:auto; padding:14px 10px 24px; }
+    .drawer.open { transform:translateX(0); }
+    .drawer-hdr { display:flex; align-items:center; justify-content:space-between; padding:2px 8px 12px; border-bottom:1px solid #262626; margin-bottom:8px; }
+    .drawer-brand { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:700; }
+    .brand-dot { width:22px; height:22px; border-radius:6px; background:var(--accent); display:inline-flex; align-items:center; justify-content:center; font-size:11px; color:#fff; }
+    .drawer-sec-lbl { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.6px; color:#888; padding:10px 12px 5px; }
+    .nav-item { width:100%; display:flex; align-items:center; justify-content:space-between; gap:8px; background:none; border:none; color:#e5e5e5; padding:9px 12px; border-radius:20px; font-size:13px; font-weight:500; cursor:pointer; text-align:left; }
+    .nav-item:hover { background:#222; }
+    .nav-item.active { background:#331b20; color:#ff758a; font-weight:700; }
+    .nav-left { display:flex; align-items:center; gap:10px; min-width:0; }
+    .nav-txt { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .nav-cnt { font-size:11px; color:#999; flex-shrink:0; }
+    .nav-item.active .nav-cnt { color:#ff9aa8; }
+    .nav-badge { background:#272727; border:1px solid #3a3a3a; color:#ccc; font-size:10.5px; padding:1px 7px; border-radius:10px; flex-shrink:0; }
+    .nav-divider { height:1px; background:#262626; margin:7px 8px; }
+    .switch-pill { font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:10px; background:#272727; color:#888; }
+    .switch-pill.on { background:#1e3226; color:#7ee29a; }
 
-    .sub-tabs { display:none; gap:6px; overflow-x:auto; padding-top:7px; margin-top:6px; border-top:1px dashed #2e2e2e; scrollbar-width:none; }
-    .sub-tab { background:#1e1e1e; color:#ccc; border:1px solid #363636; padding:4px 10px; border-radius:14px; font-size:11.5px; font-weight:500; white-space:nowrap; cursor:pointer; flex-shrink:0; }
-    .sub-tab.active { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
-
+    /* Video Feed & Card Densities */
     .grid { display:grid; grid-template-columns:1fr; gap:10px; padding:10px 12px; max-width:750px; margin:0 auto; }
+    .grid.compact { gap:7px; }
+    .grid.text-only { gap:6px; }
 
-    /* Gmail-Style Swipe Wrapper */
     .swipe-wrap { position:relative; border-radius:12px; overflow:hidden; background:#1c1c1c; touch-action:pan-y; }
-    .swipe-bg { position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between; padding:0 18px; font-size:13px; font-weight:700; opacity:0; pointer-events:none; transition:opacity 0.12s; }
+    .swipe-bg { position:absolute; inset:0; display:flex; align-items:center; justify-content:space-between; padding:0 18px; font-size:12.5px; font-weight:700; opacity:0; pointer-events:none; transition:opacity 0.12s; }
     .swipe-bg.right-act { background:#b45309; color:#fff; opacity:1; }
     .swipe-bg.left-act { background:#991b1b; color:#fff; opacity:1; }
-    .swipe-pill { display:inline-flex; align-items:center; gap:6px; background:rgba(0,0,0,0.28); padding:6px 12px; border-radius:20px; }
+    .swipe-pill { display:inline-flex; align-items:center; gap:5px; background:rgba(0,0,0,0.3); padding:5px 11px; border-radius:18px; }
 
     .card { position:relative; z-index:1; display:flex; gap:10px; background:var(--card); border-radius:12px; padding:8px; align-items:flex-start; overflow:hidden; transition:opacity 0.2s; will-change:transform; }
     .card.watched, .card.ignored { opacity:0.55; }
     .card.in-history { opacity:0.95; }
-    .thumb-wrap { position:relative; width:114px; min-width:114px; aspect-ratio:16/9; border-radius:8px; overflow:hidden; background:#000; display:block; }
+    .thumb-wrap { position:relative; width:116px; min-width:116px; aspect-ratio:16/9; border-radius:8px; overflow:hidden; background:#000; display:block; }
     .thumb-wrap img { width:100%; height:100%; object-fit:cover; }
+    .grid.compact .thumb-wrap { width:92px; min-width:92px; }
+    .grid.compact .card { padding:6px 8px; gap:8px; }
+    .grid.text-only .thumb-wrap { display:none; }
+    .grid.text-only .card { padding:9px 11px; }
+
     .w-badge { position:absolute; bottom:3px; left:3px; background:rgba(0,0,0,0.85); color:#7ee29a; font-size:9.5px; font-weight:600; padding:2px 5px; border-radius:4px; }
     .w-badge.ign { color:#ff7b89; }
     .w-badge.wl { color:#ffd166; }
-    .dur-badge { position:absolute; bottom:3px; right:3px; background:rgba(0,0,0,0.86); color:#fff; font-size:10px; font-weight:700; padding:1px 5px; border-radius:4px; letter-spacing:0.2px; }
+    .dur-badge { position:absolute; bottom:3px; right:3px; background:rgba(0,0,0,0.88); color:#fff; font-size:10px; font-weight:700; padding:1px 5px; border-radius:4px; }
+    .inline-dur { background:#272727; color:#ddd; font-size:10.5px; font-weight:600; padding:1px 6px; border-radius:6px; margin-left:4px; }
+
     .info { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
     .title { font-size:13.5px; font-weight:600; line-height:1.28; color:var(--text); text-decoration:none; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
+    .grid.compact .title { font-size:12.8px; }
     .sub { font-size:11.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block; }
     .ch-link { cursor:pointer; color:#d4d4d4; }
     .ch-link:hover { text-decoration:underline; color:#fff; }
@@ -80,16 +108,22 @@
     .wl-btn.done { background:#33270d; border-color:#b48327; color:#ffd166; }
     .cat-chip { background:#2c2c2c; border:1px solid #3f3f3f; color:#ddd; font-size:11px; padding:3px 9px; border-radius:10px; cursor:pointer; white-space:nowrap; max-width:140px; overflow:hidden; text-overflow:ellipsis; line-height:1.2; }
     .cat-chip.assigned { background:#1e3226; border-color:#2e6f40; color:#7ee29a; }
+
     @media (min-width:600px) {
       .thumb-wrap { width:150px; min-width:150px; }
       .title { font-size:14.5px; }
       .card { gap:12px; padding:10px; }
-      .ch-drop-wrap { max-width:250px; }
     }
-    .empty { text-align:center; padding:30px 16px; color:var(--muted); font-size:13px; }
+    .empty { text-align:center; padding:32px 16px; color:var(--muted); font-size:13px; }
+
+    /* Bottom Sheets / Modals */
     .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:50; display:none; align-items:flex-end; justify-content:center; }
     .modal-bg.open { display:flex; }
-    .sheet { background:#181818; width:100%; max-width:600px; max-height:88vh; border-radius:18px 18px 0 0; padding:16px; display:flex; flex-direction:column; gap:11px; border-top:1px solid #333; overflow-y:auto; }
+    @media (min-width:640px) {
+      .modal-bg { align-items:center; padding:16px; }
+      .sheet { border-radius:18px !important; max-height:86vh !important; }
+    }
+    .sheet { background:#181818; width:100%; max-width:600px; max-height:89vh; border-radius:18px 18px 0 0; padding:16px; display:flex; flex-direction:column; gap:11px; border:1px solid #303030; overflow-y:auto; }
     .sheet-hdr { display:flex; justify-content:space-between; align-items:center; gap:8px; }
     .sheet-title { font-size:15px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .hdr-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
@@ -101,7 +135,7 @@
     .save-btn { background:var(--accent); color:#fff; border:none; padding:8px 14px; border-radius:20px; font-weight:600; font-size:12.5px; cursor:pointer; white-space:nowrap; }
     .dup-warn { background:#33270d; border:1px solid #785a18; color:#ffd166; font-size:12px; padding:7px 11px; border-radius:10px; display:none; line-height:1.35; }
     .ch-list { overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
-    .ch-item { display:flex; justify-content:space-between; align-items:center; background:#222; padding:10px 12px; border-radius:10px; gap:10px; }
+    .ch-item { display:flex; justify-content:space-between; align-items:center; background:#222; padding:10px 12px; border-radius:10px; gap:8px; }
     .ch-name-btn { flex:1; text-align:left; background:none; border:none; color:var(--text); cursor:pointer; min-width:0; }
     .ch-title-txt { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .ch-sub-txt { font-size:11px; color:var(--muted); margin-top:2px; }
@@ -114,59 +148,124 @@
     .pv-item img { width:92px; min-width:92px; aspect-ratio:16/9; border-radius:6px; object-fit:cover; background:#000; }
     .pv-title { font-size:12px; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 
+    /* Settings & Organize Tabs */
+    .set-tabs { display:flex; gap:6px; overflow-x:auto; border-bottom:1px solid #2b2b2b; padding-bottom:8px; scrollbar-width:none; }
+    .set-tabs::-webkit-scrollbar { display:none; }
+    .set-tab { background:#242424; border:1px solid #353535; color:#ccc; padding:5px 11px; border-radius:15px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+    .set-tab.active { background:#fff; color:#000; border-color:#fff; }
+    .set-card { background:#131313; border:1px solid #2a2a2a; border-radius:12px; padding:11px 12px; display:flex; flex-direction:column; gap:9px; }
+    .set-row { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:12.5px; }
+    .set-desc { font-size:11px; color:#888; margin-top:2px; }
+    .seg-group { display:flex; gap:5px; flex-wrap:wrap; }
+    .seg-btn { background:#242424; border:1px solid #383838; color:#ccc; padding:5px 10px; border-radius:12px; font-size:11.5px; cursor:pointer; }
+    .seg-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+    .ord-btn { background:#2b2b2b; border:1px solid #3d3d3d; color:#fff; width:26px; height:26px; border-radius:8px; font-size:12px; cursor:pointer; }
+
     /* Undo Toast */
-    .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#262626; border:1px solid #444; color:#fff; padding:9px 14px; border-radius:22px; font-size:12.5px; display:none; align-items:center; gap:12px; z-index:90; box-shadow:0 8px 24px rgba(0,0,0,0.6); white-space:nowrap; }
+    .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#262626; border:1px solid #444; color:#fff; padding:9px 14px; border-radius:22px; font-size:12.5px; display:none; align-items:center; gap:12px; z-index:95; box-shadow:0 8px 24px rgba(0,0,0,0.6); white-space:nowrap; }
     .toast.show { display:flex; }
     .toast-undo { background:none; border:none; color:#ffd166; font-weight:700; font-size:12.5px; cursor:pointer; }
   </style>
 </head>
 <body>
   <header>
+    <!-- Row 1: Ultra-Clean Top Bar -->
     <div class="top-bar">
+      <button class="menu-btn" id="openDrawerBtn" title="Open Menu">☰</button>
       <div class="title-area">
-        <h1>My Feed</h1>
-        <div class="meta-row">
-          <span class="meta" id="metaText">Loading...</span>
-          <button class="upd-btn" id="manualUpdBtn" onclick="triggerUpdate()">↻ Update</button>
+        <div class="title-line">
+          <h1 id="headerTitle">All</h1>
+          <span class="cnt-pill" id="headerCountPill">0</span>
         </div>
+        <span class="meta" id="metaText">Loading...</span>
       </div>
       <div class="hdr-actions">
-        <button class="hdr-btn" id="syncBtn" onclick="syncAll(false)">Sync</button>
-        <button class="hdr-btn" id="openManagerBtn">Channels</button>
+        <button class="hdr-btn" id="syncBtn" onclick="syncAll(false)" style="display:none;">Sync</button>
+        <button class="hdr-btn icon-only" id="manualUpdBtn" onclick="triggerUpdate()" title="Fetch Latest Videos" style="display:none;">↻</button>
+        <button class="hdr-btn icon-only" onclick="openSettingsModal('display')" title="Settings & Organize">⚙️</button>
       </div>
     </div>
 
+    <!-- Row 2: Search | Category Dropdown | Channel Dropdown -->
     <div class="toolbar-row">
       <div class="search-wrap">
-        <input type="search" id="searchInput" placeholder="Search video or channel..." />
+        <input type="search" id="searchInput" placeholder="Search..." />
+      </div>
+      <div class="cat-drop-wrap">
+        <select id="categoryFilterSelect" class="cat-select" title="Filter by category"></select>
       </div>
       <div class="ch-drop-wrap">
-        <select id="channelFilterSelect" class="cat-select" title="Filter by specific channel"></select>
+        <select id="channelFilterSelect" class="cat-select" title="Filter by channel"></select>
       </div>
     </div>
 
-    <div class="filter-row">
-      <button class="toggle-btn active" id="videosToggle">Videos</button>
-      <button class="toggle-btn" id="shortsToggle">Shorts</button>
-      <button class="toggle-btn wl-btn-top" id="watchLaterToggle">Watch Later (0)</button>
-      <button class="toggle-btn hist-btn-top" id="historyToggle">History (0)</button>
-      <button class="toggle-btn active" id="watchedToggle">Hide Watched</button>
-      <button class="toggle-btn active" id="ignoredToggle">Hide Ignored</button>
+    <!-- Row 3: Quick Strip -->
+    <div class="quick-strip">
+      <div class="strip-left">
+        <button class="toggle-btn active" id="videosToggle">Videos</button>
+        <button class="toggle-btn" id="shortsToggle">Shorts</button>
+      </div>
       <button class="toggle-btn mark-all" id="markAllViewBtn" onclick="handleBulkActionBtn()">✓ Mark All</button>
     </div>
-
-    <div class="tabs" id="categoryTabs"></div>
-    <div class="sub-tabs" id="channelSubTabs"></div>
   </header>
+
   <main class="grid" id="videoList"></main>
 
+  <!-- Gmail-Style Left Drawer -->
+  <div class="drawer-bg" id="drawerBackdrop" onclick="closeDrawer()"></div>
+  <aside class="drawer" id="sideDrawer">
+    <div class="drawer-hdr">
+      <div class="drawer-brand"><span class="brand-dot">▶</span> My Feed</div>
+      <button class="close-btn" onclick="closeDrawer()">✕</button>
+    </div>
+
+    <button class="nav-item" onclick="closeDrawer(); openManagerModal();">
+      <span class="nav-left"><span>📺</span><span class="nav-txt">Manage Channels</span></span>
+      <span class="nav-badge" id="drawerChCount">0</span>
+    </button>
+    <button class="nav-item" onclick="closeDrawer(); openSettingsModal('display');">
+      <span class="nav-left"><span>⚙️</span><span class="nav-txt">Settings & Organize</span></span>
+    </button>
+
+    <div class="nav-divider"></div>
+    <div class="drawer-sec-lbl">Views</div>
+    <button class="nav-item active" id="navViewFeed" onclick="selectDrawerView('feed')">
+      <span class="nav-left"><span>📥</span><span class="nav-txt">All Videos</span></span>
+      <span class="nav-cnt" id="drawerAllCnt">0</span>
+    </button>
+    <button class="nav-item" id="navViewWL" onclick="selectDrawerView('wl')">
+      <span class="nav-left"><span>🕒</span><span class="nav-txt">Watch Later</span></span>
+      <span class="nav-cnt" id="drawerWlCnt">0</span>
+    </button>
+    <button class="nav-item" id="navViewHist" onclick="selectDrawerView('hist')">
+      <span class="nav-left"><span>📜</span><span class="nav-txt">Watch History</span></span>
+      <span class="nav-cnt" id="drawerHistCnt">0</span>
+    </button>
+
+    <div class="nav-divider"></div>
+    <div class="drawer-sec-lbl">Feed Toggles</div>
+    <button class="nav-item" onclick="toggleHideWatched()">
+      <span class="nav-left"><span>👁️</span><span class="nav-txt">Hide Watched</span></span>
+      <span class="switch-pill on" id="drawerHideWatchedPill">ON</span>
+    </button>
+    <button class="nav-item" onclick="toggleHideIgnored()">
+      <span class="nav-left"><span>🚫</span><span class="nav-txt">Hide Ignored</span></span>
+      <span class="switch-pill on" id="drawerHideIgnoredPill">ON</span>
+    </button>
+
+    <div class="nav-divider"></div>
+    <div class="drawer-sec-lbl">Categories</div>
+    <div id="drawerCatList"></div>
+  </aside>
+
+  <!-- Undo Toast -->
   <div class="toast" id="undoToast">
     <span id="toastMsg">Done</span>
     <button class="toast-undo" onclick="triggerUndo()">UNDO</button>
   </div>
 
   <!-- Channel Picker / Edit Modal -->
-  <div class="modal-bg" id="pickerModal" style="z-index:65;">
+  <div class="modal-bg" id="pickerModal" style="z-index:68;">
     <div class="sheet">
       <div class="sheet-hdr">
         <span class="sheet-title" id="pickerChannelName">Channel</span>
@@ -192,7 +291,7 @@
   </div>
 
   <!-- Channels Manager Modal -->
-  <div class="modal-bg" id="managerModal">
+  <div class="modal-bg" id="managerModal" style="z-index:55;">
     <div class="sheet" style="height:86vh;">
       <div class="sheet-hdr">
         <span class="sheet-title" id="managerTitle">Channels</span>
@@ -225,10 +324,9 @@
     </div>
   </div>
 
-  <!-- Simple Category Manager Modal -->
-  <div class="modal-bg" id="catManagerModal" style="z-index:60;">
+  <!-- Category Manager Modal -->
+  <div class="modal-bg" id="catManagerModal" style="z-index:62;">
     <div class="sheet" style="height:86vh;">
-      <!-- View 1: All Categories List -->
       <div id="catListView" style="display:flex;flex-direction:column;gap:11px;height:100%;">
         <div class="sheet-hdr">
           <span class="sheet-title">Manage Categories</span>
@@ -241,7 +339,6 @@
         <div class="ch-list" id="categoryManagerList"></div>
       </div>
 
-      <!-- View 2: Single Category Details -->
       <div id="catDetailView" style="display:none;flex-direction:column;gap:10px;height:100%;">
         <div class="sheet-hdr">
           <div class="row-flex" style="min-width:0;flex:1;">
@@ -274,11 +371,32 @@
     </div>
   </div>
 
+  <!-- Settings & Organize Modal -->
+  <div class="modal-bg" id="settingsModal" style="z-index:60;">
+    <div class="sheet" style="height:86vh;">
+      <div class="sheet-hdr">
+        <span class="sheet-title">⚙️ Settings & Organize</span>
+        <button class="close-btn" onclick="closeSettingsModal()">✕</button>
+      </div>
+      <div class="set-tabs" id="settingsTabs">
+        <button class="set-tab active" data-stab="display" onclick="switchSettingsTab('display')">Display & Startup</button>
+        <button class="set-tab" data-stab="swipe" onclick="switchSettingsTab('swipe')">Swipe & Behavior</button>
+        <button class="set-tab" data-stab="organize" onclick="switchSettingsTab('organize')">Organize Categories</button>
+        <button class="set-tab" data-stab="backup" onclick="switchSettingsTab('backup')">Sync & Backup</button>
+      </div>
+      <div id="settingsBody" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+
   <script>
-    const CAT_KEY = "yt_custom_categories_v1", CAT_LIST_KEY = "yt_custom_cat_list_v1", NAME_KEY = "yt_custom_names_v1", ADD_KEY = "yt_added_channels_v1", DEL_KEY = "yt_deleted_channels_v1", WATCH_KEY = "yt_watched_v1", HIST_KEY = "yt_watch_history_v1", IGN_KEY = "yt_ignored_v1", WL_KEY = "yt_watch_later_v1", TOK_KEY = "yt_gh_token_v1", PREF_KEY = "yt_prefs_v1";
+    const CAT_KEY = "yt_custom_categories_v1", CAT_LIST_KEY = "yt_custom_cat_list_v1", CAT_ORD_KEY = "yt_cat_order_v1", NAME_KEY = "yt_custom_names_v1", ADD_KEY = "yt_added_channels_v1", DEL_KEY = "yt_deleted_channels_v1", WATCH_KEY = "yt_watched_v1", HIST_KEY = "yt_watch_history_v1", IGN_KEY = "yt_ignored_v1", WL_KEY = "yt_watch_later_v1", TOK_KEY = "yt_gh_token_v1", PREF_KEY = "yt_prefs_v2";
     const REPO_API = "https://api.github.com/repos/Ansaridata/yt-feeds";
+
     let customCats = JSON.parse(localStorage.getItem(CAT_KEY) || "{}");
     let customCatList = JSON.parse(localStorage.getItem(CAT_LIST_KEY) || "[]");
+    let customCatOrder = JSON.parse(localStorage.getItem(CAT_ORD_KEY) || "[]");
     let customNames = JSON.parse(localStorage.getItem(NAME_KEY) || "{}");
     let addedChs = JSON.parse(localStorage.getItem(ADD_KEY) || "[]");
     let deletedChs = JSON.parse(localStorage.getItem(DEL_KEY) || "{}");
@@ -286,19 +404,61 @@
     let watchHistoryMap = JSON.parse(localStorage.getItem(HIST_KEY) || "{}");
     let ignoredMap = JSON.parse(localStorage.getItem(IGN_KEY) || "{}");
     let watchLaterMap = JSON.parse(localStorage.getItem(WL_KEY) || "{}");
-    let prefs = JSON.parse(localStorage.getItem(PREF_KEY) || "null") || { showVideos: true, showShorts: false, hideWatched: true, hideIgnored: true };
+
+    let prefs = Object.assign({
+      density: "comfortable",
+      startupView: "All",
+      startupContent: "videos",
+      hideWatched: true,
+      hideIgnored: true,
+      swipeRight: "wl",
+      swipeLeft: "ign",
+      autoWatchOnOpen: true,
+      confirmMarkAll: true
+    }, JSON.parse(localStorage.getItem(PREF_KEY) || "null") || {});
+
     let allVideos = [], csvChannels = [], lastUploadMap = {}, videoCatMap = {}, syncTimer = null, nameLookupTimer = null, toastTimer = null, undoAction = null;
-    let selectedTab = "All", selectedChannel = "ALL", showVideos = prefs.showVideos !== false, showShorts = Boolean(prefs.showShorts), hideWatched = prefs.hideWatched !== false, hideIgnored = prefs.hideIgnored !== false, onlyWatchLater = false, onlyHistory = false, editingChannel = null, matchedExisting = null, filterUncatOnly = false, sortMode = "az";
-    let managedCategory = null, catDetailSortMode = "az", justSwiped = false;
+    let selectedTab = prefs.startupView === "__WL__" || prefs.startupView === "__HIST__" ? "All" : (prefs.startupView || "All");
+    let selectedChannel = "ALL";
+    let showVideos = prefs.startupContent !== "shorts";
+    let showShorts = prefs.startupContent === "shorts" || prefs.startupContent === "both";
+    let hideWatched = prefs.hideWatched !== false;
+    let hideIgnored = prefs.hideIgnored !== false;
+    let onlyWatchLater = prefs.startupView === "__WL__";
+    let onlyHistory = prefs.startupView === "__HIST__";
+    let editingChannel = null, matchedExisting = null, filterUncatOnly = false, sortMode = "az";
+    let managedCategory = null, catDetailSortMode = "az", justSwiped = false, activeSettingsTab = "display";
 
     function savePrefs() {
-      localStorage.setItem(PREF_KEY, JSON.stringify({ showVideos, showShorts, hideWatched, hideIgnored }));
+      localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
     }
 
     const esc = s => String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const getCategory = (cid, fb = "Uncategorized") => customCats[cid] || fb || videoCatMap[cid] || "Uncategorized";
     const getChannelTitle = (cid, fb = "") => customNames[cid] || fb || cid;
     const isDeleted = (cid, title) => Boolean(deletedChs[cid] || deletedChs[(title || "").toLowerCase()]);
+
+    function getToken(askIfMissing) {
+      let t = localStorage.getItem(TOK_KEY);
+      if (!t && askIfMissing) {
+        t = prompt("Apna GitHub Token paste karein (ek baar save hoga):");
+        if (t && t.trim()) localStorage.setItem(TOK_KEY, t.trim());
+      }
+      return (localStorage.getItem(TOK_KEY) || "").trim();
+    }
+
+    function updateOwnerModeUI() {
+      const isOwner = Boolean(getToken(false));
+      document.getElementById("syncBtn").style.display = isOwner ? "inline-block" : "none";
+      document.getElementById("manualUpdBtn").style.display = isOwner ? "inline-block" : "none";
+    }
+
+    function applyDensityClass() {
+      const grid = document.getElementById("videoList");
+      grid.classList.remove("compact", "text-only");
+      if (prefs.density === "compact") grid.classList.add("compact");
+      else if (prefs.density === "text") grid.classList.add("text-only");
+    }
 
     function formatDuration(v) {
       if (!v) return "";
@@ -312,18 +472,10 @@
       return `${m}:${String(s).padStart(2, "0")}`;
     }
 
-    function getToken(askIfMissing) {
-      let t = localStorage.getItem(TOK_KEY);
-      if (!t && askIfMissing) {
-        t = prompt("Apna GitHub Token paste karein (ek baar save hoga):");
-        if (t && t.trim()) localStorage.setItem(TOK_KEY, t.trim());
-      }
-      return (localStorage.getItem(TOK_KEY) || "").trim();
-    }
-
     function saveLocalAndQueueSync() {
       localStorage.setItem(CAT_KEY, JSON.stringify(customCats));
       localStorage.setItem(CAT_LIST_KEY, JSON.stringify(customCatList));
+      localStorage.setItem(CAT_ORD_KEY, JSON.stringify(customCatOrder));
       localStorage.setItem(NAME_KEY, JSON.stringify(customNames));
       localStorage.setItem(ADD_KEY, JSON.stringify(addedChs));
       localStorage.setItem(DEL_KEY, JSON.stringify(deletedChs));
@@ -362,21 +514,26 @@
       return Array.from(map.values());
     }
 
+    function sortCategoriesList(catArr) {
+      const orderMap = new Map(customCatOrder.map((c, i) => [c, i]));
+      return catArr.slice().sort((a, b) => {
+        if (a === "Uncategorized") return 1;
+        if (b === "Uncategorized") return -1;
+        const ia = orderMap.has(a) ? orderMap.get(a) : 9999;
+        const ib = orderMap.has(b) ? orderMap.get(b) : 9999;
+        if (ia !== ib) return ia - ib;
+        return a.localeCompare(b);
+      });
+    }
+
     function saveVideoToHistory(vidId, ts) {
       const v = allVideos.find(x => x.id === vidId) || watchLaterMap[vidId] || watchHistoryMap[vidId];
       if (!v) return;
       watchHistoryMap[vidId] = {
-        id: v.id,
-        title: v.title,
-        channel: v.channel,
-        channel_id: v.channel_id,
-        link: v.link,
-        thumb: v.thumb,
-        published: v.published,
-        duration: formatDuration(v),
-        category: v.category || "",
-        is_short: Boolean(v.is_short),
-        watchedAt: ts
+        id: v.id, title: v.title, channel: v.channel, channel_id: v.channel_id,
+        link: v.link, thumb: v.thumb, published: v.published,
+        duration: formatDuration(v), category: v.category || "",
+        is_short: Boolean(v.is_short), watchedAt: ts
       };
     }
 
@@ -417,29 +574,6 @@
       return allVideos;
     }
 
-    function updateModeButtons() {
-      const wlBtn = document.getElementById("watchLaterToggle");
-      if (wlBtn) {
-        wlBtn.textContent = `Watch Later (${getWatchLaterList().length})`;
-        wlBtn.classList.toggle("active", onlyWatchLater);
-      }
-      const histBtn = document.getElementById("historyToggle");
-      if (histBtn) {
-        histBtn.textContent = `History (${getWatchHistoryList().length})`;
-        histBtn.classList.toggle("active", onlyHistory);
-      }
-      const bulkBtn = document.getElementById("markAllViewBtn");
-      if (bulkBtn) {
-        if (onlyHistory) {
-          bulkBtn.textContent = "🗑 Clear History";
-          bulkBtn.className = "toggle-btn clear-hist";
-        } else {
-          bulkBtn.textContent = "✓ Mark All";
-          bulkBtn.className = "toggle-btn mark-all";
-        }
-      }
-    }
-
     function resolveChannelByIdOrTitle(cid, cname) {
       const merged = getMergedChannels();
       const low = (cname || "").toLowerCase();
@@ -470,6 +604,64 @@
       return timeAgo(new Date(unixSec * 1000).toISOString());
     }
 
+    // Drawer Open / Close & Edge Swipe
+    function openDrawer() {
+      document.getElementById("drawerBackdrop").classList.add("open");
+      document.getElementById("sideDrawer").classList.add("open");
+    }
+    function closeDrawer() {
+      document.getElementById("drawerBackdrop").classList.remove("open");
+      document.getElementById("sideDrawer").classList.remove("open");
+    }
+    document.getElementById("openDrawerBtn").addEventListener("click", openDrawer);
+
+    (() => {
+      let edgeStartX = 0, edgeStartY = 0, trackingEdge = false;
+      document.addEventListener("touchstart", e => {
+        if (e.touches.length !== 1) return;
+        const x = e.touches[0].clientX;
+        if (x < 24 && !document.querySelector(".modal-bg.open")) {
+          edgeStartX = x; edgeStartY = e.touches[0].clientY; trackingEdge = true;
+        } else { trackingEdge = false; }
+      }, { passive: true });
+      document.addEventListener("touchend", e => {
+        if (!trackingEdge || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - edgeStartX;
+        const dy = Math.abs(e.changedTouches[0].clientY - edgeStartY);
+        if (dx > 55 && dy < 45) openDrawer();
+        trackingEdge = false;
+      }, { passive: true });
+    })();
+
+    function selectDrawerView(mode) {
+      if (mode === "wl") { onlyWatchLater = true; onlyHistory = false; }
+      else if (mode === "hist") { onlyHistory = true; onlyWatchLater = false; }
+      else { onlyWatchLater = false; onlyHistory = false; }
+      closeDrawer();
+      refreshUI();
+    }
+
+    function selectCategoryFromNav(catName) {
+      selectedTab = catName;
+      selectedChannel = "ALL";
+      closeDrawer();
+      refreshUI();
+    }
+
+    function toggleHideWatched() {
+      hideWatched = !hideWatched;
+      prefs.hideWatched = hideWatched;
+      savePrefs();
+      refreshUI();
+    }
+
+    function toggleHideIgnored() {
+      hideIgnored = !hideIgnored;
+      prefs.hideIgnored = hideIgnored;
+      savePrefs();
+      refreshUI();
+    }
+
     function setChannelCategory(cid, cat, skipRefresh = false) {
       const clean = cat.trim();
       if (!clean || clean === "Uncategorized") {
@@ -480,6 +672,7 @@
       } else {
         customCats[cid] = clean;
         if (!customCatList.includes(clean)) customCatList.push(clean);
+        if (!customCatOrder.includes(clean)) customCatOrder.push(clean);
       }
       saveLocalAndQueueSync();
       if (!skipRefresh) refreshUI();
@@ -540,7 +733,7 @@
       const chObj = selectedChannel !== "ALL" ? getMergedChannels().find(c => c.id === selectedChannel) : null;
       const prefix = onlyWatchLater ? "Watch Later • " : "";
       const label = chObj ? `"${chObj.title}"` : selectedTab === "All" ? "All" : `"${selectedTab}" category`;
-      if (!confirm(`${prefix}${label} ke ${targets.length} videos ko Watched mark karein?`)) return;
+      if (prefs.confirmMarkAll !== false && !confirm(`${prefix}${label} ke ${targets.length} videos ko Watched mark karein?`)) return;
       markManyWatched(targets);
     }
 
@@ -598,8 +791,8 @@
       closePicker();
       closeManager();
       closeCatManager();
-      renderTabs();
-      renderVideos();
+      closeDrawer();
+      refreshUI();
     }
 
     function filterToEditingChannel() {
@@ -615,34 +808,27 @@
         const v = allVideos.find(x => x.id === vidId) || watchLaterMap[vidId] || watchHistoryMap[vidId];
         if (!v) return;
         watchLaterMap[vidId] = {
-          id: v.id,
-          title: v.title,
-          channel: v.channel,
-          channel_id: v.channel_id,
-          link: v.link,
-          thumb: v.thumb,
-          published: v.published,
-          duration: formatDuration(v),
-          category: v.category || "",
-          is_short: Boolean(v.is_short),
-          savedAt: Math.floor(Date.now() / 1000)
+          id: v.id, title: v.title, channel: v.channel, channel_id: v.channel_id,
+          link: v.link, thumb: v.thumb, published: v.published,
+          duration: formatDuration(v), category: v.category || "",
+          is_short: Boolean(v.is_short), savedAt: Math.floor(Date.now() / 1000)
         };
         delete watchedMap[vidId];
         delete watchHistoryMap[vidId];
         delete ignoredMap[vidId];
       }
       saveLocalAndQueueSync();
-      updateModeButtons();
-      renderTabs();
-      renderVideos();
+      refreshUI();
       if (viaSwipe) {
         showToast(wasWL ? "Watch Later se hataya" : "Watch Later me save hua", () => toggleWatchLater(vidId, false));
       }
     }
 
-    function toggleWatched(vidId, forceTrue = false) {
+    function toggleWatched(vidId, forceTrue = false, viaSwipe = false) {
       if (!vidId) return;
-      if (forceTrue || !watchedMap[vidId]) {
+      const wasWatched = Boolean(watchedMap[vidId]);
+      const prevWL = watchLaterMap[vidId] ? { ...watchLaterMap[vidId] } : null;
+      if (forceTrue || !wasWatched) {
         const now = Math.floor(Date.now() / 1000);
         watchedMap[vidId] = now;
         saveVideoToHistory(vidId, now);
@@ -653,9 +839,22 @@
         delete watchHistoryMap[vidId];
       }
       saveLocalAndQueueSync();
-      updateModeButtons();
-      renderTabs();
-      renderVideos();
+      refreshUI();
+      if (viaSwipe) {
+        showToast(wasWatched ? "Unwatched kiya" : "Watched mark hua", () => {
+          if (wasWatched) {
+            const now = Math.floor(Date.now() / 1000);
+            watchedMap[vidId] = now;
+            saveVideoToHistory(vidId, now);
+          } else {
+            delete watchedMap[vidId];
+            delete watchHistoryMap[vidId];
+          }
+          if (prevWL) watchLaterMap[vidId] = prevWL;
+          saveLocalAndQueueSync();
+          refreshUI();
+        });
+      }
     }
 
     function toggleIgnored(vidId, viaSwipe = false) {
@@ -671,25 +870,29 @@
         delete ignoredMap[vidId];
       }
       saveLocalAndQueueSync();
-      updateModeButtons();
-      renderTabs();
-      renderVideos();
+      refreshUI();
       if (viaSwipe) {
         showToast(wasIgn ? "Ignore hataya" : "Video Ignored", () => {
           if (wasIgn) ignoredMap[vidId] = Math.floor(Date.now() / 1000);
           else delete ignoredMap[vidId];
           if (prevWL) watchLaterMap[vidId] = prevWL;
           saveLocalAndQueueSync();
-          updateModeButtons();
-          renderTabs();
-          renderVideos();
+          refreshUI();
         });
       }
     }
 
+    function runSwipeAction(actionType, vidId) {
+      if (!vidId || !actionType || actionType === "off") return;
+      if (actionType === "wl") toggleWatchLater(vidId, true);
+      else if (actionType === "ign") toggleIgnored(vidId, true);
+      else if (actionType === "watch") toggleWatched(vidId, false, true);
+    }
+
     function refreshUI() {
-      updateModeButtons();
-      renderTabs();
+      updateOwnerModeUI();
+      applyDensityClass();
+      renderNavigationAndFilters();
       renderVideos();
       populateAddCatDropdown();
       if (document.getElementById("managerModal").classList.contains("open")) renderManagerList();
@@ -697,14 +900,15 @@
         if (managedCategory) renderCatDetailView();
         else renderCatListView();
       }
+      if (document.getElementById("settingsModal").classList.contains("open")) renderSettingsTab();
     }
 
     function getAllKnownCategories() {
-      const set = new Set(["Islam", "Tech", "Study", "News", "Health", "Travel", "Finance", "Movie Explain", "Cooking", "Sports", "Gaming", ...customCatList]);
+      const set = new Set(["Islam", "Tech", "Study", "News", "Health", "Travel", "Finance", "Movie Explain", "Cooking", "Sports", "Gaming", ...customCatList, ...customCatOrder]);
       Object.values(customCats).forEach(c => set.add(c));
       Object.values(videoCatMap).forEach(c => set.add(c));
       getMergedChannels().forEach(ch => { if (ch.csvCat && ch.csvCat !== "Uncategorized") set.add(ch.csvCat); });
-      return Array.from(set).filter(c => c && c !== "Uncategorized").sort();
+      return sortCategoriesList(Array.from(set).filter(c => c && c !== "Uncategorized"));
     }
 
     function populateAddCatDropdown() {
@@ -718,7 +922,7 @@
       if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
     }
 
-    function renderTabs() {
+    function renderNavigationAndFilters() {
       const q = document.getElementById("searchInput").value.toLowerCase();
       const pool = getActiveVideoPool();
       const isSpecialList = onlyWatchLater || onlyHistory;
@@ -756,97 +960,99 @@
       if (!isSpecialList) Object.values(customCats).forEach(c => cats.add(c));
       if (selectedTab !== "All") cats.add(selectedTab);
 
-      const sorted = ["All", ...Array.from(cats).filter(c => c && c !== "Uncategorized").sort()];
-      if (cats.has("Uncategorized")) sorted.push("Uncategorized");
+      const orderedOtherCats = sortCategoriesList(Array.from(cats).filter(c => c && c !== "Uncategorized"));
+      const sortedCats = ["All", ...orderedOtherCats];
+      if (cats.has("Uncategorized")) sortedCats.push("Uncategorized");
 
-      document.getElementById("categoryTabs").innerHTML = sorted.map(c =>
-        `<button class="tab ${c === selectedTab ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)} <span class="cnt">(${counts[c] || 0})</span></button>`
+      // Populate Category Dropdown (Row 2)
+      const catSel = document.getElementById("categoryFilterSelect");
+      if (catSel) {
+        catSel.innerHTML = sortedCats.map(c =>
+          `<option value="${esc(c)}">${c === "All" ? `All Categories (${counts.All || 0})` : `${esc(c)} (${counts[c] || 0})`}</option>`
+        ).join("");
+        catSel.value = sortedCats.includes(selectedTab) ? selectedTab : "All";
+      }
+
+      // Populate Channel Dropdown (Row 2 - filtered by selectedTab if not All)
+      const chSel = document.getElementById("channelFilterSelect");
+      if (chSel) {
+        let listToUse = merged;
+        if (selectedTab !== "All") {
+          listToUse = listToUse.filter(c => getCategory(c.id, c.csvCat) === selectedTab);
+        }
+        if (isSpecialList) {
+          listToUse = listToUse.filter(c => (chCounts.get(c.id) || 0) > 0 || c.id === selectedChannel);
+        }
+        const sortedChs = listToUse.slice().sort((a, b) => {
+          const ca = chCounts.get(a.id) || 0;
+          const cb = chCounts.get(b.id) || 0;
+          if (cb !== ca) return cb - ca;
+          return (a.title || "").localeCompare(b.title || "");
+        });
+
+        chSel.innerHTML = `<option value="ALL">All Channels (${listToUse.length})</option>` +
+          sortedChs.map(c => {
+            const cnt = chCounts.get(c.id) || 0;
+            return `<option value="${esc(c.id)}">${esc(c.title)} (${cnt})</option>`;
+          }).join("");
+
+        chSel.value = Array.from(chSel.options).some(o => o.value === selectedChannel) ? selectedChannel : "ALL";
+      }
+
+      // Update Header Title & Count Pill
+      const chObj = selectedChannel !== "ALL" ? merged.find(c => c.id === selectedChannel) : null;
+      const modePrefix = onlyWatchLater ? "Watch Later • " : onlyHistory ? "History • " : "";
+      const mainLabel = chObj ? chObj.title : selectedTab;
+      document.getElementById("headerTitle").textContent = `${modePrefix}${mainLabel}`;
+
+      const activeViewCount = chObj ? (chCounts.get(chObj.id) || 0) : (counts[selectedTab] || 0);
+      document.getElementById("headerCountPill").textContent = activeViewCount;
+
+      // Update Quick Strip Bulk Button
+      const bulkBtn = document.getElementById("markAllViewBtn");
+      if (onlyHistory) {
+        bulkBtn.textContent = "🗑 Clear History";
+        bulkBtn.className = "toggle-btn clear-hist";
+      } else {
+        bulkBtn.textContent = "✓ Mark All";
+        bulkBtn.className = "toggle-btn mark-all";
+      }
+
+      // Update Left Drawer Items
+      document.getElementById("drawerChCount").textContent = merged.length;
+      document.getElementById("drawerAllCnt").textContent = counts.All || 0;
+      document.getElementById("drawerWlCnt").textContent = getWatchLaterList().length;
+      document.getElementById("drawerHistCnt").textContent = getWatchHistoryList().length;
+
+      document.getElementById("navViewFeed").classList.toggle("active", !onlyWatchLater && !onlyHistory);
+      document.getElementById("navViewWL").classList.toggle("active", onlyWatchLater);
+      document.getElementById("navViewHist").classList.toggle("active", onlyHistory);
+
+      const hwPill = document.getElementById("drawerHideWatchedPill");
+      hwPill.textContent = hideWatched ? "ON" : "OFF";
+      hwPill.classList.toggle("on", hideWatched);
+
+      const hiPill = document.getElementById("drawerHideIgnoredPill");
+      hiPill.textContent = hideIgnored ? "ON" : "OFF";
+      hiPill.classList.toggle("on", hideIgnored);
+
+      document.getElementById("drawerCatList").innerHTML = sortedCats.map(c =>
+        `<button class="nav-item ${c === selectedTab ? 'active' : ''}" data-dcat="${esc(c)}">
+          <span class="nav-left"><span>📁</span><span class="nav-txt">${esc(c)}</span></span>
+          <span class="nav-cnt">${counts[c] || 0}</span>
+        </button>`
       ).join("");
-
-      populateChannelFilterDropdown(merged, chCounts);
-      renderChannelSubTabs(merged, chCounts, counts[selectedTab] || 0);
     }
 
-    function populateChannelFilterDropdown(merged, chCounts) {
-      const sel = document.getElementById("channelFilterSelect");
-      if (!sel) return;
-      const isSpecialList = onlyWatchLater || onlyHistory;
-      let listToUse = merged;
-      if (isSpecialList) {
-        listToUse = merged.filter(c => (chCounts.get(c.id) || 0) > 0 || c.id === selectedChannel);
-      }
-      const sortedChs = listToUse.slice().sort((a, b) => {
-        const ca = chCounts.get(a.id) || 0;
-        const cb = chCounts.get(b.id) || 0;
-        if (cb !== ca) return cb - ca;
-        return (a.title || "").localeCompare(b.title || "");
-      });
-
-      sel.innerHTML = `<option value="ALL">All Channels (${listToUse.length})</option>` +
-        sortedChs.map(c => {
-          const cnt = chCounts.get(c.id) || 0;
-          return `<option value="${esc(c.id)}">${esc(c.title)} (${cnt})</option>`;
-        }).join("");
-
-      sel.value = Array.from(sel.options).some(o => o.value === selectedChannel) ? selectedChannel : "ALL";
-    }
-
-    function renderChannelSubTabs(merged, chCounts, catTotal) {
-      const subBar = document.getElementById("channelSubTabs");
-      if (!subBar) return;
-      if (selectedTab === "All") {
-        subBar.style.display = "none";
-        return;
-      }
-
-      const isSpecialList = onlyWatchLater || onlyHistory;
-      let chsInCat = merged.filter(c => getCategory(c.id, c.csvCat) === selectedTab);
-      if (isSpecialList) {
-        chsInCat = chsInCat.filter(c => (chCounts.get(c.id) || 0) > 0 || c.id === selectedChannel);
-      }
-      if (!chsInCat.length) {
-        subBar.style.display = "none";
-        return;
-      }
-
-      chsInCat.sort((a, b) => {
-        const ca = chCounts.get(a.id) || 0;
-        const cb = chCounts.get(b.id) || 0;
-        if (cb !== ca) return cb - ca;
-        return (a.title || "").localeCompare(b.title || "");
-      });
-
-      const visibleChs = chsInCat.slice(0, 200);
-      if (selectedChannel !== "ALL" && !visibleChs.some(c => c.id === selectedChannel)) {
-        const activeObj = chsInCat.find(c => c.id === selectedChannel);
-        if (activeObj) visibleChs.unshift(activeObj);
-      }
-
-      subBar.style.display = "flex";
-      subBar.innerHTML = `<button class="sub-tab ${selectedChannel === 'ALL' ? 'active' : ''}" data-chid="ALL">All ${esc(selectedTab)} (${catTotal})</button>` +
-        visibleChs.map(c => {
-          const cnt = chCounts.get(c.id) || 0;
-          return `<button class="sub-tab ${selectedChannel === c.id ? 'active' : ''}" data-chid="${esc(c.id)}">${esc(c.title)} (${cnt})</button>`;
-        }).join("");
-    }
-
-    document.getElementById("categoryTabs").addEventListener("click", e => {
-      const btn = e.target.closest(".tab");
-      if (btn) {
-        selectedTab = btn.dataset.cat;
-        selectedChannel = "ALL";
-        renderTabs();
-        renderVideos();
-      }
+    document.getElementById("drawerCatList").addEventListener("click", e => {
+      const btn = e.target.closest("[data-dcat]");
+      if (btn) selectCategoryFromNav(btn.dataset.dcat);
     });
 
-    document.getElementById("channelSubTabs").addEventListener("click", e => {
-      const btn = e.target.closest(".sub-tab");
-      if (btn) {
-        selectedChannel = btn.dataset.chid;
-        renderTabs();
-        renderVideos();
-      }
+    document.getElementById("categoryFilterSelect").addEventListener("change", e => {
+      selectedTab = e.target.value;
+      selectedChannel = "ALL";
+      refreshUI();
     });
 
     document.getElementById("channelFilterSelect").addEventListener("change", e => {
@@ -857,9 +1063,15 @@
           selectedTab = "All";
         }
       }
-      renderTabs();
-      renderVideos();
+      refreshUI();
     });
+
+    function getSwipeActionLabel(type, isRight) {
+      if (type === "wl") return isRight ? "🕒 Watch Later" : "Watch Later 🕒";
+      if (type === "ign") return isRight ? "✕ Ignore" : "Ignore ✕";
+      if (type === "watch") return isRight ? "✓ Watched" : "Watched ✓";
+      return "";
+    }
 
     function renderVideos() {
       const q = document.getElementById("searchInput").value.toLowerCase();
@@ -887,6 +1099,10 @@
         list.innerHTML = `<div class="empty">${emptyMsg}</div>`;
         return;
       }
+
+      const rLbl = getSwipeActionLabel(prefs.swipeRight || "wl", true);
+      const lLbl = getSwipeActionLabel(prefs.swipeLeft || "ign", false);
+
       list.innerHTML = filtered.slice(0, 150).map(v => {
         const chTitle = getChannelTitle(v.channel_id, v.channel);
         const cat = getCategory(v.channel_id, v.category), ok = cat !== "Uncategorized";
@@ -896,11 +1112,12 @@
           : w ? '<span class="w-badge">Watched</span>'
           : wl ? '<span class="w-badge wl">Watch Later</span>' : '';
         const durTag = dur ? `<span class="dur-badge">${esc(dur)}</span>` : "";
+        const inlineDurTag = dur && prefs.density === "text" ? `<span class="inline-dur">${esc(dur)}</span>` : "";
         const timeInfo = onlyHistory && v.watchedAt
           ? `Watched ${timeAgoSec(v.watchedAt)}`
           : timeAgo(v.published);
         return `<div class="swipe-wrap" data-svid="${esc(v.id)}">
-          <div class="swipe-bg"><span class="swipe-pill">🕒 Watch Later</span><span class="swipe-pill">✕ Ignore</span></div>
+          <div class="swipe-bg"><span class="swipe-pill">${rLbl}</span><span class="swipe-pill">${lLbl}</span></div>
           <div class="card ${w ? 'watched' : ''} ${ign ? 'ignored' : ''} ${onlyHistory ? 'in-history' : ''}">
             <a class="thumb-wrap" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">
               <img src="${esc(v.thumb)}" loading="lazy" alt="" />
@@ -908,7 +1125,7 @@
               ${durTag}
             </a>
             <div class="info">
-              <a class="title" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.title)}</a>
+              <a class="title" data-vid="${esc(v.id)}" href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.title)}${inlineDurTag}</a>
               <span class="sub"><span class="ch-link" data-cid="${esc(v.channel_id)}" data-cname="${esc(chTitle)}" title="Is channel ke saare videos dekhein">${esc(chTitle)}</span> • ${timeInfo}</span>
               <div class="card-acts">
                 <button class="w-btn ${w ? 'done' : ''}" data-wvid="${esc(v.id)}" title="${w ? 'Remove from watched' : 'Mark watched'}">✓</button>
@@ -922,7 +1139,7 @@
       }).join("");
     }
 
-    // Gmail-Style Touch Swipe Handler
+    // Gmail-Style Touch Swipe Handler on Cards
     (() => {
       const listEl = document.getElementById("videoList");
       let activeWrap = null, activeCard = null, activeBg = null, startX = 0, startY = 0, curDx = 0, axisLocked = false, isHoriz = false;
@@ -949,25 +1166,24 @@
 
         if (!axisLocked) {
           if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
-            axisLocked = true;
-            isHoriz = false;
-            return;
+            axisLocked = true; isHoriz = false; return;
           }
           if (Math.abs(dx) > 12) {
-            axisLocked = true;
-            isHoriz = true;
-          } else {
-            return;
-          }
+            axisLocked = true; isHoriz = true;
+          } else { return; }
         }
 
         if (!isHoriz) return;
+        const rAct = prefs.swipeRight || "wl";
+        const lAct = prefs.swipeLeft || "ign";
+        if ((dx > 0 && rAct === "off") || (dx < 0 && lAct === "off")) return;
+
         e.preventDefault();
         curDx = Math.max(-135, Math.min(135, dx));
         activeCard.style.transform = `translateX(${curDx}px)`;
         if (activeBg) {
-          activeBg.classList.toggle("right-act", curDx > 15);
-          activeBg.classList.toggle("left-act", curDx < -15);
+          activeBg.classList.toggle("right-act", curDx > 15 && rAct !== "off");
+          activeBg.classList.toggle("left-act", curDx < -15 && lAct !== "off");
         }
       }, { passive: false });
 
@@ -978,6 +1194,8 @@
         const bgRef = activeBg;
         const finalDx = curDx;
         const didSwipe = isHoriz && Math.abs(finalDx) > 15;
+        const rAct = prefs.swipeRight || "wl";
+        const lAct = prefs.swipeLeft || "ign";
 
         cardRef.style.transition = "transform 0.2s ease";
         if (didSwipe) {
@@ -985,12 +1203,12 @@
           setTimeout(() => { justSwiped = false; }, 280);
         }
 
-        if (isHoriz && finalDx >= 85 && vidId) {
+        if (isHoriz && finalDx >= 85 && vidId && rAct !== "off") {
           cardRef.style.transform = "translateX(100%)";
-          setTimeout(() => toggleWatchLater(vidId, true), 140);
-        } else if (isHoriz && finalDx <= -85 && vidId) {
+          setTimeout(() => runSwipeAction(rAct, vidId), 140);
+        } else if (isHoriz && finalDx <= -85 && vidId && lAct !== "off") {
           cardRef.style.transform = "translateX(-100%)";
-          setTimeout(() => toggleIgnored(vidId, true), 140);
+          setTimeout(() => runSwipeAction(lAct, vidId), 140);
         } else {
           cardRef.style.transform = "translateX(0)";
           if (bgRef) setTimeout(() => { bgRef.classList.remove("right-act", "left-act"); }, 200);
@@ -1016,7 +1234,7 @@
       const wlBtn = e.target.closest("[data-wlvid]");
       if (wlBtn) { toggleWatchLater(wlBtn.dataset.wlvid, false); return; }
       const link = e.target.closest("a[data-vid]");
-      if (link) toggleWatched(link.dataset.vid, true);
+      if (link && prefs.autoWatchOnOpen !== false) toggleWatched(link.dataset.vid, true);
     });
 
     function openPicker(cid, cname) {
@@ -1071,12 +1289,14 @@
     }
     const closePicker = () => { document.getElementById("pickerModal").classList.remove("open"); editingChannel = null; };
     const closeManager = () => document.getElementById("managerModal").classList.remove("open");
+    function openManagerModal() { renderManagerList(); document.getElementById("managerModal").classList.add("open"); }
 
-    // Simple Category Manager Logic
-    function openCatManager() {
+    // Category Manager Logic
+    function openCatManager(specificCat = null) {
       managedCategory = null;
-      showCatListView();
       document.getElementById("catManagerModal").classList.add("open");
+      if (specificCat) openCatDetail(specificCat);
+      else showCatListView();
     }
     const closeCatManager = () => { document.getElementById("catManagerModal").classList.remove("open"); managedCategory = null; };
 
@@ -1095,7 +1315,7 @@
         if (c && c !== "Uncategorized") catNames.add(c);
       });
 
-      const list = Array.from(catNames).sort();
+      const list = sortCategoriesList(Array.from(catNames));
       document.getElementById("categoryManagerList").innerHTML = list.map(cat => {
         const chs = merged.filter(ch => getCategory(ch.id, ch.csvCat) === cat);
         const unw = chs.reduce((acc, ch) => acc + getUnwatchedForChannel(ch.id, ch.title).length, 0);
@@ -1119,6 +1339,7 @@
       const name = inp.value.trim();
       if (!name || name === "Uncategorized") return;
       if (!customCatList.includes(name)) customCatList.push(name);
+      if (!customCatOrder.includes(name)) customCatOrder.push(name);
       inp.value = "";
       saveLocalAndQueueSync();
       openCatDetail(name);
@@ -1202,6 +1423,7 @@
 
       const isUncat = newCat === "Uncategorized";
       customCatList = customCatList.filter(c => c !== oldCat);
+      customCatOrder = customCatOrder.map(c => c === oldCat ? newCat : c).filter(c => c && c !== "Uncategorized");
       if (!isUncat && !customCatList.includes(newCat)) customCatList.push(newCat);
 
       getMergedChannels().forEach(ch => {
@@ -1228,6 +1450,7 @@
       if (!confirm(`"${targetCat}" category delete karein? Iske ${chs.length} channels "Uncategorized" ho jayenge.`)) return;
 
       customCatList = customCatList.filter(c => c !== targetCat);
+      customCatOrder = customCatOrder.filter(c => c !== targetCat);
       chs.forEach(ch => setChannelCategory(ch.id, "Uncategorized", true));
       allVideos.forEach(v => {
         if (v.channel_id && getCategory(v.channel_id, v.category) === targetCat) delete customCats[v.channel_id];
@@ -1239,6 +1462,278 @@
       refreshUI();
     }
 
+    // Settings & Organize Modal Logic
+    function openSettingsModal(tabName = "display") {
+      activeSettingsTab = tabName;
+      document.getElementById("settingsModal").classList.add("open");
+      switchSettingsTab(tabName);
+    }
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.remove("open");
+    }
+
+    function switchSettingsTab(tabName) {
+      activeSettingsTab = tabName;
+      document.querySelectorAll("#settingsTabs .set-tab").forEach(b => {
+        b.classList.toggle("active", b.dataset.stab === tabName);
+      });
+      renderSettingsTab();
+    }
+
+    function updateSetting(key, val) {
+      prefs[key] = val;
+      if (key === "hideWatched") hideWatched = val;
+      if (key === "hideIgnored") hideIgnored = val;
+      savePrefs();
+      refreshUI();
+    }
+
+    function moveCategoryOrder(catName, dir) {
+      const allCats = getAllKnownCategories();
+      customCatOrder = allCats.slice();
+      const idx = customCatOrder.indexOf(catName);
+      if (idx < 0) return;
+      const newIdx = idx + dir;
+      if (newIdx < 0 || newIdx >= customCatOrder.length) return;
+      [customCatOrder[idx], customCatOrder[newIdx]] = [customCatOrder[newIdx], customCatOrder[idx]];
+      saveLocalAndQueueSync();
+      refreshUI();
+    }
+
+    function createCategoryFromSettings() {
+      const inp = document.getElementById("setNewCatInp");
+      const name = (inp ? inp.value : "").trim();
+      if (!name || name === "Uncategorized") return;
+      if (!customCatList.includes(name)) customCatList.push(name);
+      if (!customCatOrder.includes(name)) customCatOrder.push(name);
+      inp.value = "";
+      saveLocalAndQueueSync();
+      refreshUI();
+    }
+
+    function saveAdminTokenFromSettings() {
+      const inp = document.getElementById("adminTokInput");
+      const tok = (inp ? inp.value : "").trim();
+      if (!tok) return;
+      localStorage.setItem(TOK_KEY, tok);
+      updateOwnerModeUI();
+      loadFeedData().then(() => {
+        showToast("Admin Sync active ho gaya!", null);
+        renderSettingsTab();
+      });
+    }
+
+    function clearAdminToken() {
+      if (!confirm("Is device se GitHub Token hatayein? (App Guest mode me aa jayega)")) return;
+      localStorage.removeItem(TOK_KEY);
+      updateOwnerModeUI();
+      renderSettingsTab();
+    }
+
+    function renderSettingsTab() {
+      const body = document.getElementById("settingsBody");
+      if (!body) return;
+
+      if (activeSettingsTab === "display") {
+        const cats = getAllKnownCategories();
+        body.innerHTML = `
+          <div class="set-card">
+            <div class="set-row">
+              <div><b>Card Density</b><div class="set-desc">Feed me video cards ka size chunein</div></div>
+            </div>
+            <div class="seg-group">
+              <button class="seg-btn ${prefs.density === 'comfortable' ? 'active' : ''}" onclick="updateSetting('density','comfortable')">Comfortable</button>
+              <button class="seg-btn ${prefs.density === 'compact' ? 'active' : ''}" onclick="updateSetting('density','compact')">Compact</button>
+              <button class="seg-btn ${prefs.density === 'text' ? 'active' : ''}" onclick="updateSetting('density','text')">Text Only</button>
+            </div>
+          </div>
+
+          <div class="set-card">
+            <div class="set-row">
+              <div><b>Default Startup Tab</b><div class="set-desc">App khulte hi kaunsa tab dikhe</div></div>
+              <select class="cat-select" style="width:155px;" onchange="updateSetting('startupView', this.value)">
+                <option value="All" ${prefs.startupView === 'All' ? 'selected' : ''}>All Videos</option>
+                <option value="__WL__" ${prefs.startupView === '__WL__' ? 'selected' : ''}>Watch Later</option>
+                <option value="__HIST__" ${prefs.startupView === '__HIST__' ? 'selected' : ''}>Watch History</option>
+                ${cats.map(c => `<option value="${esc(c)}" ${prefs.startupView === c ? 'selected' : ''}>${esc(c)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="set-row">
+              <div><b>Default Content</b><div class="set-desc">Videos, Shorts, ya dono</div></div>
+              <select class="cat-select" style="width:155px;" onchange="updateSetting('startupContent', this.value)">
+                <option value="videos" ${prefs.startupContent === 'videos' ? 'selected' : ''}>Videos Only</option>
+                <option value="shorts" ${prefs.startupContent === 'shorts' ? 'selected' : ''}>Shorts Only</option>
+                <option value="both" ${prefs.startupContent === 'both' ? 'selected' : ''}>Videos + Shorts</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="set-card">
+            <div class="set-row">
+              <div><b>Hide Watched Videos</b><div class="set-desc">Dekhi hui videos feed se chhupayein</div></div>
+              <button class="toggle-btn ${hideWatched ? 'active' : ''}" onclick="updateSetting('hideWatched', !hideWatched)">${hideWatched ? 'ON' : 'OFF'}</button>
+            </div>
+            <div class="set-row">
+              <div><b>Hide Ignored Videos</b><div class="set-desc">Ignored videos feed se chhupayein</div></div>
+              <button class="toggle-btn ${hideIgnored ? 'active' : ''}" onclick="updateSetting('hideIgnored', !hideIgnored)">${hideIgnored ? 'ON' : 'OFF'}</button>
+            </div>
+          </div>
+        `;
+      } else if (activeSettingsTab === "swipe") {
+        body.innerHTML = `
+          <div class="set-card">
+            <div class="set-row">
+              <div><b>Right Swipe Action (→)</b><div class="set-desc">Card ko right swipe karne par kya ho</div></div>
+              <select class="cat-select" style="width:145px;" onchange="updateSetting('swipeRight', this.value)">
+                <option value="wl" ${(prefs.swipeRight || 'wl') === 'wl' ? 'selected' : ''}>🕒 Watch Later</option>
+                <option value="watch" ${prefs.swipeRight === 'watch' ? 'selected' : ''}>✓ Mark Watched</option>
+                <option value="ign" ${prefs.swipeRight === 'ign' ? 'selected' : ''}>✕ Ignore</option>
+                <option value="off" ${prefs.swipeRight === 'off' ? 'selected' : ''}>Off</option>
+              </select>
+            </div>
+            <div class="set-row">
+              <div><b>Left Swipe Action (←)</b><div class="set-desc">Card ko left swipe karne par kya ho</div></div>
+              <select class="cat-select" style="width:145px;" onchange="updateSetting('swipeLeft', this.value)">
+                <option value="ign" ${(prefs.swipeLeft || 'ign') === 'ign' ? 'selected' : ''}>✕ Ignore</option>
+                <option value="watch" ${prefs.swipeLeft === 'watch' ? 'selected' : ''}>✓ Mark Watched</option>
+                <option value="wl" ${prefs.swipeLeft === 'wl' ? 'selected' : ''}>🕒 Watch Later</option>
+                <option value="off" ${prefs.swipeLeft === 'off' ? 'selected' : ''}>Off</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="set-card">
+            <div class="set-row">
+              <div><b>Auto-Watch on Video Open</b><div class="set-desc">Video kholte hi Watched mark ho jaye</div></div>
+              <button class="toggle-btn ${prefs.autoWatchOnOpen !== false ? 'active' : ''}" onclick="updateSetting('autoWatchOnOpen', !(prefs.autoWatchOnOpen !== false))">${prefs.autoWatchOnOpen !== false ? 'ON' : 'OFF'}</button>
+            </div>
+            <div class="set-row">
+              <div><b>Confirm Before Mark All</b><div class="set-desc">Mark All dabane par confirmation poochein</div></div>
+              <button class="toggle-btn ${prefs.confirmMarkAll !== false ? 'active' : ''}" onclick="updateSetting('confirmMarkAll', !(prefs.confirmMarkAll !== false))">${prefs.confirmMarkAll !== false ? 'ON' : 'OFF'}</button>
+            </div>
+          </div>
+        `;
+      } else if (activeSettingsTab === "organize") {
+        const merged = getMergedChannels();
+        const cats = getAllKnownCategories();
+        body.innerHTML = `
+          <div class="row-flex">
+            <input type="text" id="setNewCatInp" placeholder="Nayi category banayein..." />
+            <button class="save-btn" onclick="createCategoryFromSettings()">+ Add</button>
+          </div>
+          <div class="set-desc" style="padding:0 4px;">↑ / ↓ se categories ka order set karein, ya Manage dabakar rename/delete/channels edit karein:</div>
+          <div class="ch-list">
+            ${cats.map((cat, idx) => {
+              const cnt = merged.filter(ch => getCategory(ch.id, ch.csvCat) === cat).length;
+              return `<div class="ch-item">
+                <div style="min-width:0;flex:1;">
+                  <div class="ch-title-txt">${esc(cat)}</div>
+                  <div class="ch-sub-txt">${cnt} channels</div>
+                </div>
+                <div class="hdr-actions">
+                  <button class="ord-btn" onclick="moveCategoryOrder('${esc(cat)}', -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                  <button class="ord-btn" onclick="moveCategoryOrder('${esc(cat)}', 1)" ${idx === cats.length - 1 ? 'disabled' : ''}>↓</button>
+                  <button class="cat-chip assigned" onclick="closeSettingsModal(); openCatManager('${esc(cat)}');">Manage</button>
+                </div>
+              </div>`;
+            }).join("")}
+          </div>
+        `;
+      } else if (activeSettingsTab === "backup") {
+        const hasTok = Boolean(getToken(false));
+        body.innerHTML = `
+          <div class="set-card">
+            <div><b>Backup & Restore (.json)</b><div class="set-desc">Apne channels, categories, Watch Later, aur Watch History ko file me export ya restore karein</div></div>
+            <div class="row-flex">
+              <button class="hdr-btn ok" style="flex:1;text-align:center;padding:8px;" onclick="exportBackupJSON()">⬇ Export Backup</button>
+              <button class="hdr-btn primary" style="flex:1;text-align:center;padding:8px;" onclick="document.getElementById('importFileInput').click()">⬆ Import Backup</button>
+            </div>
+          </div>
+
+          <div class="set-card">
+            <div><b>Admin GitHub Sync (Owner Only)</b><div class="set-desc">${hasTok ? '✅ Owner Sync Active — aapke changes GitHub par sync ho rahe hain.' : 'Guest Mode Active — doosre users ko fresh unwatched feed dikhta hai.'}</div></div>
+            <div class="row-flex">
+              <input type="text" id="adminTokInput" placeholder="GitHub Token paste karein..." value="${hasTok ? '••••••••••••••••' : ''}" />
+              <button class="save-btn" onclick="saveAdminTokenFromSettings()">Save</button>
+            </div>
+            ${hasTok ? `<button class="del-btn" style="align-self:flex-start;" onclick="clearAdminToken()">Remove Token (Switch to Guest Mode)</button>` : ''}
+          </div>
+        `;
+      }
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        app: "MyFeed",
+        channels: getMergedChannels(),
+        customCats,
+        customCatList,
+        customCatOrder,
+        customNames,
+        addedChs,
+        deletedChs,
+        watchedMap,
+        watchHistoryMap,
+        ignoredMap,
+        watchLaterMap,
+        prefs
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `myfeed-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    document.getElementById("importFileInput").addEventListener("change", async e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data || typeof data !== "object") throw new Error("Invalid file");
+
+        if (data.customCats) customCats = { ...customCats, ...data.customCats };
+        if (Array.isArray(data.customCatList)) customCatList = Array.from(new Set([...customCatList, ...data.customCatList]));
+        if (Array.isArray(data.customCatOrder) && data.customCatOrder.length) customCatOrder = data.customCatOrder;
+        if (data.customNames) customNames = { ...customNames, ...data.customNames };
+        if (data.deletedChs) deletedChs = { ...deletedChs, ...data.deletedChs };
+        if (data.watchedMap) watchedMap = { ...watchedMap, ...data.watchedMap };
+        if (data.watchHistoryMap) watchHistoryMap = { ...watchHistoryMap, ...data.watchHistoryMap };
+        if (data.ignoredMap) ignoredMap = { ...ignoredMap, ...data.ignoredMap };
+        if (data.watchLaterMap) watchLaterMap = { ...watchLaterMap, ...data.watchLaterMap };
+
+        const existingIds = new Set(getMergedChannels().map(c => c.id));
+        const incomingChs = [...(data.addedChs || []), ...(data.channels || [])];
+        incomingChs.forEach(c => {
+          if (c && c.id && !existingIds.has(c.id)) {
+            existingIds.add(c.id);
+            addedChs.push({
+              id: c.id,
+              url: c.url || `https://www.youtube.com/channel/${c.id}`,
+              title: c.title || c.id,
+              csvCat: c.csvCat || ""
+            });
+          }
+        });
+
+        if (data.prefs && typeof data.prefs === "object") {
+          prefs = { ...prefs, ...data.prefs };
+          savePrefs();
+        }
+
+        saveLocalAndQueueSync();
+        refreshUI();
+        alert(`Backup successfully import ho gaya! (${getMergedChannels().length} channels loaded)`);
+      } catch (err) {
+        alert("Backup file read nahi ho payi — sahi .json backup file chunein.");
+      }
+      e.target.value = "";
+    });
+
+    // Add / Manage Channels Modal Logic
     const addNameEl = document.getElementById("addNameInput");
     const addCatEl = document.getElementById("addCatSelect");
     const dupWarnEl = document.getElementById("dupWarnBox");
@@ -1392,6 +1887,7 @@
         if (cat) {
           customCats[id] = cat;
           if (!customCatList.includes(cat)) customCatList.push(cat);
+          if (!customCatOrder.includes(cat)) customCatOrder.push(cat);
         }
         customNames[id] = name;
         saveLocalAndQueueSync();
@@ -1407,7 +1903,6 @@
       document.getElementById("addChannelBox").classList.remove("open");
     }
 
-    document.getElementById("openManagerBtn").addEventListener("click", () => { renderManagerList(); document.getElementById("managerModal").classList.add("open"); });
     document.getElementById("chSearchInput").addEventListener("input", renderManagerList);
     document.getElementById("onlyUncatBtn").addEventListener("click", e => { filterUncatOnly = !filterUncatOnly; e.target.classList.toggle("active", filterUncatOnly); renderManagerList(); });
     document.getElementById("sortChBtn").addEventListener("click", e => {
@@ -1481,12 +1976,16 @@
         const trimmedHist = Object.fromEntries(Object.entries(watchHistoryMap).sort((a,b) => (b[1].watchedAt || 0) - (a[1].watchedAt || 0)).slice(0, 1000));
         const trimmedIgnore = Object.fromEntries(Object.entries(ignoredMap).sort((a,b) => b[1]-a[1]).slice(0, 4000));
         const trimmedWL = Object.fromEntries(Object.entries(watchLaterMap).sort((a,b) => (b[1].savedAt || 0) - (a[1].savedAt || 0)).slice(0, 1000));
-        const statePayload = JSON.stringify({ cats: customCats, catList: customCatList, names: customNames, added: addedChs, deleted: deletedChs, watched: trimmedWatch, watchHistory: trimmedHist, ignored: trimmedIgnore, watchLater: trimmedWL });
+        const statePayload = JSON.stringify({
+          cats: customCats, catList: customCatList, catOrder: customCatOrder,
+          names: customNames, added: addedChs, deleted: deletedChs,
+          watched: trimmedWatch, watchHistory: trimmedHist, ignored: trimmedIgnore, watchLater: trimmedWL
+        });
         await putRepoFile("state.json", statePayload, headers, "Sync feed state");
         await putRepoFile("subscriptions.csv", buildCSVText(), headers, "Sync subscriptions");
         btn.textContent = "Synced ✓"; btn.classList.add("ok");
       } catch (e) {
-        if (!silent) { localStorage.removeItem(TOK_KEY); alert("Token galat hai ya permission missing hai (Contents + Actions: Read & Write chahiye)."); }
+        if (!silent) { alert("Sync failed — token ya internet connection check karein."); }
         btn.textContent = "Sync";
       }
     }
@@ -1495,7 +1994,7 @@
       const tok = getToken(true);
       if (!tok) return;
       const btn = document.getElementById("manualUpdBtn");
-      btn.disabled = true; btn.textContent = "Starting...";
+      btn.disabled = true; btn.textContent = "...";
       try {
         const headers = { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github+json" };
         const res = await fetch(`${REPO_API}/actions/workflows/update.yml/dispatches`, {
@@ -1505,7 +2004,7 @@
         let sec = 0;
         const timer = setInterval(async () => {
           sec += 6;
-          btn.textContent = `Updating ${sec}s...`;
+          btn.textContent = `${sec}s`;
           if (sec < 12) return;
           try {
             const runs = await fetch(`${REPO_API}/actions/workflows/update.yml/runs?per_page=1&t=${Date.now()}`, { headers }).then(r => r.json());
@@ -1513,13 +2012,12 @@
             if ((latest && latest.status === "completed") || sec >= 90) {
               clearInterval(timer);
               await loadFeedData();
-              btn.disabled = false; btn.textContent = "↻ Update";
+              btn.disabled = false; btn.textContent = "↻";
             }
           } catch (_) {}
         }, 6000);
       } catch (e) {
-        btn.disabled = false; btn.textContent = "↻ Update";
-        localStorage.removeItem(TOK_KEY);
+        btn.disabled = false; btn.textContent = "↻";
         alert("Update start nahi ho paya. Token me 'Actions: Read and write' permission check karein.");
       }
     }
@@ -1538,53 +2036,29 @@
 
     const vidBtn = document.getElementById("videosToggle");
     const shBtn = document.getElementById("shortsToggle");
-    const wlTogBtn = document.getElementById("watchLaterToggle");
-    const histTogBtn = document.getElementById("historyToggle");
-    const wTogBtn = document.getElementById("watchedToggle");
-    const iTogBtn = document.getElementById("ignoredToggle");
 
     function syncFilterBtns() {
       vidBtn.classList.toggle("active", showVideos);
       shBtn.classList.toggle("active", showShorts);
-      wlTogBtn.classList.toggle("active", onlyWatchLater);
-      histTogBtn.classList.toggle("active", onlyHistory);
-      wTogBtn.classList.toggle("active", hideWatched);
-      iTogBtn.classList.toggle("active", hideIgnored);
     }
     syncFilterBtns();
 
     vidBtn.addEventListener("click", () => {
       if (showVideos && !showShorts) { showVideos = false; showShorts = true; }
       else { showVideos = !showVideos; }
-      savePrefs(); syncFilterBtns(); renderTabs(); renderVideos();
+      syncFilterBtns(); refreshUI();
     });
     shBtn.addEventListener("click", () => {
       if (showShorts && !showVideos) { showShorts = false; showVideos = true; }
       else { showShorts = !showShorts; }
-      savePrefs(); syncFilterBtns(); renderTabs(); renderVideos();
-    });
-    wlTogBtn.addEventListener("click", () => {
-      onlyWatchLater = !onlyWatchLater;
-      if (onlyWatchLater) onlyHistory = false;
-      updateModeButtons(); syncFilterBtns(); renderTabs(); renderVideos();
-    });
-    histTogBtn.addEventListener("click", () => {
-      onlyHistory = !onlyHistory;
-      if (onlyHistory) onlyWatchLater = false;
-      updateModeButtons(); syncFilterBtns(); renderTabs(); renderVideos();
+      syncFilterBtns(); refreshUI();
     });
 
-    document.getElementById("searchInput").addEventListener("input", () => { renderTabs(); renderVideos(); });
-    wTogBtn.addEventListener("click", () => {
-      hideWatched = !hideWatched;
-      savePrefs(); syncFilterBtns(); renderVideos();
-    });
-    iTogBtn.addEventListener("click", () => {
-      hideIgnored = !hideIgnored;
-      savePrefs(); syncFilterBtns(); renderVideos();
-    });
+    document.getElementById("searchInput").addEventListener("input", () => { renderNavigationAndFilters(); renderVideos(); });
 
     async function loadFeedData() {
+      updateOwnerModeUI();
+      const isOwner = Boolean(getToken(false));
       const [data, csvText, remoteState] = await Promise.all([
         fetch("videos.json?t=" + Date.now()).then(r => r.json()),
         fetch("subscriptions.csv?t=" + Date.now()).then(r => r.text()).catch(() => ""),
@@ -1593,12 +2067,17 @@
       if (remoteState) {
         customCats = { ...remoteState.cats, ...customCats };
         customCatList = Array.from(new Set([...(remoteState.catList || []), ...customCatList]));
+        if (Array.isArray(remoteState.catOrder) && remoteState.catOrder.length && !customCatOrder.length) {
+          customCatOrder = remoteState.catOrder;
+        }
         customNames = { ...remoteState.names, ...customNames };
         deletedChs = { ...remoteState.deleted, ...deletedChs };
-        watchedMap = { ...remoteState.watched, ...watchedMap };
-        watchHistoryMap = { ...remoteState.watchHistory, ...watchHistoryMap };
-        ignoredMap = { ...remoteState.ignored, ...ignoredMap };
-        watchLaterMap = { ...remoteState.watchLater, ...watchLaterMap };
+        if (isOwner) {
+          watchedMap = { ...remoteState.watched, ...watchedMap };
+          watchHistoryMap = { ...remoteState.watchHistory, ...watchHistoryMap };
+          ignoredMap = { ...remoteState.ignored, ...ignoredMap };
+          watchLaterMap = { ...remoteState.watchLater, ...watchLaterMap };
+        }
         const seen = new Set(addedChs.map(c => c.id));
         (remoteState.added || []).forEach(c => { if (!seen.has(c.id)) addedChs.push(c); });
       }
