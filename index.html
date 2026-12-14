@@ -409,7 +409,7 @@
   <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
 
   <script>
-    const CAT_KEY="yt_custom_categories_v1",CAT_LIST_KEY="yt_custom_cat_list_v1",CAT_ORD_KEY="yt_cat_order_v1",DEL_CAT_KEY="yt_deleted_cats_v1",NAME_KEY="yt_custom_names_v1",ADD_KEY="yt_added_channels_v1",DEL_KEY="yt_deleted_channels_v1",WATCH_KEY="yt_watched_v1",HIST_KEY="yt_watch_history_v1",IGN_KEY="yt_ignored_v1",WL_KEY="yt_watch_later_v1",TOK_KEY="yt_gh_token_v1",PREF_KEY="yt_prefs_v2",GEM_KEY="yt_gemini_key_v1",GEM_MODEL_KEY="yt_gemini_model_v1",SUM_CACHE_KEY="yt_ai_summaries_v1";
+    const CAT_KEY="yt_custom_categories_v1",CAT_LIST_KEY="yt_custom_cat_list_v1",CAT_ORD_KEY="yt_cat_order_v1",DEL_CAT_KEY="yt_deleted_cats_v1",NAME_KEY="yt_custom_names_v1",ADD_KEY="yt_added_channels_v1",DEL_KEY="yt_deleted_channels_v1",WATCH_KEY="yt_watched_v1",HIST_KEY="yt_watch_history_v1",IGN_KEY="yt_ignored_v1",WL_KEY="yt_watch_later_v1",TOK_KEY="yt_gh_token_v1",PREF_KEY="yt_prefs_v2",GEM_KEY="yt_gemini_key_v1",GEM_MODEL_KEY="yt_gemini_model_v2",SUM_CACHE_KEY="yt_ai_summaries_v1";
     const REPO_API="https://api.github.com/repos/Ansaridata/yt-feeds";
 
     let customCats=JSON.parse(localStorage.getItem(CAT_KEY)||"{}"),customCatList=JSON.parse(localStorage.getItem(CAT_LIST_KEY)||"[]"),customCatOrder=JSON.parse(localStorage.getItem(CAT_ORD_KEY)||"[]"),deletedCats=JSON.parse(localStorage.getItem(DEL_CAT_KEY)||"{}"),customNames=JSON.parse(localStorage.getItem(NAME_KEY)||"{}"),addedChs=JSON.parse(localStorage.getItem(ADD_KEY)||"[]"),deletedChs=JSON.parse(localStorage.getItem(DEL_KEY)||"{}"),watchedMap=JSON.parse(localStorage.getItem(WATCH_KEY)||"{}"),watchHistoryMap=JSON.parse(localStorage.getItem(HIST_KEY)||"{}"),ignoredMap=JSON.parse(localStorage.getItem(IGN_KEY)||"{}"),watchLaterMap=JSON.parse(localStorage.getItem(WL_KEY)||"{}"),aiSummaryCache=JSON.parse(localStorage.getItem(SUM_CACHE_KEY)||"{}");
@@ -420,7 +420,7 @@
     let showVideos=prefs.startupContent!=="shorts",showShorts=prefs.startupContent==="shorts"||prefs.startupContent==="both";
     let hideWatched=prefs.hideWatched!==false,hideIgnored=prefs.hideIgnored!==false,onlyWatchLater=prefs.startupView==="__WL__",onlyHistory=prefs.startupView==="__HIST__";
     let editingChannel=null,matchedExisting=null,filterUncatOnly=false,sortMode="az",managedCategory=null,catDetailSortMode="az",justSwiped=false,activeSettingsTab="display";
-    let previewingVideoId=null,summaryVideoId=null,activeSummaryLang="en",shortsQueue=[],shortsIndex=0,unlockTimer=null;
+    let previewingVideoId=null,summaryVideoId=null,activeSummaryLang="en",summaryLoadingId=null,summaryErrorMsg="",shortsQueue=[],shortsIndex=0,unlockTimer=null;
 
     const savePrefs=()=>localStorage.setItem(PREF_KEY,JSON.stringify(prefs));
     const esc=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -912,27 +912,28 @@
       }
     });
 
-    // VIDEO SUMMARY MODAL WITH AUTO MODEL DISCOVERY (FIXES 404)
-    async function resolveGeminiModel(key,forceRefresh=false){
-      const cached=!forceRefresh?(localStorage.getItem(GEM_MODEL_KEY)||"").trim():"";
-      if(cached)return cached;
-      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-      if(!res.ok){
-        const errData=await res.json().catch(()=>({}));
-        throw new Error(errData.error?.message||("Models list error "+res.status));
-      }
-      const data=await res.json();
-      const models=(data.models||[]).filter(m=>Array.isArray(m.supportedGenerationMethods)&&m.supportedGenerationMethods.includes("generateContent")).map(m=>String(m.name||"").replace(/^models\//,""));
-      const preferred=["gemini-2.5-flash","gemini-2.5-flash-lite","gemini-2.0-flash","gemini-2.0-flash-lite","gemini-flash-latest","gemini-1.5-flash"];
-      let picked=preferred.find(p=>models.includes(p))||models.find(m=>/flash/i.test(m)&&!/image|audio|tts|thinking/i.test(m))||models.find(m=>/gemini/i.test(m))||models[0];
-      if(!picked)throw new Error("Is API key par koi Gemini text model enabled nahi mila.");
-      localStorage.setItem(GEM_MODEL_KEY,picked);
-      return picked;
+    // VIDEO SUMMARY MODAL WITH GEMINI 3.5 FLASH LITE + SMART FALLBACK
+    async function getCandidateModels(key){
+      const saved=(localStorage.getItem(GEM_MODEL_KEY)||"").trim();
+      const preferred=["gemini-3.5-flash-lite","gemini-3.5-flash","gemini-3-flash-preview","gemini-3.0-flash","gemini-2.5-flash-lite","gemini-flash-latest"];
+      const list=[];
+      if(saved&&saved!=="gemini-2.5-flash")list.push(saved);
+      try{
+        const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        if(res.ok){
+          const data=await res.json();
+          const avail=(data.models||[]).filter(m=>Array.isArray(m.supportedGenerationMethods)&&m.supportedGenerationMethods.includes("generateContent")).map(m=>String(m.name||"").replace(/^models\//,"")).filter(m=>!/image|audio|tts|embedding|aqa|robotics|computer-use|vision/i.test(m));
+          preferred.forEach(p=>{if(avail.includes(p)&&!list.includes(p))list.push(p);});
+          avail.filter(m=>/gemini-3|flash-lite|flash/i.test(m)&&m!=="gemini-2.5-flash").sort((a,b)=>b.localeCompare(a)).forEach(m=>{if(!list.includes(m))list.push(m);});
+        }
+      }catch(_){}
+      preferred.forEach(p=>{if(!list.includes(p))list.push(p);});
+      return list.slice(0,6);
     }
 
     function openSummaryModal(vidId){
       const v=findVideoById(vidId);if(!v)return;
-      summaryVideoId=v.id;
+      summaryVideoId=v.id;summaryErrorMsg="";
       const ytId=extractYtId(v),chTitle=getChannelTitle(v.channel_id,v.channel),dur=formatDuration(v);
       document.getElementById("sumVidTitle").textContent=v.title;
       document.getElementById("sumVidMeta").innerHTML=`<span>${esc(chTitle)}</span>${dur?`<span>• ⏱ ${esc(dur)}</span>`:""}<span>• ${esc(timeAgo(v.published))}</span>`;
@@ -947,7 +948,7 @@
       if(hasKey&&!hasCached)generateAISummary(false);
     }
 
-    function closeSummaryModal(){document.getElementById("summaryModal").classList.remove("open");summaryVideoId=null;}
+    function closeSummaryModal(){document.getElementById("summaryModal").classList.remove("open");summaryVideoId=null;summaryErrorMsg="";}
 
     function updateSummaryModalButtons(){
       if(!summaryVideoId)return;
@@ -969,7 +970,7 @@
       const box=document.getElementById("sumContentBox");if(!summaryVideoId||!box)return;
       const v=findVideoById(summaryVideoId);if(!v)return;
       if(activeSummaryLang==="desc"){
-        box.innerHTML=v.summary?esc(v.summary):`<span style="color:#888;">Is video ka description abhi feed me nahi hai. Upar ↻ dabakar latest feed update karein, ya neeche Gemini API Key save karke English + Roman Urdu AI Summary banayein.</span>`;
+        box.innerHTML=v.summary?esc(v.summary):`<span style="color:#888;">Is video ka description abhi feed me nahi hai. Upar ↻ dabakar latest feed update karein, ya Gemini API Key se English + Roman Urdu AI Summary dekhein.</span>`;
         return;
       }
       const cached=aiSummaryCache[v.id];
@@ -978,25 +979,37 @@
         box.innerHTML=Array.isArray(items)&&items.length?`<ul class="sum-bullets">${items.map(pt=>`<li>${esc(pt)}</li>`).join("")}</ul>`:esc(String(items||"Summary unavailable."));
         return;
       }
-      box.innerHTML=getGeminiKey()?`<span style="color:#93c5fd;">✨ AI Summary (English + Roman Urdu) ban rahi hai...</span>`:`<div style="color:#cbd5e1;">English aur Roman Urdu AI summary ke liye neeche apni free <b>Gemini API Key</b> save karein.<br><br><span style="color:#94a3b8;">Abhi ke liye aap <b>Description</b> tab par click karke video ka overview padh sakte hain.</span></div>`;
+      if(!getGeminiKey()){
+        box.innerHTML=`<div style="color:#cbd5e1;">English aur Roman Urdu AI summary ke liye neeche apni free <b>Gemini API Key</b> save karein.<br><br><span style="color:#94a3b8;">Abhi ke liye aap <b>Description</b> tab par click karke video ka overview padh sakte hain.</span></div>`;
+        return;
+      }
+      if(summaryLoadingId===v.id){
+        box.innerHTML=`<span style="color:#93c5fd;">✨ AI Summary (English + Roman Urdu) ban rahi hai...</span>`;
+        return;
+      }
+      if(summaryErrorMsg){
+        box.innerHTML=`<div style="display:flex;flex-direction:column;gap:8px;"><span style="color:#ff7b89;">Summary generate nahi ho payi: ${esc(summaryErrorMsg)}</span><button class="hdr-btn ok" style="align-self:flex-start;" onclick="generateAISummary(true)">↻ Dubara Try Karein</button></div>`;
+        return;
+      }
+      box.innerHTML=`<button class="hdr-btn primary" onclick="generateAISummary(true)">✨ Summary Banayein</button>`;
     }
 
     function saveGeminiKeyFromSummary(){
       const inp=document.getElementById("sumKeyInput"),key=(inp?inp.value:"").trim();if(!key)return;
       localStorage.setItem(GEM_KEY,key);localStorage.removeItem(GEM_MODEL_KEY);inp.value="";
-      updateSummaryModalButtons();switchSummaryLang("en");generateAISummary(false);
+      updateSummaryModalButtons();switchSummaryLang("en");generateAISummary(true);
     }
 
-    async function callGeminiGenerate(key,model,prompt){
+    async function callGeminiGenerate(key,model,prompt,useJsonMime=true){
+      const cfg={temperature:0.3};if(useJsonMime)cfg.responseMimeType="application/json";
       const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{
         method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:0.3}})
+        body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:cfg})
       });
       if(!res.ok){
         const errData=await res.json().catch(()=>({}));
         const e=new Error(errData.error?.message||("API "+res.status));
-        e.status=res.status;
-        throw e;
+        e.status=res.status;throw e;
       }
       return res.json();
     }
@@ -1006,27 +1019,61 @@
       const key=getGeminiKey();if(!key)return;
       const v=findVideoById(summaryVideoId);if(!v)return;
       if(!forceRegen&&aiSummaryCache[v.id]){renderSummaryContent();return;}
-      const box=document.getElementById("sumContentBox"),regenBtn=document.getElementById("sumRegenBtn");
-      regenBtn.disabled=true;
-      if(activeSummaryLang!=="desc")box.innerHTML=`<span style="color:#93c5fd;">✨ English aur Roman Urdu summary generate ho rahi hai...</span>`;
-      const prompt=`Summarize this YouTube video before the user watches it.\nTitle: ${v.title}\nChannel: ${getChannelTitle(v.channel_id,v.channel)}\nDuration: ${formatDuration(v)||"Unknown"}\nDescription: ${v.summary||"Not provided (give a concise topic overview strictly from title and channel, and note it is based on title)."}\n\nReturn ONLY valid JSON: {"en":["...","...","..."],"ur":["...","...","..."]}\nRules:\n- "en": 3 to 4 crisp English bullet points explaining what this video covers.\n- "ur": 3 to 4 natural conversational Roman Urdu bullet points (Latin script only, everyday India/Pakistan texting style).`;
+      const targetId=v.id,regenBtn=document.getElementById("sumRegenBtn");
+      summaryLoadingId=targetId;summaryErrorMsg="";regenBtn.disabled=true;
+      renderSummaryContent();
+
+      const prompt=`Summarize this YouTube video before the user watches it.\nTitle: ${v.title}\nChannel: ${getChannelTitle(v.channel_id,v.channel)}\nDuration: ${formatDuration(v)||"Unknown"}\nDescription: ${v.summary||"Not provided (give a concise topic overview strictly from title and channel, and briefly note it is based on title)."}\n\nReturn ONLY valid JSON: {"en":["...","...","..."],"ur":["...","...","..."]}\nRules:\n- "en": 3 to 4 crisp English bullet points explaining what this video covers.\n- "ur": 3 to 4 natural conversational Roman Urdu bullet points (Latin script only, everyday India/Pakistan texting style).`;
+
       try{
-        let model=await resolveGeminiModel(key,false),data;
-        try{data=await callGeminiGenerate(key,model,prompt);}
-        catch(firstErr){
-          if(firstErr.status===404){localStorage.removeItem(GEM_MODEL_KEY);model=await resolveGeminiModel(key,true);data=await callGeminiGenerate(key,model,prompt);}
-          else throw firstErr;
+        const candidates=await getCandidateModels(key);
+        let data=null,lastErr=null,tried=new Set();
+        for(let i=0;i<candidates.length;i++){
+          const model=candidates[i];
+          if(tried.has(model))continue;
+          tried.add(model);
+          try{
+            data=await callGeminiGenerate(key,model,prompt,true);
+            localStorage.setItem(GEM_MODEL_KEY,model);
+            break;
+          }catch(err){
+            lastErr=err;
+            const rec=String(err.message||"").match(/models\/([a-zA-Z0-9._-]+)/g);
+            if(rec){
+              rec.forEach(tok=>{
+                const nm=tok.replace(/^models\//,"");
+                if(nm&&nm!==model&&!tried.has(nm)&&!candidates.includes(nm))candidates.splice(i+1,0,nm);
+              });
+            }
+            if(err.status===400&&/json|mime/i.test(err.message||"")){
+              try{
+                data=await callGeminiGenerate(key,model,prompt,false);
+                localStorage.setItem(GEM_MODEL_KEY,model);
+                break;
+              }catch(e2){lastErr=e2;}
+            }
+            if(err.status===401||/API key not valid/i.test(err.message||""))break;
+          }
         }
+        if(!data)throw lastErr||new Error("Koi working Gemini model nahi mila.");
+
         const raw=(((data.candidates||[])[0]||{}).content||{}).parts?.[0]?.text||"";
-        const parsed=JSON.parse(raw.replace(/^```json\s*|\s*```$/g,"").trim());
-        aiSummaryCache[v.id]={en:Array.isArray(parsed.en)?parsed.en:[String(parsed.en||"")],ur:Array.isArray(parsed.ur)?parsed.ur:[String(parsed.ur||"")],at:Date.now()};
+        const cleaned=raw.replace(/^```(?:json)?\s*|\s*```$/gi,"").trim();
+        const jsonMatch=cleaned.match(/\{[\s\S]*\}/);
+        const parsed=JSON.parse(jsonMatch?jsonMatch[0]:cleaned);
+        aiSummaryCache[targetId]={en:Array.isArray(parsed.en)?parsed.en:[String(parsed.en||"")],ur:Array.isArray(parsed.ur)?parsed.ur:[String(parsed.ur||"")],at:Date.now()};
         const ks=Object.keys(aiSummaryCache);
         if(ks.length>250)ks.sort((a,b)=>(aiSummaryCache[b].at||0)-(aiSummaryCache[a].at||0)).slice(250).forEach(k=>delete aiSummaryCache[k]);
         localStorage.setItem(SUM_CACHE_KEY,JSON.stringify(aiSummaryCache));
-        renderSummaryContent();renderVideos();
+        summaryErrorMsg="";
       }catch(err){
-        if(activeSummaryLang!=="desc")box.innerHTML=`<span style="color:#ff7b89;">Summary generate nahi ho payi: ${esc(err.message)}. Settings me Gemini API Key check karein ya <b>Description</b> tab dekhein.</span>`;
-      }finally{regenBtn.disabled=false;}
+        summaryErrorMsg=err.message||"Unknown error";
+      }finally{
+        if(summaryLoadingId===targetId)summaryLoadingId=null;
+        regenBtn.disabled=false;
+        if(summaryVideoId===targetId)renderSummaryContent();
+        renderVideos();
+      }
     }
 
     // IN-APP NORMAL VIDEO PREVIEW PLAYER
@@ -1391,7 +1438,7 @@
             return `<div class="ch-item"><div style="min-width:0;flex:1;"><div class="ch-title-txt">${esc(cat)}</div><div class="ch-sub-txt">${cnt} channels</div></div><div class="hdr-actions"><button class="ord-btn" onclick="moveCategoryOrder('${esc(cat)}',-1)" ${idx===0?'disabled':''}>↑</button><button class="ord-btn" onclick="moveCategoryOrder('${esc(cat)}',1)" ${idx===cats.length-1?'disabled':''}>↓</button><button class="cat-chip assigned" onclick="closeSettingsModal();openCatManager('${esc(cat)}');">Manage</button></div></div>`;
           }).join("")}</div>`;
       }else if(activeSettingsTab==="backup"){
-        const hasTok=Boolean(getToken(false)),hasGem=Boolean(getGeminiKey()),cachedMod=localStorage.getItem(GEM_MODEL_KEY)||"Auto";
+        const hasTok=Boolean(getToken(false)),hasGem=Boolean(getGeminiKey()),cachedMod=localStorage.getItem(GEM_MODEL_KEY)||"gemini-3.5-flash-lite";
         body.innerHTML=`
           <div class="set-card">
             <div><b>Backup & Restore (.json)</b><div class="set-desc">Channels, categories, Watch Later, aur History export/import karein</div></div>
