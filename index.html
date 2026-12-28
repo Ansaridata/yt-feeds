@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Expense Manager</title>
+  <title>YT Feeds</title>
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0284c7" />
+  <meta name="theme-color" content="#ffffff" />
   <style>
     :root {
       --bg: #f8fafc;
@@ -13,12 +13,12 @@
       --border: #e2e8f0;
       --text: #0f172a;
       --muted: #64748b;
-      --primary: #0284c7;
-      --primary-soft: #e0f2fe;
+      --primary: #dc2626;
+      --primary-soft: #fee2e2;
+      --blue: #0284c7;
+      --blue-soft: #e0f2fe;
       --green: #16a34a;
       --green-soft: #dcfce7;
-      --red: #dc2626;
-      --red-soft: #fee2e2;
       --radius: 12px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -27,1831 +27,1697 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.4;
-      padding-bottom: 84px;
+      overflow-x: hidden;
     }
-    button, input, select, textarea { font: inherit; color: inherit; }
+    button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: none; }
 
-    /* Header */
+    /* Sticky 3-Row Compact Header */
     .header {
       position: sticky; top: 0; z-index: 30;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
     }
-    .header-top {
-      max-width: 820px; margin: 0 auto;
-      padding: 12px 14px 8px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .brand h1 { font-size: 17px; font-weight: 700; white-space: nowrap; }
-    .sync-pill {
-      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px;
-      background: #f1f5f9; color: var(--muted); white-space: nowrap;
-    }
-    .sync-pill.ok { background: var(--green-soft); color: var(--green); }
-    .sync-pill.busy { background: var(--primary-soft); color: var(--primary); }
-    .sync-pill.err { background: var(--red-soft); color: var(--red); }
+    .header-inner { max-width: 960px; margin: 0 auto; padding: 8px 12px; }
 
-    .header-actions { display: flex; align-items: center; gap: 6px; }
-    .icon-btn {
-      padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--surface); font-size: 13px; font-weight: 600; color: var(--text);
+    /* Row 1: Top Bar */
+    .h-row1 {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .h-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .hamburger {
+      width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
+    }
+    .hamburger:active { background: #f1f5f9; }
+    .title-wrap { min-width: 0; }
+    .title-line { display: flex; align-items: center; gap: 6px; }
+    .title-line h1 {
+      font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .count-badge {
+      font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px;
+      background: var(--primary-soft); color: var(--primary); flex-shrink: 0;
+    }
+    .meta-sub {
+      font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .h-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .act-btn {
+      height: 34px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); font-size: 12px; font-weight: 600;
       display: inline-flex; align-items: center; gap: 4px;
     }
-    .icon-btn:active { background: #f1f5f9; }
+    .act-btn:active { background: #f1f5f9; }
+    .act-btn.ok { border-color: #bbf7d0; background: var(--green-soft); color: var(--green); }
+    .act-btn.busy { border-color: #bae6fd; background: var(--blue-soft); color: var(--blue); }
 
-    /* Controls Bar */
-    .controls {
-      max-width: 820px; margin: 0 auto;
-      padding: 6px 14px 10px;
+    /* Row 2: Toolbar */
+    .h-row2 {
+      display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; margin-bottom: 8px;
+    }
+    @media (max-width: 540px) {
+      .h-row2 { grid-template-columns: 1fr 1fr; }
+      .h-row2 .search-box { grid-column: 1 / -1; }
+    }
+    .ctrl-input, .ctrl-select {
+      width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--border);
+      border-radius: 8px; background: var(--bg); font-size: 13px;
+    }
+    .ctrl-input:focus, .ctrl-select:focus { outline: none; border-color: var(--primary); background: var(--surface); }
+
+    /* Row 3: Quick Strip */
+    .h-row3 {
       display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     }
-    .period-group {
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    .seg-group {
+      display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 2px;
     }
-    .month-nav {
-      display: flex; align-items: center; gap: 2px;
-      background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 2px;
+    .seg-btn {
+      padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted);
     }
-    .month-nav button {
-      width: 28px; height: 28px; border-radius: 6px; font-weight: 700; color: var(--muted);
+    .seg-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .strip-right { display: flex; align-items: center; gap: 6px; }
+    .shorts-launch {
+      height: 30px; padding: 0 10px; border-radius: 8px;
+      background: var(--primary); color: #fff; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 4px;
     }
-    .month-nav button:hover { background: var(--surface); color: var(--text); }
-    .month-label {
-      font-size: 13px; font-weight: 600; padding: 0 8px; min-width: 108px; text-align: center;
-      position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    }
-    .date-overlay {
-      position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer;
-    }
-    .range-bar {
-      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-    }
-    .date-sm {
-      height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--bg); font-size: 12px; font-weight: 600;
-    }
-    .select-sm {
-      height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--surface); font-size: 13px; max-width: 195px;
-    }
-
-    /* Main Container */
-    .container { max-width: 820px; margin: 0 auto; padding: 12px 14px; }
-
-    /* Connect Banner */
-    .banner {
-      background: var(--primary-soft); border: 1px solid #bae6fd; color: #0369a1;
-      border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px;
-    }
-    .banner button {
-      background: var(--primary); color: #fff; padding: 6px 12px; border-radius: 8px;
-      font-size: 12px; font-weight: 600; white-space: nowrap;
-    }
-
-    /* Summary Cards */
-    .summary-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
-    }
-    .stat-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 10px 12px;
-    }
-    .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
-    .stat-val { font-size: 16px; font-weight: 700; margin-top: 3px; word-break: break-word; }
-    .val-inc { color: var(--green); }
-    .val-exp { color: var(--red); }
-    .val-bal { color: var(--primary); }
-
-    /* Tabs */
-    .tabs {
-      display: flex; background: var(--surface); border: 1px solid var(--border);
-      border-radius: 10px; padding: 3px; margin-bottom: 12px;
-    }
-    .tab-btn {
-      flex: 1; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted);
-    }
-    .tab-btn.active { background: var(--primary); color: #fff; }
-
-    /* Filters */
-    .filter-row {
-      display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
-    }
-    .search-input {
-      flex: 1; min-width: 150px; height: 36px; padding: 0 12px;
-      border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 13px;
-    }
-
-    /* Transaction List */
-    .day-group { margin-bottom: 14px; }
-    .day-header {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 12px; font-weight: 600; color: var(--muted);
-      padding: 4px 4px 6px;
-    }
-    .tx-card-list {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); overflow: hidden;
-    }
-    .tx-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 11px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer;
-    }
-    .tx-row:last-child { border-bottom: none; }
-    .tx-row:active { background: #f8fafc; }
-    .tx-left { min-width: 0; flex: 1; }
-    .tx-cat { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .tx-sub { font-size: 12px; color: var(--muted); font-weight: 400; }
-    .tx-meta { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tx-right { text-align: right; white-space: nowrap; }
-    .tx-amt { font-size: 15px; font-weight: 700; }
-    .tx-acc { font-size: 11px; color: var(--muted); margin-top: 2px; }
-    .badge {
-      font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 6px;
-      background: #f1f5f9; color: var(--muted);
-    }
-
-    /* Summary View */
-    .panel {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 14px; margin-bottom: 12px;
-    }
-    .panel h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
-    .bar-item { margin-bottom: 10px; }
-    .bar-item:last-child { margin-bottom: 0; }
-    .bar-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
-    .bar-track { height: 7px; background: #f1f5f9; border-radius: 99px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 99px; }
-    .acc-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px;
-    }
-    .acc-row:last-child { border-bottom: none; }
-    .acc-sub { font-size: 11px; color: var(--muted); display: block; }
-
-    /* Account Manager List */
-    .acc-mgr-head {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;
-    }
-    .acc-mgr-head h4 { margin-bottom: 0; }
-    .mini-btn {
-      padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);
+    .bulk-btn {
+      height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--surface); font-size: 12px; font-weight: 600; color: var(--text);
     }
-    .mini-btn:active { background: #f1f5f9; }
-    .mini-btn.danger { color: var(--red); border-color: #fecaca; background: #fff; }
-    .acc-mgr-list {
-      border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 8px;
+
+    /* Gmail-style Slide-out Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.45);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
     }
-    .acc-mgr-item {
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 65;
+      width: 285px; max-width: 84vw; background: var(--surface);
+      border-right: 1px solid var(--border);
+      transform: translateX(-100%); transition: transform 0.22s ease;
+      display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .drawer-head strong { font-size: 16px; color: var(--primary); }
+    .drawer-sec { padding: 10px 8px; border-bottom: 1px solid #f1f5f9; }
+    .drawer-sec-title {
+      font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 0.4px; padding: 2px 10px 6px;
+    }
+    .drawer-item {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--text);
+      text-align: left;
+    }
+    .drawer-item:hover { background: #f8fafc; }
+    .drawer-item.active { background: var(--primary-soft); color: var(--primary); }
+    .drawer-pill {
+      font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px;
+      background: #f1f5f9; color: var(--muted);
+    }
+    .drawer-item.active .drawer-pill { background: #fff; color: var(--primary); }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; font-size: 13px; font-weight: 500;
+    }
+    .toggle-row input { width: 16px; height: 16px; accent-color: var(--primary); }
+
+    /* Feed Container & Cards */
+    .feed-wrap { max-width: 960px; margin: 0 auto; padding: 12px; }
+    .feed-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px;
+    }
+    .feed-grid.density-compact, .feed-grid.density-text {
+      grid-template-columns: 1fr; gap: 8px;
+    }
+
+    .card-outer {
+      position: relative; border-radius: var(--radius); overflow: hidden;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    .swipe-bg {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 18px; font-size: 13px; font-weight: 700; color: #fff; pointer-events: none;
+    }
+    .swipe-bg-left { background: var(--blue); }
+    .swipe-bg-right { background: #475569; }
+    .card {
+      position: relative; z-index: 2; background: var(--surface);
+      transition: transform 0.18s ease; touch-action: pan-y;
+    }
+    .card.watched { opacity: 0.62; }
+
+    /* Comfortable Density */
+    .density-comfortable .thumb-box {
+      position: relative; aspect-ratio: 16 / 9; background: #0f172a; overflow: hidden; cursor: pointer;
+    }
+    .density-comfortable .thumb-box img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .dur-badge {
+      position: absolute; right: 7px; bottom: 7px;
+      background: rgba(15, 23, 42, 0.86); color: #fff;
+      font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+    }
+    .short-tag {
+      position: absolute; left: 7px; top: 7px;
+      background: var(--primary); color: #fff;
+      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+    }
+    .card-body { padding: 10px 12px; }
+    .card-title {
+      font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      cursor: pointer;
+    }
+    .card-meta {
+      font-size: 12px; color: var(--muted); margin-top: 5px;
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 8px 10px; border-bottom: 1px solid #f1f5f9; background: var(--surface);
     }
-    .acc-mgr-item:last-child { border-bottom: none; }
-    .acc-mgr-name { font-size: 13px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .acc-mgr-cnt { font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 4px; }
-    .acc-mgr-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    .add-acc-row { display: flex; gap: 6px; }
-    .add-acc-row input {
-      flex: 1; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
+    .card-actions {
+      display: flex; align-items: center; gap: 4px; margin-top: 8px; padding-top: 8px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .c-btn {
+      font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    }
+    .c-btn.on { background: var(--blue-soft); border-color: #bae6fd; color: var(--blue); }
+
+    /* Compact Density */
+    .density-compact .card {
+      display: flex; align-items: center; gap: 10px; padding: 8px;
+    }
+    .density-compact .thumb-box {
+      position: relative; width: 132px; height: 74px; border-radius: 8px;
+      background: #0f172a; overflow: hidden; flex-shrink: 0; cursor: pointer;
+    }
+    .density-compact .thumb-box img { width: 100%; height: 100%; object-fit: cover; }
+    .density-compact .card-body { padding: 0; flex: 1; min-width: 0; }
+    .density-compact .card-actions { border-top: none; padding-top: 4px; margin-top: 4px; }
+
+    /* Text Only Density */
+    .density-text .card { padding: 10px 12px; }
+    .density-text .thumb-box { display: none; }
+    .density-text .card-body { padding: 0; }
+    .inline-pill {
+      display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px;
+      border-radius: 5px; background: #f1f5f9; color: var(--muted); margin-right: 4px;
     }
 
-    /* Empty State */
-    .empty {
-      text-align: center; padding: 38px 16px; color: var(--muted);
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    /* Full-Screen Shorts Player */
+    .shorts-modal {
+      position: fixed; inset: 0; z-index: 80; background: #000; color: #fff;
+      display: none; flex-direction: column; height: 100dvh;
     }
-    .empty p { font-size: 14px; margin-bottom: 12px; }
-
-    /* FAB */
-    .fab {
-      position: fixed; right: 18px; bottom: 20px; z-index: 25;
-      width: 56px; height: 56px; border-radius: 50%;
-      background: var(--primary); color: #fff; font-size: 28px; font-weight: 400;
-      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
+    .shorts-modal.open { display: flex; }
+    .shorts-stage {
+      position: relative; flex: 1; width: 100%; max-width: 460px; margin: 0 auto;
+      background: #000; overflow: hidden;
+    }
+    .shorts-stage iframe {
+      width: 100%; height: 100%; border: 0; display: block;
+    }
+    .shorts-shield {
+      position: absolute; inset: 0; z-index: 5; touch-action: none;
+    }
+    .shorts-shield.unlocked { pointer-events: none; }
+    .shorts-top {
+      position: absolute; top: 12px; left: 12px; right: 12px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      pointer-events: none;
+    }
+    .shorts-top button {
+      pointer-events: auto; background: rgba(15, 23, 42, 0.72); color: #fff;
+      padding: 7px 12px; border-radius: 99px; font-size: 12px; font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+    .shorts-rail {
+      position: absolute; right: 10px; bottom: 86px; z-index: 10;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .rail-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 15px; font-weight: 700;
+      border: 1px solid rgba(255,255,255,0.2);
       display: flex; align-items: center; justify-content: center;
     }
-    .fab:active { transform: scale(0.95); }
+    .rail-btn.active { background: var(--blue); border-color: var(--blue); }
+    .shorts-caption {
+      position: absolute; left: 12px; right: 64px; bottom: 16px; z-index: 10;
+      background: linear-gradient(transparent, rgba(0,0,0,0.82));
+      padding: 16px 8px 4px; pointer-events: none;
+    }
+    .shorts-caption h3 { font-size: 14px; font-weight: 600; line-height: 1.35; }
+    .shorts-caption p { font-size: 12px; color: #cbd5e1; margin-top: 3px; }
 
-    /* Modal */
+    /* Modals (Channels & Settings) */
     .modal-bg {
-      position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.45);
+      position: fixed; inset: 0; z-index: 70; background: rgba(15, 23, 42, 0.45);
       display: none; align-items: flex-end; justify-content: center;
     }
     .modal-bg.open { display: flex; }
-    @media (min-width: 600px) { .modal-bg { align-items: center; padding: 16px; } }
+    @media (min-width: 620px) { .modal-bg { align-items: center; padding: 16px; } }
     .modal {
-      background: var(--surface); width: 100%; max-width: 520px; max-height: 92vh;
+      background: var(--surface); width: 100%; max-width: 560px; max-height: 90vh;
       overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px;
     }
-    @media (min-width: 600px) { .modal { border-radius: 16px; } }
+    @media (min-width: 620px) { .modal { border-radius: 16px; } }
     .modal-head {
       display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+      padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
     }
     .modal-head h2 { font-size: 16px; font-weight: 700; }
-    .close-btn { font-size: 22px; color: var(--muted); padding: 2px 8px; }
-
-    /* Forms */
-    .type-switch {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px;
+    .sec-box {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px;
     }
-    .type-opt {
-      padding: 8px; border-radius: 8px; border: 1px solid var(--border);
-      font-size: 13px; font-weight: 600; color: var(--muted); text-align: center;
-    }
-    .type-opt.active-exp { background: var(--red-soft); border-color: var(--red); color: var(--red); }
-    .type-opt.active-inc { background: var(--green-soft); border-color: var(--green); color: var(--green); }
-    .type-opt.active-trf { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
-
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .field { margin-bottom: 10px; }
+    .sec-box h4 { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field { margin-bottom: 8px; }
     .field.full { grid-column: 1 / -1; }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-    .field input, .field select, .field textarea {
-      width: 100%; padding: 9px 10px; border: 1px solid var(--border);
-      border-radius: 8px; background: var(--surface); font-size: 14px;
+    .field label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+    .field input, .field select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
     }
-    .field input:focus, .field select:focus { outline: none; border-color: var(--primary); }
-    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
     .btn {
-      flex: 1; padding: 10px 14px; border-radius: 9px; font-size: 14px; font-weight: 600;
-      text-align: center;
+      padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; text-align: center;
     }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-secondary { background: #f1f5f9; color: var(--text); }
-    .btn-danger { background: var(--red-soft); color: var(--red); }
-
-    .settings-section {
-      border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px;
+    .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+    .list-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 13px;
     }
-    .settings-section h4 { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
-    .help-text { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-
-    .preview-box {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px; font-size: 12px; margin-top: 8px;
+    .list-row:last-child { border-bottom: none; }
+    .mini-btn {
+      padding: 4px 7px; border-radius: 6px; border: 1px solid var(--border);
+      font-size: 11px; font-weight: 600; background: var(--surface);
     }
+    .empty-state {
+      text-align: center; padding: 40px 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted);
+    }
+
+    /* Toast */
     .toast {
-      position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-      background: #0f172a; color: #fff; padding: 9px 16px; border-radius: 99px;
-      font-size: 13px; z-index: 90; display: none; white-space: nowrap;
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+      z-index: 95; background: #0f172a; color: #fff; padding: 9px 14px;
+      border-radius: 99px; font-size: 13px; display: none; align-items: center; gap: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.22);
     }
-    .toast.show { display: block; }
+    .toast.show { display: flex; }
+    .toast button { color: #38bdf8; font-weight: 700; text-transform: uppercase; font-size: 12px; }
   </style>
 </head>
 <body>
 
 <header class="header">
-  <div class="header-top">
-    <div class="brand">
-      <h1>Expense Manager</h1>
-      <span id="syncPill" class="sync-pill">Local</span>
-    </div>
-    <div class="header-actions">
-      <button class="icon-btn" id="btnSync" title="Sync now">↻ Sync</button>
-      <button class="icon-btn" id="btnSettings" title="Settings & Accounts">⚙️</button>
-    </div>
-  </div>
-  <div class="controls">
-    <div class="period-group">
-      <select id="periodMode" class="select-sm" style="max-width:105px;">
-        <option value="month">Month</option>
-        <option value="week">Week</option>
-        <option value="day">Date</option>
-        <option value="range">Range</option>
-        <option value="all">All Time</option>
-      </select>
-
-      <div class="month-nav" id="periodStepBox">
-        <button id="prevPeriod" title="Previous">‹</button>
-        <span class="month-label" id="periodLabelWrap">
-          <span id="periodLabel">Dec 2026</span>
-          <input type="date" id="dayPickerInput" class="date-overlay" style="display:none;" />
-        </span>
-        <button id="nextPeriod" title="Next">›</button>
+  <div class="header-inner">
+    <!-- Row 1: Top Bar -->
+    <div class="h-row1">
+      <div class="h-left">
+        <button class="hamburger" id="btnDrawer" title="Menu">☰</button>
+        <div class="title-wrap">
+          <div class="title-line">
+            <h1 id="viewTitle">All Videos</h1>
+            <span class="count-badge" id="unreadBadge">0</span>
+          </div>
+          <div class="meta-sub" id="metaSub">Loading feed...</div>
+        </div>
       </div>
-
-      <div class="range-bar" id="rangeBox" style="display:none;">
-        <input type="date" id="rangeStart" class="date-sm" />
-        <span style="font-size:12px; color:var(--muted);">to</span>
-        <input type="date" id="rangeEnd" class="date-sm" />
+      <div class="h-actions">
+        <button class="act-btn" id="btnSync" style="display:none;" title="Sync state">Sync</button>
+        <button class="act-btn" id="btnRefresh" style="display:none;" title="Trigger feed refresh">↻ Update</button>
+        <button class="act-btn" id="btnSettings" title="Settings">⚙️</button>
       </div>
     </div>
 
-    <select id="accountFilter" class="select-sm"></select>
+    <!-- Row 2: Toolbar -->
+    <div class="h-row2">
+      <div class="search-box">
+        <input type="search" id="searchInput" class="ctrl-input" placeholder="Search videos or channels..." />
+      </div>
+      <select id="catSelect" class="ctrl-select"></select>
+      <select id="chanSelect" class="ctrl-select"></select>
+    </div>
+
+    <!-- Row 3: Quick Strip -->
+    <div class="h-row3">
+      <div class="seg-group" id="typeTabs">
+        <button class="seg-btn active" data-ctype="all">All</button>
+        <button class="seg-btn" data-ctype="videos">Videos</button>
+        <button class="seg-btn" data-ctype="shorts">Shorts</button>
+      </div>
+      <div class="strip-right">
+        <button class="shorts-launch" id="btnLaunchShorts">▶ Shorts</button>
+        <button class="bulk-btn" id="btnBulkAction">✓ Mark All</button>
+      </div>
+    </div>
   </div>
 </header>
 
-<main class="container">
-  <div id="connectBanner" class="banner" style="display:none;">
-    <span>Private GitHub Sync off hai. Data sirf is device par save ho raha hai.</span>
-    <button id="btnBannerSetup">Connect</button>
+<!-- Gmail-Style Left Drawer -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <strong>YT Feeds</strong>
+    <button id="btnCloseDrawer" style="font-size:20px; color:var(--muted);">×</button>
   </div>
 
-  <section class="summary-grid">
-    <div class="stat-card">
-      <div class="stat-label">Income</div>
-      <div class="stat-val val-inc" id="sumIncome">₹0</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Expense</div>
-      <div class="stat-val val-exp" id="sumExpense">₹0</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">Balance</div>
-      <div class="stat-val val-bal" id="sumBalance">₹0</div>
-    </div>
-  </section>
-
-  <div class="tabs">
-    <button class="tab-btn active" data-tab="tx">Transactions</button>
-    <button class="tab-btn" data-tab="summary">Summary</button>
+  <div class="drawer-sec">
+    <button class="drawer-item" id="navManageChannels">
+      <span>📺 Manage Channels</span>
+      <span class="drawer-pill" id="drawerChanCount">0</span>
+    </button>
+    <button class="drawer-item" id="navSettings">
+      <span>⚙️ Settings & Organize</span>
+    </button>
   </div>
 
-  <!-- Transactions Tab -->
-  <section id="tabTx">
-    <div class="filter-row">
-      <input type="search" id="searchInput" class="search-input" placeholder="Search category, payee, note..." />
-      <select id="typeFilter" class="select-sm" style="max-width:120px;">
-        <option value="all">All Types</option>
-        <option value="expense">Expense</option>
-        <option value="income">Income</option>
-        <option value="transfer">Transfer</option>
-      </select>
-      <select id="catFilter" class="select-sm" style="max-width:140px;"></select>
-    </div>
-    <div id="txList"></div>
-  </section>
+  <div class="drawer-sec">
+    <div class="drawer-sec-title">Views</div>
+    <button class="drawer-item active" data-view="all">
+      <span>All Videos</span>
+      <span class="drawer-pill" id="cntViewAll">0</span>
+    </button>
+    <button class="drawer-item" data-view="later">
+      <span>Watch Later</span>
+      <span class="drawer-pill" id="cntViewLater">0</span>
+    </button>
+    <button class="drawer-item" data-view="history">
+      <span>Watch History</span>
+      <span class="drawer-pill" id="cntViewHistory">0</span>
+    </button>
+  </div>
 
-  <!-- Summary Tab -->
-  <section id="tabSummary" style="display:none;">
-    <div class="panel">
-      <h3>Account Balances</h3>
-      <div id="accountBalances"></div>
-    </div>
-    <div class="panel">
-      <h3>Expense by Category</h3>
-      <div id="expenseBreakdown"></div>
-    </div>
-    <div class="panel">
-      <h3>Income by Category</h3>
-      <div id="incomeBreakdown"></div>
-    </div>
-  </section>
+  <div class="drawer-sec">
+    <div class="drawer-sec-title">Feed Toggles</div>
+    <label class="toggle-row">
+      <span>Hide Watched</span>
+      <input type="checkbox" id="chkHideWatched" />
+    </label>
+    <label class="toggle-row">
+      <span>Hide Ignored</span>
+      <input type="checkbox" id="chkHideIgnored" checked />
+    </label>
+  </div>
+
+  <div class="drawer-sec" style="border-bottom:none;">
+    <div class="drawer-sec-title">Categories</div>
+    <div id="drawerCatList"></div>
+  </div>
+</aside>
+
+<!-- Main Feed -->
+<main class="feed-wrap">
+  <div id="feedGrid" class="feed-grid density-comfortable"></div>
 </main>
 
-<button class="fab" id="btnAdd" title="Add Transaction">+</button>
+<!-- Full-Screen Shorts Swipe-Up Player -->
+<div class="shorts-modal" id="shortsModal">
+  <div class="shorts-stage" id="shortsStage">
+    <iframe id="shortsIframe" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+    <div class="shorts-shield" id="shortsShield"></div>
 
-<!-- Add / Edit Transaction Modal -->
-<div class="modal-bg" id="txModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h2 id="txModalTitle">Add Transaction</h2>
-      <button class="close-btn" data-close="txModal">×</button>
+    <div class="shorts-top">
+      <button id="btnCloseShorts">✕ Close</button>
+      <span id="shortsCounter" style="font-size:12px; font-weight:700; background:rgba(0,0,0,0.6); padding:4px 10px; border-radius:99px;">1 / 1</span>
+      <button id="btnUnlockControls">🎛 Controls (5s)</button>
     </div>
 
-    <div class="type-switch">
-      <button type="button" class="type-opt active-exp" data-txtype="expense">Expense</button>
-      <button type="button" class="type-opt" data-txtype="income">Income</button>
-      <button type="button" class="type-opt" data-txtype="transfer">Transfer</button>
+    <div class="shorts-rail">
+      <button class="rail-btn" id="shPrev" title="Previous">↑</button>
+      <button class="rail-btn" id="shNext" title="Next">↓</button>
+      <button class="rail-btn" id="shLater" title="Watch Later">🕒</button>
+      <button class="rail-btn" id="shIgnore" title="Ignore">✕</button>
+      <button class="rail-btn" id="shOpenYT" title="Open in YouTube">↗</button>
     </div>
 
-    <form id="txForm">
-      <input type="hidden" id="txId" />
-      <div class="form-grid">
-        <div class="field">
-          <label>Amount *</label>
-          <input type="number" step="0.01" id="txAmount" required placeholder="0.00" inputmode="decimal" />
-        </div>
-        <div class="field">
-          <label>Date *</label>
-          <input type="date" id="txDate" required />
-        </div>
-        <div class="field">
-          <label id="lblAccount">Account</label>
-          <input list="accountList" id="txAccount" required placeholder="Select or type account" />
-        </div>
-        <div class="field" id="toAccountWrap" style="display:none;">
-          <label>To Account</label>
-          <input list="accountList" id="txToAccount" placeholder="Target Account" />
-        </div>
-        <div class="field" id="catWrap">
-          <label>Category</label>
-          <input list="catList" id="txCategory" placeholder="Food, Salary..." />
-        </div>
-        <div class="field" id="subcatWrap">
-          <label>Subcategory</label>
-          <input type="text" id="txSubcategory" placeholder="Optional" />
-        </div>
-        <div class="field">
-          <label>Payment Method</label>
-          <input list="pmList" id="txPayment" placeholder="UPI, Cash, Card" />
-        </div>
-        <div class="field">
-          <label>Payee / Payer</label>
-          <input type="text" id="txPayee" placeholder="Shop / Person" />
-        </div>
-        <div class="field full">
-          <label>Description / Note</label>
-          <input type="text" id="txDesc" placeholder="Short note" />
-        </div>
-        <div class="field">
-          <label>Status</label>
-          <select id="txStatus">
-            <option value="Cleared">Cleared</option>
-            <option value="Pending">Pending</option>
-            <option value="Void">Void</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Tag</label>
-          <input type="text" id="txTag" placeholder="Optional tag" />
-        </div>
-      </div>
-
-      <div class="btn-row">
-        <button type="button" class="btn btn-danger" id="btnDeleteTx" style="display:none; flex:0.6;">Delete</button>
-        <button type="button" class="btn btn-secondary" data-close="txModal">Cancel</button>
-        <button type="submit" class="btn btn-primary">Save</button>
-      </div>
-    </form>
+    <div class="shorts-caption">
+      <h3 id="shTitle"></h3>
+      <p id="shMeta"></p>
+    </div>
   </div>
 </div>
 
-<!-- Settings, Accounts & Import Modal -->
+<!-- Manage Channels Modal -->
+<div class="modal-bg" id="channelsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Manage Channels</h2>
+      <button data-close="channelsModal" style="font-size:22px; color:var(--muted);">×</button>
+    </div>
+
+    <div class="sec-box">
+      <h4 id="chFormTitle">Add / Update Channel</h4>
+      <div class="form-grid">
+        <div class="field full">
+          <label>Channel URL, @handle, or UC Channel ID</label>
+          <input type="text" id="chInputUrl" placeholder="https://www.youtube.com/@handle or UC..." />
+        </div>
+        <div class="field">
+          <label>Channel Name (auto-fetched if blank)</label>
+          <input type="text" id="chInputName" placeholder="Optional custom name" />
+        </div>
+        <div class="field">
+          <label>Category</label>
+          <input list="catDatalist" id="chInputCat" placeholder="Tech, News, Study..." />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="btnCancelEditCh" style="display:none;">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btnSaveChannel" style="flex:1;">Add Channel</button>
+      </div>
+    </div>
+
+    <div class="sec-box">
+      <h4>Subscribed Channels (<span id="chModalCount">0</span>)</h4>
+      <div id="channelListBox" style="max-height:320px; overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings & Organize Modal -->
 <div class="modal-bg" id="settingsModal">
   <div class="modal">
     <div class="modal-head">
-      <h2>Accounts, Sync & Settings</h2>
-      <button class="close-btn" data-close="settingsModal">×</button>
+      <h2>Settings & Organize</h2>
+      <button data-close="settingsModal" style="font-size:22px; color:var(--muted);">×</button>
     </div>
 
-    <div class="settings-section">
-      <div class="acc-mgr-head">
-        <h4>1. Manage & Organize Accounts</h4>
-        <button type="button" class="mini-btn" id="btnSortAccounts" title="Sort 1–9 / A–Z">⇅ Sort 1–9</button>
-      </div>
-      <p class="help-text">↑/↓ se order set karein, ✎ se rename/merge karein, ya 🗑 se unused account delete karein.</p>
-      <div id="accountManagerList" class="acc-mgr-list"></div>
-      <div class="add-acc-row">
-        <input type="text" id="newAccountInput" placeholder="New account name..." />
-        <button type="button" class="mini-btn" id="btnAddAccount" style="background:var(--primary); color:#fff; border-color:var(--primary); padding:6px 12px;">+ Add</button>
-      </div>
-    </div>
-
-    <div class="settings-section">
-      <h4>2. Import from Expense Manager (Bishinews CSV)</h4>
-      <p class="help-text">Purane app me <b>Backup Data → EXPORT TO CSV</b> karein. Comma (,) aur Semicolon (;) dono auto-detect honge.</p>
-      <input type="file" id="csvFileInput" accept=".csv,text/csv,text/plain" multiple style="width:100%; font-size:13px;" />
-      <div id="csvPreview" class="preview-box" style="display:none;"></div>
-      <div class="btn-row" id="csvImportActions" style="display:none;">
-        <button type="button" class="btn btn-primary" id="btnConfirmCsv">Import Records</button>
-      </div>
-    </div>
-
-    <div class="settings-section">
-      <h4>3. Cleanup & Backup</h4>
-      <div class="btn-row">
-        <button type="button" class="btn btn-secondary" id="btnFixTransfers">⇄ Fix Transfers & Unused Accounts</button>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-secondary" id="btnExportCsv">⬇ Export CSV</button>
-        <button type="button" class="btn btn-secondary" id="btnExportJson">⬇ Export JSON</button>
-      </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-secondary" id="btnImportJsonTrigger">⬆ Import JSON Backup</button>
-        <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
-      </div>
-    </div>
-
-    <div class="settings-section">
-      <h4>4. Private GitHub Sync</h4>
+    <div class="sec-box">
+      <h4>Owner GitHub Sync (Private Activity)</h4>
       <div class="form-grid">
-        <div class="field">
-          <label>GitHub Username</label>
-          <input type="text" id="cfgOwner" placeholder="Ansaridata" />
-        </div>
-        <div class="field">
-          <label>Private Data Repo</label>
-          <input type="text" id="cfgRepo" placeholder="expense-data" />
-        </div>
-        <div class="field">
-          <label>Data File Path</label>
-          <input type="text" id="cfgPath" placeholder="expenses.json" />
-        </div>
-        <div class="field">
-          <label>Currency Symbol</label>
-          <input type="text" id="cfgCurrency" placeholder="₹" maxlength="5" />
-        </div>
         <div class="field full">
-          <label>GitHub Personal Access Token (Private)</label>
+          <label>GitHub Personal Access Token (Blank = Guest Mode)</label>
           <input type="password" id="cfgToken" placeholder="github_pat_... or ghp_..." autocomplete="off" />
         </div>
       </div>
       <div class="btn-row">
-        <button type="button" class="btn btn-primary" id="btnSaveSync">Save & Sync Now</button>
-        <button type="button" class="btn btn-secondary" id="btnDisconnect" style="flex:0.5;">Clear Token</button>
+        <button type="button" class="btn btn-primary" id="btnSaveToken" style="flex:1;">Save & Sync</button>
+        <button type="button" class="btn btn-secondary" id="btnClearToken">Clear Token</button>
+      </div>
+    </div>
+
+    <div class="sec-box">
+      <h4>Layout & Swipe Gestures</h4>
+      <div class="form-grid">
+        <div class="field">
+          <label>Card Density</label>
+          <select id="cfgDensity">
+            <option value="comfortable">Comfortable</option>
+            <option value="compact">Compact</option>
+            <option value="text">Text Only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Right Swipe Action</label>
+          <select id="cfgSwipeRight">
+            <option value="later">Watch Later</option>
+            <option value="watched">Mark Watched</option>
+            <option value="ignore">Ignore</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Left Swipe Action</label>
+          <select id="cfgSwipeLeft">
+            <option value="ignore">Ignore</option>
+            <option value="later">Watch Later</option>
+            <option value="watched">Mark Watched</option>
+            <option value="none">None</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-box">
+      <h4>Organize Categories</h4>
+      <div id="catOrganizeList"></div>
+    </div>
+
+    <div class="sec-box">
+      <h4>Backup & Portability</h4>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="btnExportBackup" style="flex:1;">⬇ Export Backup</button>
+        <button type="button" class="btn btn-secondary" id="btnImportBackup" style="flex:1;">⬆ Import Backup</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
       </div>
     </div>
   </div>
 </div>
 
-<datalist id="accountList"></datalist>
-<datalist id="catList"></datalist>
-<datalist id="pmList"></datalist>
-
-<div id="toast" class="toast"></div>
+<datalist id="catDatalist"></datalist>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" style="display:none;">UNDO</button></div>
 
 <script>
 (() => {
-  const LS_DATA = 'em_data_v1';
-  const LS_CFG  = 'em_cfg_v1';
+  const OWNER = 'Ansaridata';
+  const REPO  = 'yt-feeds';
+  const REPO_API = `https://api.github.com/repos/${OWNER}/${REPO}`;
+  const TOK_KEY = 'yt_feeds_token';
+  const LS_STATE = 'yt_feeds_state_v2';
 
-  const DEFAULT_DATA = () => ({
-    version: 1,
-    updatedAt: 0,
-    currency: '₹',
-    accounts: ['Cash', 'Bank'],
-    categories: {
-      expense: ['Food', 'Groceries', 'Transport', 'Bills', 'Shopping', 'Health', 'Rent', 'Recharge', 'Travel', 'Other'],
-      income: ['Salary', 'Business', 'Interest', 'Refund', 'Gift', 'Other']
-    },
-    paymentMethods: ['UPI', 'Cash', 'Debit Card', 'Credit Card', 'Net Banking'],
-    transactions: [],
-    deletedIds: {},
-    deletedAccounts: {}
-  });
+  const getToken = () =>
+    localStorage.getItem(TOK_KEY) ||
+    localStorage.getItem('TOK_KEY') ||
+    localStorage.getItem('gh_token') || '';
 
-  const DEFAULT_CFG = {
-    owner: 'Ansaridata',
-    repo: 'expense-data',
-    path: 'expenses.json',
-    token: ''
+  const setToken = t => {
+    if (t) localStorage.setItem(TOK_KEY, t.trim());
+    else {
+      localStorage.removeItem(TOK_KEY);
+      localStorage.removeItem('TOK_KEY');
+      localStorage.removeItem('gh_token');
+    }
   };
 
-  let state = loadLocalData();
-  let cfg = loadCfg();
-  let remoteSha = null;
+  let videos = [];
+  let channels = []; // { id, title, url, category }
+  let feedMetaText = '';
+  let stateSha = null;
+  let csvSha = null;
   let syncTimer = null;
-  let pendingCsvRows = [];
+  let undoAction = null;
+  let matchedChannelId = null;
 
-  function toISODate(d) {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
-
-  function parseISODate(iso) {
-    const [y, m, d] = (iso || '').split('-').map(Number);
-    if (!y || !m || !d) return new Date();
-    return new Date(y, m - 1, d);
-  }
-
-  function getMondayISO(d) {
-    const dt = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    const day = dt.getDay(); // 0=Sun, 1=Mon
-    const diff = day === 0 ? -6 : 1 - day;
-    dt.setDate(dt.getDate() + diff);
-    return toISODate(dt);
-  }
-
-  const now = new Date();
-  const todayStr = toISODate(now);
-  const monthStartStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-
-  // Period state supports: 'month' | 'week' | 'day' | 'range' | 'all'
-  let period = {
-    mode: 'month',
-    year: now.getFullYear(),
-    month: now.getMonth(),
-    weekStart: getMondayISO(now),
-    dayISO: todayStr,
-    rangeStart: monthStartStr,
-    rangeEnd: todayStr
+  let userState = loadLocalState();
+  let ui = {
+    view: 'all',       // 'all' | 'later' | 'history'
+    category: 'ALL',
+    channel: 'ALL',
+    contentType: 'all', // 'all' | 'videos' | 'shorts'
+    search: ''
   };
 
-  let activeTab = 'tx';
-  let activeTxType = 'expense';
+  let shortsQueue = [];
+  let shortsIdx = 0;
+  let unlockTimer = null;
 
   const $ = id => document.getElementById(id);
 
-  function loadLocalData() {
+  function defaultState() {
+    return {
+      watched: {},
+      watchHistory: {},
+      ignored: {},
+      watchLater: {},
+      videoCatMap: {},
+      channelCatMap: {},
+      channelNames: {},
+      channelOrder: [],
+      catOrder: [],
+      deletedCats: {},
+      prefs: {
+        density: 'comfortable',
+        hideWatched: false,
+        hideIgnored: true,
+        swipeRight: 'later',
+        swipeLeft: 'ignore'
+      }
+    };
+  }
+
+  function loadLocalState() {
     try {
-      const raw = localStorage.getItem(LS_DATA);
-      if (!raw) return DEFAULT_DATA();
-      const parsed = JSON.parse(raw);
-      return Object.assign(DEFAULT_DATA(), parsed, {
-        transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-        deletedIds: parsed.deletedIds || {},
-        deletedAccounts: parsed.deletedAccounts || {}
+      const raw = JSON.parse(localStorage.getItem(LS_STATE) || '{}');
+      const base = defaultState();
+      return Object.assign(base, raw, {
+        prefs: Object.assign(base.prefs, raw.prefs || {})
       });
-    } catch { return DEFAULT_DATA(); }
+    } catch { return defaultState(); }
   }
 
-  function loadCfg() {
-    try {
-      return Object.assign({}, DEFAULT_CFG, JSON.parse(localStorage.getItem(LS_CFG) || '{}'));
-    } catch { return Object.assign({}, DEFAULT_CFG); }
+  function saveLocalState() {
+    localStorage.setItem(LS_STATE, JSON.stringify(userState));
   }
 
-  function saveLocal(markUpdated = true) {
-    if (markUpdated) state.updatedAt = Date.now();
-    localStorage.setItem(LS_DATA, JSON.stringify(state));
+  function toast(msg, onUndo = null) {
+    const box = $('toast');
+    $('toastMsg').textContent = msg;
+    const uBtn = $('toastUndo');
+    undoAction = onUndo;
+    uBtn.style.display = onUndo ? 'inline-block' : 'none';
+    box.classList.add('show');
+    clearTimeout(box._t);
+    box._t = setTimeout(() => {
+      box.classList.remove('show');
+      undoAction = null;
+    }, 3500);
   }
+  $('toastUndo').addEventListener('click', () => {
+    if (undoAction) undoAction();
+    $('toast').classList.remove('show');
+    undoAction = null;
+  });
 
-  function saveCfg() {
-    localStorage.setItem(LS_CFG, JSON.stringify(cfg));
-  }
-
-  function toast(msg) {
-    const el = $('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('show'), 2800);
-  }
-
-  function setSyncPill(text, cls = '') {
-    const el = $('syncPill');
-    el.textContent = text;
-    el.className = 'sync-pill ' + cls;
-  }
-
-  function utf8ToBase64(str) {
+  function utf8ToB64(str) {
     const bytes = new TextEncoder().encode(str);
     let bin = '';
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
   }
-  function base64ToUtf8(b64) {
+  function b64ToUtf8(b64) {
     const bin = atob(b64.replace(/\s/g, ''));
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder().decode(bytes);
   }
 
-  function fmtMoney(n) {
-    const cur = state.currency || '₹';
-    const abs = Math.abs(Number(n) || 0);
-    const formatted = abs.toLocaleString('en-IN', { minimumFractionDigits: abs % 1 ? 2 : 0, maximumFractionDigits: 2 });
-    return (n < 0 ? '-' : '') + cur + formatted;
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
 
-  function escHtml(s) {
-    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function relTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d)) return iso;
+    const diff = Math.max(1, Math.floor((Date.now() - d.getTime()) / 1000));
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   }
 
-  function ensureMetaFromTx(tx) {
-    if (tx.account) {
-      delete state.deletedAccounts[tx.account];
-      if (!state.accounts.includes(tx.account)) state.accounts.push(tx.account);
-    }
-    if (tx.toAccount) {
-      delete state.deletedAccounts[tx.toAccount];
-      if (!state.accounts.includes(tx.toAccount)) state.accounts.push(tx.toAccount);
-    }
-    if (tx.paymentMethod && !state.paymentMethods.includes(tx.paymentMethod)) state.paymentMethods.push(tx.paymentMethod);
-    if (tx.category && (tx.type === 'expense' || tx.type === 'income')) {
-      if (!state.categories[tx.type].includes(tx.category)) state.categories[tx.type].push(tx.category);
-    }
-  }
-
-  function normalizeTransfers(txList, deletedIdsObj = null) {
-    const isTransferRow = t =>
-      t.type !== 'transfer' &&
-      ((t.category || '').toLowerCase() === 'account transfer' ||
-       (t.description || '').toLowerCase().startsWith('transfer:'));
-
-    const outgoing = [];
-    const incoming = [];
-    const others = [];
-
-    for (const t of txList) {
-      if (!isTransferRow(t)) {
-        others.push(t);
-      } else if (t.type === 'expense') {
-        outgoing.push(t);
-      } else {
-        incoming.push(t);
-      }
-    }
-
-    const usedIncoming = new Set();
-    const mergedTransfers = [];
-
-    for (const outTx of outgoing) {
-      let matchIdx = incoming.findIndex((inTx, idx) =>
-        !usedIncoming.has(idx) &&
-        inTx.date === outTx.date &&
-        Math.abs(Number(inTx.amount) - Number(outTx.amount)) < 0.005 &&
-        (inTx.description || '') === (outTx.description || '') &&
-        (!outTx.payee || inTx.account === outTx.payee)
-      );
-      if (matchIdx === -1) {
-        matchIdx = incoming.findIndex((inTx, idx) =>
-          !usedIncoming.has(idx) &&
-          inTx.date === outTx.date &&
-          Math.abs(Number(inTx.amount) - Number(outTx.amount)) < 0.005 &&
-          (!outTx.payee || inTx.account === outTx.payee)
-        );
-      }
-
-      let toAcc = outTx.payee || '';
-      if (matchIdx !== -1) {
-        usedIncoming.add(matchIdx);
-        const inTx = incoming[matchIdx];
-        toAcc = inTx.account || toAcc;
-        if (deletedIdsObj && inTx.id) deletedIdsObj[inTx.id] = Date.now();
-      }
-
-      mergedTransfers.push({
-        ...outTx,
-        type: 'transfer',
-        category: 'Transfer',
-        subcategory: '',
-        toAccount: toAcc,
-        payee: '',
-        updatedAt: Date.now()
-      });
-    }
-
-    incoming.forEach((inTx, idx) => {
-      if (usedIncoming.has(idx)) return;
-      mergedTransfers.push({
-        ...inTx,
-        type: 'transfer',
-        category: 'Transfer',
-        subcategory: '',
-        account: inTx.payee || 'External',
-        toAccount: inTx.account,
-        payee: '',
-        updatedAt: Date.now()
-      });
-    });
-
-    return [...others, ...mergedTransfers];
-  }
-
-  function cleanUnusedAccounts() {
-    const used = new Set();
-    for (const t of state.transactions) {
-      if (t.account) used.add(t.account);
-      if (t.toAccount) used.add(t.toAccount);
-    }
-    if (used.size > 0) {
-      for (const acc of state.accounts) {
-        if (!used.has(acc)) state.deletedAccounts[acc] = Date.now();
-      }
-      state.accounts = state.accounts.filter(a => used.has(a));
-    }
-  }
-
-  function mergeData(local, remote) {
-    const merged = DEFAULT_DATA();
-    merged.currency = remote.currency || local.currency || '₹';
-
-    const deletedAccs = Object.assign({}, remote.deletedAccounts || {});
-    for (const [acc, ts] of Object.entries(local.deletedAccounts || {})) {
-      deletedAccs[acc] = Math.max(deletedAccs[acc] || 0, ts || 0);
-    }
-    merged.deletedAccounts = deletedAccs;
-
-    const baseAccs = (local.updatedAt || 0) >= (remote.updatedAt || 0)
-      ? [...(local.accounts || []), ...(remote.accounts || [])]
-      : [...(remote.accounts || []), ...(local.accounts || [])];
-    merged.accounts = Array.from(new Set(baseAccs)).filter(a => !deletedAccs[a]);
-
-    merged.paymentMethods = Array.from(new Set([...(remote.paymentMethods || []), ...(local.paymentMethods || [])]));
-    merged.categories = {
-      expense: Array.from(new Set([...(remote.categories?.expense || []), ...(local.categories?.expense || [])])),
-      income: Array.from(new Set([...(remote.categories?.income || []), ...(local.categories?.income || [])]))
-    };
-
-    const deleted = Object.assign({}, remote.deletedIds || {});
-    for (const [id, ts] of Object.entries(local.deletedIds || {})) {
-      deleted[id] = Math.max(deleted[id] || 0, ts || 0);
-    }
-    merged.deletedIds = deleted;
-
-    const map = new Map();
-    const ingest = list => {
-      for (const tx of (list || [])) {
-        if (!tx || !tx.id) continue;
-        const delTs = deleted[tx.id] || 0;
-        const txTs = tx.updatedAt || 1;
-        if (delTs >= txTs) continue;
-        const prev = map.get(tx.id);
-        if (!prev || (tx.updatedAt || 0) >= (prev.updatedAt || 0)) {
-          map.set(tx.id, tx);
+  function parseCSV(text) {
+    const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
+    if (!lines.length) return [];
+    const parseLine = line => {
+      const out = []; let cur = '', q = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (q) {
+          if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') q = false;
+          else cur += ch;
+        } else {
+          if (ch === '"') q = true;
+          else if (ch === ',') { out.push(cur.trim()); cur = ''; }
+          else cur += ch;
         }
       }
+      out.push(cur.trim());
+      return out;
     };
-    ingest(remote.transactions);
-    ingest(local.transactions);
+    const headers = parseLine(lines[0]).map(h => h.toLowerCase());
+    const idxId  = headers.findIndex(h => h.includes('id'));
+    const idxUrl = headers.findIndex(h => h.includes('url'));
+    const idxTit = headers.findIndex(h => h.includes('title') || h.includes('name'));
+    const idxCat = headers.findIndex(h => h.includes('cat'));
 
-    merged.transactions = Array.from(map.values());
-    merged.updatedAt = Math.max(local.updatedAt || 0, remote.updatedAt || 0);
-    return merged;
+    return lines.slice(1).map(l => {
+      const r = parseLine(l);
+      const id = (idxId >= 0 ? r[idxId] : r[0]) || '';
+      const url = (idxUrl >= 0 ? r[idxUrl] : (id.startsWith('UC') ? `https://www.youtube.com/channel/${id}` : '')) || '';
+      const title = (idxTit >= 0 ? r[idxTit] : r[1]) || id;
+      let cat = (idxCat >= 0 ? r[idxCat] : r[2]) || 'General';
+      if (userState.deletedCats[cat]) cat = 'General';
+      return { id, url, title, category: cat };
+    }).filter(c => c.id || c.url);
   }
 
-  function apiUrl() {
-    return `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path.split('/').map(encodeURIComponent).join('/')}`;
-  }
-
-  async function syncWithGitHub(pushIfNeeded = true) {
-    if (!cfg.token || !cfg.owner || !cfg.repo) {
-      setSyncPill('Local');
-      $('connectBanner').style.display = 'flex';
-      return;
+  function serializeCSV() {
+    const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = ['Channel Id,Channel Url,Channel Title,Category'];
+    for (const c of channels) {
+      const cat = userState.deletedCats[c.category] ? 'General' : (c.category || 'General');
+      rows.push([c.id, c.url || `https://www.youtube.com/channel/${c.id}`, c.title, cat].map(escCsv).join(','));
     }
-    $('connectBanner').style.display = 'none';
-    setSyncPill('Syncing...', 'busy');
+    return rows.join('\n') + '\n';
+  }
+
+  function getVideoCategory(v) {
+    const mapped = userState.videoCatMap[v.id] || userState.channelCatMap[v.channelId] || v.category || 'General';
+    return userState.deletedCats[mapped] ? 'General' : mapped;
+  }
+
+  function getChannelTitle(v) {
+    return userState.channelNames[v.channelId] || v.channelTitle || 'Channel';
+  }
+
+  async function loadFeedData() {
+    const token = getToken();
+    $('btnSync').style.display = token ? 'inline-flex' : 'none';
+    $('btnRefresh').style.display = token ? 'inline-flex' : 'none';
+
     try {
-      const headers = {
-        'Authorization': `Bearer ${cfg.token}`,
-        'Accept': 'application/vnd.github+json'
-      };
-      const res = await fetch(apiUrl(), { headers, cache: 'no-store' });
+      const [vRes, cRes] = await Promise.all([
+        fetch(`./videos.json?t=${Date.now()}`),
+        fetch(`./subscriptions.csv?t=${Date.now()}`).catch(() => null)
+      ]);
 
-      if (res.status === 404) {
-        remoteSha = null;
-        if (pushIfNeeded) await pushToGitHub();
-        else setSyncPill('Ready', 'ok');
-        return;
+      if (vRes.ok) {
+        const raw = await vRes.json();
+        const list = Array.isArray(raw) ? raw : (raw.videos || raw.items || []);
+        videos = list.map(item => {
+          const id = item.id || item.videoId || '';
+          const url = item.url || item.link || `https://www.youtube.com/watch?v=${id}`;
+          const dur = item.duration || '';
+          const isShort = Boolean(item.isShort || item.is_short || /\/shorts\//i.test(url));
+          return {
+            id,
+            title: item.title || 'Untitled',
+            channelId: item.channelId || item.channel_id || item.authorId || '',
+            channelTitle: item.channelTitle || item.channel || item.author || '',
+            category: item.category || 'General',
+            publishedAt: item.publishedAt || item.published || item.date || '',
+            thumbnail: item.thumbnail || item.thumb || `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
+            duration: dur,
+            isShort,
+            url
+          };
+        }).filter(v => v.id);
+
+        if (!Array.isArray(raw) && raw.updatedAt) {
+          feedMetaText = `Updated ${relTime(raw.updatedAt)}`;
+        } else if (videos[0]?.publishedAt) {
+          feedMetaText = `Latest ${relTime(videos[0].publishedAt)}`;
+        }
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-      const json = await res.json();
-      remoteSha = json.sha;
-      const remoteData = JSON.parse(base64ToUtf8(json.content));
-      const beforeHash = JSON.stringify({ t: remoteData.transactions || [], a: remoteData.accounts || [] });
+      if (cRes && cRes.ok) {
+        channels = parseCSV(await cRes.text());
+      }
+    } catch (e) {
+      console.error(e);
+    }
 
-      state = mergeData(state, remoteData);
-      saveLocal(false);
-      render();
+    // Load remote state.json
+    await pullRemoteState();
+    applyChannelOrder();
+    renderAll();
+  }
 
-      const afterHash = JSON.stringify({ t: state.transactions || [], a: state.accounts || [] });
-      const metaChanged = state.updatedAt > (remoteData.updatedAt || 0);
-      if (pushIfNeeded && (beforeHash !== afterHash || metaChanged)) {
-        await pushToGitHub();
+  async function pullRemoteState() {
+    const token = getToken();
+    try {
+      let remote = null;
+      if (token) {
+        const res = await fetch(`${REPO_API}/contents/state.json`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+          cache: 'no-store'
+        });
+        if (res.ok) {
+          const j = await res.json();
+          stateSha = j.sha;
+          remote = JSON.parse(b64ToUtf8(j.content));
+        }
       } else {
-        setSyncPill('Synced', 'ok');
+        const res = await fetch(`./state.json?t=${Date.now()}`);
+        if (res.ok) remote = await res.json();
       }
-    } catch (err) {
-      console.error(err);
-      setSyncPill('Sync Error', 'err');
-      toast('Sync failed: Token ya repo name check karein');
+
+      if (remote) {
+        // Guest-friendly mode: skip personal watched/watchHistory/ignored/watchLater when no token
+        if (token) {
+          userState.watched = Object.assign({}, remote.watched || {}, userState.watched);
+          userState.watchHistory = Object.assign({}, remote.watchHistory || {}, userState.watchHistory);
+          userState.ignored = Object.assign({}, remote.ignored || {}, userState.ignored);
+          userState.watchLater = Object.assign({}, remote.watchLater || {}, userState.watchLater);
+        }
+        userState.deletedCats = Object.assign({}, remote.deletedCats || {}, userState.deletedCats);
+        userState.channelCatMap = Object.assign({}, remote.channelCatMap || {}, userState.channelCatMap);
+        userState.channelNames = Object.assign({}, remote.channelNames || {}, userState.channelNames);
+        if (Array.isArray(remote.channelOrder) && !userState.channelOrder.length) userState.channelOrder = remote.channelOrder;
+        if (Array.isArray(remote.catOrder) && !userState.catOrder.length) userState.catOrder = remote.catOrder;
+
+        const cleanVMap = Object.assign({}, remote.videoCatMap || {}, userState.videoCatMap);
+        for (const [vid, cat] of Object.entries(cleanVMap)) {
+          if (userState.deletedCats[cat]) delete cleanVMap[vid];
+        }
+        userState.videoCatMap = cleanVMap;
+        saveLocalState();
+      }
+    } catch (e) {
+      console.warn('state.json load skipped', e);
     }
   }
 
-  async function pushToGitHub() {
-    if (!cfg.token || !cfg.owner || !cfg.repo) return;
-    setSyncPill('Saving...', 'busy');
-    try {
-      const body = {
-        message: `Sync expenses (${new Date().toISOString()})`,
-        content: utf8ToBase64(JSON.stringify(state, null, 2))
-      };
-      if (remoteSha) body.sha = remoteSha;
+  function applyChannelOrder() {
+    for (const c of channels) {
+      if (userState.channelNames[c.id]) c.title = userState.channelNames[c.id];
+      if (userState.channelCatMap[c.id]) c.category = userState.channelCatMap[c.id];
+      if (userState.deletedCats[c.category]) c.category = 'General';
+    }
+    if (userState.channelOrder.length) {
+      const idxMap = new Map(userState.channelOrder.map((id, i) => [id, i]));
+      channels.sort((a, b) => (idxMap.get(a.id) ?? 9999) - (idxMap.get(b.id) ?? 9999));
+    }
+  }
 
-      const res = await fetch(apiUrl(), {
+  function scheduleSync(includeCsv = false) {
+    saveLocalState();
+    const token = getToken();
+    if (!token) return;
+    const btn = $('btnSync');
+    btn.className = 'act-btn busy';
+    btn.textContent = 'Syncing...';
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => pushToGitHub(includeCsv), 2500);
+  }
+
+  async function pushToGitHub(includeCsv = false) {
+    const token = getToken();
+    if (!token) return;
+    const btn = $('btnSync');
+    btn.className = 'act-btn busy';
+    btn.textContent = 'Saving...';
+
+    try {
+      // Strip deleted categories before pushing
+      for (const [vid, cat] of Object.entries(userState.videoCatMap)) {
+        if (userState.deletedCats[cat]) delete userState.videoCatMap[vid];
+      }
+
+      if (!stateSha) {
+        const chk = await fetch(`${REPO_API}/contents/state.json`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+          cache: 'no-store'
+        });
+        if (chk.ok) stateSha = (await chk.json()).sha;
+      }
+
+      const body = {
+        message: `Sync state (${new Date().toISOString()})`,
+        content: utf8ToB64(JSON.stringify(userState, null, 2))
+      };
+      if (stateSha) body.sha = stateSha;
+
+      const res = await fetch(`${REPO_API}/contents/state.json`, {
         method: 'PUT',
         headers: {
-          'Authorization': `Bearer ${cfg.token}`,
-          'Accept': 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
           'Content-Type': 'application/json'
         },
         body: JSON.stringify(body)
       });
-
-      if (res.status === 409) {
-        await syncWithGitHub(true);
-        return;
+      if (res.ok) {
+        const out = await res.json();
+        stateSha = out.content?.sha || stateSha;
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const out = await res.json();
-      remoteSha = out.content?.sha || remoteSha;
-      setSyncPill('Synced', 'ok');
-    } catch (err) {
-      console.error(err);
-      setSyncPill('Sync Error', 'err');
+
+      if (includeCsv) {
+        if (!csvSha) {
+          const chkCsv = await fetch(`${REPO_API}/contents/subscriptions.csv`, {
+            headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+            cache: 'no-store'
+          });
+          if (chkCsv.ok) csvSha = (await chkCsv.json()).sha;
+        }
+        const csvBody = {
+          message: `Update subscriptions (${new Date().toISOString()})`,
+          content: utf8ToB64(serializeCSV())
+        };
+        if (csvSha) csvBody.sha = csvSha;
+        const cRes = await fetch(`${REPO_API}/contents/subscriptions.csv`, {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(csvBody)
+        });
+        if (cRes.ok) csvSha = (await cRes.json()).content?.sha || csvSha;
+      }
+
+      btn.className = 'act-btn ok';
+      btn.textContent = 'Synced';
+    } catch (e) {
+      console.error(e);
+      btn.className = 'act-btn';
+      btn.textContent = 'Sync !';
     }
   }
 
-  function scheduleSync() {
-    saveLocal(true);
-    if (!cfg.token) return;
-    setSyncPill('Pending...', 'busy');
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => syncWithGitHub(true), 1800);
+  async function triggerFeedWorkflow() {
+    const token = getToken();
+    if (!token) return;
+    const btn = $('btnRefresh');
+    btn.className = 'act-btn busy';
+    btn.textContent = '↻ Running...';
+    try {
+      const wfRes = await fetch(`${REPO_API}/actions/workflows`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' }
+      });
+      const wfData = await wfRes.json();
+      const feedWf = (wfData.workflows || []).find(w =>
+        !w.path.includes('pages') && !w.path.includes('apk')
+      ) || (wfData.workflows || [])[0];
+
+      if (!feedWf) throw new Error('Workflow not found');
+
+      const disp = await fetch(`${REPO_API}/actions/workflows/${feedWf.id}/dispatches`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ ref: 'main' })
+      });
+      if (!disp.ok) throw new Error(`HTTP ${disp.status}`);
+      toast('Feed refresh started! 1 min me naye videos aayenge');
+    } catch (e) {
+      console.error(e);
+      toast('Workflow trigger failed');
+    } finally {
+      setTimeout(() => {
+        btn.className = 'act-btn';
+        btn.textContent = '↻ Update';
+      }, 2000);
+    }
   }
 
-  // Period matching & formatting
-  function getWeekEndISO(weekStartISO) {
-    const d = parseISODate(weekStartISO);
-    d.setDate(d.getDate() + 6);
-    return toISODate(d);
+  function getOrderedCategories() {
+    const set = new Set(['General']);
+    channels.forEach(c => { if (c.category && !userState.deletedCats[c.category]) set.add(c.category); });
+    videos.forEach(v => {
+      const cat = getVideoCategory(v);
+      if (cat && !userState.deletedCats[cat]) set.add(cat);
+    });
+    const list = Array.from(set);
+    if (userState.catOrder.length) {
+      const idx = new Map(userState.catOrder.map((c, i) => [c, i]));
+      list.sort((a, b) => (idx.get(a) ?? 999) - (idx.get(b) ?? 999));
+    }
+    return list;
   }
 
-  function periodMatches(dateStr) {
-    if (period.mode === 'all') return true;
-    if (!dateStr || dateStr.length < 10) return false;
-    if (period.mode === 'month') {
-      const y = Number(dateStr.slice(0, 4));
-      const m = Number(dateStr.slice(5, 7)) - 1;
-      return y === period.year && m === period.month;
-    }
-    if (period.mode === 'week') {
-      const endISO = getWeekEndISO(period.weekStart);
-      return dateStr >= period.weekStart && dateStr <= endISO;
-    }
-    if (period.mode === 'day') {
-      return dateStr === period.dayISO;
-    }
-    if (period.mode === 'range') {
-      if (period.rangeStart && dateStr < period.rangeStart) return false;
-      if (period.rangeEnd && dateStr > period.rangeEnd) return false;
-      return true;
-    }
-    return true;
-  }
+  function getFilteredVideos() {
+    const q = ui.search.trim().toLowerCase();
+    return videos.filter(v => {
+      const isWatched = Boolean(userState.watched[v.id]);
+      const isIgnored = Boolean(userState.ignored[v.id]);
+      const isLater = Boolean(userState.watchLater[v.id]);
+      const isHist = Boolean(userState.watchHistory[v.id] || isWatched);
 
-  function getPeriodLabel() {
-    if (period.mode === 'month') {
-      const d = new Date(period.year, period.month, 1);
-      return d.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
-    }
-    if (period.mode === 'week') {
-      const s = parseISODate(period.weekStart);
-      const e = parseISODate(getWeekEndISO(period.weekStart));
-      const sTxt = s.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-      const eTxt = e.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' });
-      return `${sTxt} – ${eTxt}`;
-    }
-    if (period.mode === 'day') {
-      const d = parseISODate(period.dayISO);
-      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' 📅';
-    }
-    return 'All Time';
-  }
+      if (ui.view === 'later' && !isLater) return false;
+      if (ui.view === 'history' && !isHist) return false;
 
-  function updatePeriodControlsUI() {
-    $('periodMode').value = period.mode;
-    const isStep = period.mode === 'month' || period.mode === 'week' || period.mode === 'day';
-    $('periodStepBox').style.display = isStep ? 'flex' : 'none';
-    $('rangeBox').style.display = period.mode === 'range' ? 'flex' : 'none';
+      if (ui.view === 'all') {
+        if (userState.prefs.hideWatched && isWatched) return false;
+        if (userState.prefs.hideIgnored && isIgnored) return false;
+      }
 
-    const dayInp = $('dayPickerInput');
-    if (period.mode === 'day') {
-      dayInp.style.display = 'block';
-      dayInp.value = period.dayISO;
-    } else {
-      dayInp.style.display = 'none';
-    }
+      if (ui.contentType === 'videos' && v.isShort) return false;
+      if (ui.contentType === 'shorts' && !v.isShort) return false;
 
-    if (period.mode === 'range') {
-      $('rangeStart').value = period.rangeStart || '';
-      $('rangeEnd').value = period.rangeEnd || '';
-    }
-    $('periodLabel').textContent = getPeriodLabel();
-  }
+      const cat = getVideoCategory(v);
+      if (ui.category !== 'ALL' && cat !== ui.category) return false;
+      if (ui.channel !== 'ALL' && v.channelId !== ui.channel) return false;
 
-  function getFilteredTransactions() {
-    const acc = $('accountFilter').value;
-    const q = ($('searchInput').value || '').trim().toLowerCase();
-    const type = $('typeFilter').value;
-    const cat = $('catFilter').value;
-
-    return state.transactions.filter(tx => {
-      if (!periodMatches(tx.date)) return false;
-      if (acc !== 'ALL' && tx.account !== acc && tx.toAccount !== acc) return false;
-      if (type !== 'all' && tx.type !== type) return false;
-      if (cat !== 'ALL' && (tx.category || 'Uncategorized') !== cat) return false;
       if (q) {
-        const hay = `${tx.category} ${tx.subcategory} ${tx.payee} ${tx.description} ${tx.account} ${tx.toAccount} ${tx.paymentMethod} ${tx.tag}`.toLowerCase();
+        const hay = `${v.title} ${getChannelTitle(v)} ${cat}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
-    }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.updatedAt || 0) - (a.updatedAt || 0));
+    });
   }
 
-  function populateSelects() {
-    const accSel = $('accountFilter');
-    const prevAcc = accSel.value || 'ALL';
-    accSel.innerHTML = `<option value="ALL">All Accounts</option>` +
-      state.accounts.map(a => `<option value="${escHtml(a)}">${escHtml(a)}</option>`).join('');
-    accSel.value = state.accounts.includes(prevAcc) ? prevAcc : 'ALL';
+  function renderAll() {
+    const cats = getOrderedCategories();
 
-    const catSel = $('catFilter');
-    const prevCat = catSel.value || 'ALL';
-    const allCats = Array.from(new Set([
-      ...state.categories.expense,
-      ...state.categories.income,
-      ...state.transactions.map(t => t.category).filter(Boolean)
-    ])).sort();
+    // Update category dropdown & datalist
+    const catSel = $('catSelect');
     catSel.innerHTML = `<option value="ALL">All Categories</option>` +
-      allCats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
-    catSel.value = allCats.includes(prevCat) ? prevCat : 'ALL';
+      cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    catSel.value = cats.includes(ui.category) ? ui.category : 'ALL';
+    ui.category = catSel.value;
 
-    $('accountList').innerHTML = state.accounts.map(a => `<option value="${escHtml(a)}">`).join('');
-    $('pmList').innerHTML = state.paymentMethods.map(p => `<option value="${escHtml(p)}">`).join('');
-    updateCategoryDatalist();
-  }
+    $('catDatalist').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
 
-  function updateCategoryDatalist() {
-    const list = activeTxType === 'income' ? state.categories.income : state.categories.expense;
-    $('catList').innerHTML = list.map(c => `<option value="${escHtml(c)}">`).join('');
-  }
-
-  function render() {
-    populateSelects();
-    updatePeriodControlsUI();
-    $('connectBanner').style.display = cfg.token ? 'none' : 'flex';
-
-    const acc = $('accountFilter').value;
-    const periodTxs = state.transactions.filter(tx => {
-      if (tx.status === 'Void') return false;
-      if (!periodMatches(tx.date)) return false;
-      if (acc !== 'ALL' && tx.account !== acc && tx.toAccount !== acc) return false;
-      return true;
+    // Filter channel dropdown dynamically by selected category
+    const chanMap = new Map();
+    channels.forEach(c => {
+      if (ui.category === 'ALL' || (c.category || 'General') === ui.category) {
+        chanMap.set(c.id, c.title);
+      }
+    });
+    videos.forEach(v => {
+      if (!v.channelId) return;
+      if (ui.category === 'ALL' || getVideoCategory(v) === ui.category) {
+        if (!chanMap.has(v.channelId)) chanMap.set(v.channelId, getChannelTitle(v));
+      }
     });
 
-    let inc = 0, exp = 0;
-    for (const tx of periodTxs) {
-      const amt = Number(tx.amount) || 0;
-      if (tx.type === 'income') inc += amt;
-      else if (tx.type === 'expense') exp += amt;
-      else if (tx.type === 'transfer' && acc !== 'ALL') {
-        if (tx.toAccount === acc) inc += amt;
-        if (tx.account === acc) exp += amt;
-      }
-    }
+    const chanSel = $('chanSelect');
+    chanSel.innerHTML = `<option value="ALL">All Channels (${chanMap.size})</option>` +
+      Array.from(chanMap.entries()).map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('');
+    chanSel.value = chanMap.has(ui.channel) ? ui.channel : 'ALL';
+    ui.channel = chanSel.value;
 
-    $('sumIncome').textContent = fmtMoney(inc);
-    $('sumExpense').textContent = fmtMoney(exp);
-    $('sumBalance').textContent = fmtMoney(inc - exp);
+    // Drawer counts & categories
+    $('drawerChanCount').textContent = channels.length;
+    const unreadAll = videos.filter(v => !userState.watched[v.id] && !userState.ignored[v.id]).length;
+    $('cntViewAll').textContent = unreadAll;
+    $('cntViewLater').textContent = Object.keys(userState.watchLater).length;
+    $('cntViewHistory').textContent = Object.keys(userState.watchHistory).length;
 
-    renderTxList();
-    if (activeTab === 'summary') renderSummary(periodTxs);
+    $('chkHideWatched').checked = Boolean(userState.prefs.hideWatched);
+    $('chkHideIgnored').checked = Boolean(userState.prefs.hideIgnored);
+
+    const catUnread = {};
+    videos.forEach(v => {
+      if (userState.watched[v.id] || userState.ignored[v.id]) return;
+      const c = getVideoCategory(v);
+      catUnread[c] = (catUnread[c] || 0) + 1;
+    });
+
+    $('drawerCatList').innerHTML = cats.map(c => `
+      <button class="drawer-item ${ui.view === 'all' && ui.category === c ? 'active' : ''}" data-dcat="${esc(c)}">
+        <span>${esc(c)}</span>
+        <span class="drawer-pill">${catUnread[c] || 0}</span>
+      </button>
+    `).join('');
+
+    $('drawerCatList').querySelectorAll('[data-dcat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ui.view = 'all';
+        ui.category = btn.dataset.dcat;
+        ui.channel = 'ALL';
+        closeDrawer();
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.drawer-item[data-view]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.view === ui.view && ui.category === 'ALL');
+    });
+
+    // Header titles & bulk button
+    const viewName = ui.view === 'later' ? 'Watch Later'
+      : ui.view === 'history' ? 'Watch History'
+      : (ui.category !== 'ALL' ? ui.category : 'All Videos');
+    $('viewTitle').textContent = viewName;
+
+    const list = getFilteredVideos();
+    $('unreadBadge').textContent = list.length;
+    $('metaSub').textContent = feedMetaText || `${channels.length} channels`;
+    $('btnBulkAction').textContent = ui.view === 'history' ? '🗑 Clear History' : '✓ Mark All';
+
+    renderFeed(list);
   }
 
-  function renderTxList() {
-    const list = getFilteredTransactions();
-    const container = $('txList');
+  function renderFeed(list) {
+    const grid = $('feedGrid');
+    grid.className = `feed-grid density-${userState.prefs.density || 'comfortable'}`;
+
     if (!list.length) {
-      container.innerHTML = `
-        <div class="empty">
-          <p>Is period me koi transaction nahi mila.</p>
-          <button class="btn btn-primary" style="flex:none; display:inline-block;" onclick="document.getElementById('btnAdd').click()">+ Add Transaction</button>
-        </div>`;
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+        <p>Is filter me abhi koi video nahi hai.</p>
+      </div>`;
       return;
     }
 
-    const groups = new Map();
-    for (const tx of list) {
-      const d = tx.date || 'No Date';
-      if (!groups.has(d)) groups.set(d, []);
-      groups.get(d).push(tx);
-    }
+    const rAct = userState.prefs.swipeRight;
+    const lAct = userState.prefs.swipeLeft;
+    const actLabel = a => a === 'later' ? '🕒 Watch Later' : a === 'ignore' ? '✕ Ignore' : a === 'watched' ? '✓ Watched' : '';
 
-    let html = '';
-    for (const [date, items] of groups.entries()) {
-      let dayNet = 0;
-      for (const t of items) {
-        if (t.status === 'Void') continue;
-        if (t.type === 'income') dayNet += Number(t.amount) || 0;
-        else if (t.type === 'expense') dayNet -= Number(t.amount) || 0;
-      }
-      const niceDate = formatDayLabel(date);
-      html += `<div class="day-group">
-        <div class="day-header">
-          <span>${escHtml(niceDate)}</span>
-          <span>${dayNet >= 0 ? '+' : ''}${fmtMoney(dayNet)}</span>
-        </div>
-        <div class="tx-card-list">`;
-
-      for (const tx of items) {
-        const isInc = tx.type === 'income';
-        const isTrf = tx.type === 'transfer';
-        const cls = isInc ? 'val-inc' : isTrf ? 'val-bal' : 'val-exp';
-        const sign = isInc ? '+' : isTrf ? '⇄ ' : '-';
-        const title = isTrf
-          ? `${tx.account || 'Account'} → ${tx.toAccount || 'Account'}`
-          : (tx.category || 'Uncategorized');
-        const metaParts = [tx.payee, tx.description, tx.paymentMethod].filter(Boolean);
-        const showStatus = tx.status && tx.status !== 'Cleared' && tx.status !== 'Uncleared';
-
-        html += `
-          <div class="tx-row" data-id="${escHtml(tx.id)}">
-            <div class="tx-left">
-              <div class="tx-cat">
-                <span>${escHtml(title)}</span>
-                ${tx.subcategory ? `<span class="tx-sub">· ${escHtml(tx.subcategory)}</span>` : ''}
-                ${showStatus ? `<span class="badge">${escHtml(tx.status)}</span>` : ''}
-                ${tx.tag ? `<span class="badge">#${escHtml(tx.tag)}</span>` : ''}
+    grid.innerHTML = list.map(v => {
+      const isWatched = Boolean(userState.watched[v.id]);
+      const isLater = Boolean(userState.watchLater[v.id]);
+      const cat = getVideoCategory(v);
+      return `
+        <div class="card-outer" data-vid="${esc(v.id)}">
+          <div class="swipe-bg">
+            <span class="swipe-bg-left" style="padding:4px 10px; border-radius:6px;">${actLabel(rAct)}</span>
+            <span class="swipe-bg-right" style="padding:4px 10px; border-radius:6px;">${actLabel(lAct)}</span>
+          </div>
+          <article class="card ${isWatched ? 'watched' : ''}">
+            <div class="thumb-box" data-open="${esc(v.id)}">
+              <img src="${esc(v.thumbnail)}" loading="lazy" alt="" />
+              ${v.isShort ? '<span class="short-tag">SHORTS</span>' : ''}
+              ${v.duration ? `<span class="dur-badge">${esc(v.duration)}</span>` : ''}
+            </div>
+            <div class="card-body">
+              <a class="card-title" data-open="${esc(v.id)}">
+                ${userState.prefs.density === 'text' && v.duration ? `<span class="inline-pill">${esc(v.duration)}</span>` : ''}
+                ${userState.prefs.density === 'text' && v.isShort ? `<span class="inline-pill">SHORT</span>` : ''}
+                ${esc(v.title)}
+              </a>
+              <div class="card-meta">
+                <span>${esc(getChannelTitle(v))} · ${esc(cat)}</span>
+                <span>${relTime(v.publishedAt)}</span>
               </div>
-              <div class="tx-meta">${escHtml(metaParts.join(' • ') || '—')}</div>
+              <div class="card-actions">
+                <button class="c-btn ${isLater ? 'on' : ''}" data-act="later">🕒 Later</button>
+                <button class="c-btn ${isWatched ? 'on' : ''}" data-act="watched">✓ Watched</button>
+                <button class="c-btn" data-act="ignore">✕ Ignore</button>
+              </div>
             </div>
-            <div class="tx-right">
-              <div class="tx-amt ${cls}">${sign}${fmtMoney(tx.amount)}</div>
-              <div class="tx-acc">${escHtml(isTrf ? 'Transfer' : (tx.account || ''))}</div>
-            </div>
-          </div>`;
-      }
-      html += `</div></div>`;
-    }
-    container.innerHTML = html;
-
-    container.querySelectorAll('.tx-row').forEach(row => {
-      row.addEventListener('click', () => openTxModal(row.dataset.id));
-    });
-  }
-
-  function formatDayLabel(iso) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
-    const dt = parseISODate(iso);
-    return dt.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-  }
-
-  function renderSummary(periodTxs) {
-    const allTimeBal = {};
-    const periodNet = {};
-    state.accounts.forEach(a => { allTimeBal[a] = 0; periodNet[a] = 0; });
-
-    for (const tx of state.transactions) {
-      if (tx.status === 'Void') continue;
-      const amt = Number(tx.amount) || 0;
-      const a = tx.account || 'Cash';
-      if (!(a in allTimeBal)) allTimeBal[a] = 0;
-      if (tx.type === 'income') allTimeBal[a] += amt;
-      else if (tx.type === 'expense') allTimeBal[a] -= amt;
-      else if (tx.type === 'transfer') {
-        allTimeBal[a] -= amt;
-        if (tx.toAccount) {
-          if (!(tx.toAccount in allTimeBal)) allTimeBal[tx.toAccount] = 0;
-          allTimeBal[tx.toAccount] += amt;
-        }
-      }
-    }
-
-    for (const tx of periodTxs) {
-      if (tx.status === 'Void') continue;
-      const amt = Number(tx.amount) || 0;
-      const a = tx.account || 'Cash';
-      if (!(a in periodNet)) periodNet[a] = 0;
-      if (tx.type === 'income') periodNet[a] += amt;
-      else if (tx.type === 'expense') periodNet[a] -= amt;
-      else if (tx.type === 'transfer') {
-        periodNet[a] -= amt;
-        if (tx.toAccount) {
-          if (!(tx.toAccount in periodNet)) periodNet[tx.toAccount] = 0;
-          periodNet[tx.toAccount] += amt;
-        }
-      }
-    }
-
-    const showPeriodDelta = period.mode !== 'all';
-    $('accountBalances').innerHTML = Object.entries(allTimeBal)
-      .map(([name, val]) => {
-        const delta = periodNet[name] || 0;
-        const deltaHtml = showPeriodDelta
-          ? `<span class="acc-sub">Selected period: ${delta >= 0 ? '+' : ''}${fmtMoney(delta)}</span>`
-          : '';
-        return `<div class="acc-row">
-          <div><span>${escHtml(name)}</span>${deltaHtml}</div>
-          <strong class="${val >= 0 ? 'val-inc' : 'val-exp'}">${fmtMoney(val)}</strong>
+          </article>
         </div>`;
-      })
-      .join('') || '<div class="help-text">No accounts yet.</div>';
-
-    renderBreakdown('expenseBreakdown', periodTxs.filter(t => t.type === 'expense'), 'var(--red)');
-    renderBreakdown('incomeBreakdown', periodTxs.filter(t => t.type === 'income'), 'var(--green)');
-  }
-
-  function renderBreakdown(elId, txs, color) {
-    const el = $(elId);
-    const map = {};
-    let total = 0;
-    for (const t of txs) {
-      const k = t.category || 'Uncategorized';
-      const amt = Number(t.amount) || 0;
-      map[k] = (map[k] || 0) + amt;
-      total += amt;
-    }
-    const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
-    if (!entries.length) {
-      el.innerHTML = '<div class="help-text">Is period me koi entry nahi hai.</div>';
-      return;
-    }
-    el.innerHTML = entries.map(([cat, amt]) => {
-      const pct = total ? Math.round((amt / total) * 100) : 0;
-      return `<div class="bar-item">
-        <div class="bar-top"><span>${escHtml(cat)} <small style="color:var(--muted)">(${pct}%)</small></span><strong>${fmtMoney(amt)}</strong></div>
-        <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${color};"></div></div>
-      </div>`;
-    }).join('');
-  }
-
-  // Account Manager inside Settings
-  function renderAccountManager() {
-    const counts = {};
-    for (const t of state.transactions) {
-      if (t.account) counts[t.account] = (counts[t.account] || 0) + 1;
-      if (t.toAccount) counts[t.toAccount] = (counts[t.toAccount] || 0) + 1;
-    }
-
-    const listEl = $('accountManagerList');
-    if (!state.accounts.length) {
-      listEl.innerHTML = '<div style="padding:10px; font-size:12px; color:var(--muted);">No accounts yet.</div>';
-      return;
-    }
-
-    listEl.innerHTML = state.accounts.map((acc, idx) => {
-      const cnt = counts[acc] || 0;
-      return `<div class="acc-mgr-item" data-idx="${idx}">
-        <div class="acc-mgr-name" title="${escHtml(acc)}">
-          ${escHtml(acc)} <span class="acc-mgr-cnt">(${cnt})</span>
-        </div>
-        <div class="acc-mgr-actions">
-          <button type="button" class="mini-btn" data-act="up" ${idx === 0 ? 'disabled style="opacity:0.4"' : ''} title="Move Up">↑</button>
-          <button type="button" class="mini-btn" data-act="down" ${idx === state.accounts.length - 1 ? 'disabled style="opacity:0.4"' : ''} title="Move Down">↓</button>
-          <button type="button" class="mini-btn" data-act="rename" title="Rename / Merge">✎</button>
-          <button type="button" class="mini-btn danger" data-act="del" title="Delete Account">🗑</button>
-        </div>
-      </div>`;
     }).join('');
 
-    listEl.querySelectorAll('.acc-mgr-item').forEach(row => {
-      const idx = Number(row.dataset.idx);
-      const accName = state.accounts[idx];
-      row.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const act = btn.dataset.act;
-          if (act === 'up' && idx > 0) {
-            [state.accounts[idx - 1], state.accounts[idx]] = [state.accounts[idx], state.accounts[idx - 1]];
-            afterAccountChange();
-          } else if (act === 'down' && idx < state.accounts.length - 1) {
-            [state.accounts[idx + 1], state.accounts[idx]] = [state.accounts[idx], state.accounts[idx + 1]];
-            afterAccountChange();
-          } else if (act === 'rename') {
-            const next = prompt('Account ka naya naam (existing naam likhne par dono merge ho jayenge):', accName);
-            if (!next || !next.trim() || next.trim() === accName) return;
-            const clean = next.trim();
-            for (const t of state.transactions) {
-              let changed = false;
-              if (t.account === accName) { t.account = clean; changed = true; }
-              if (t.toAccount === accName) { t.toAccount = clean; changed = true; }
-              if (changed) t.updatedAt = Date.now();
-            }
-            state.deletedAccounts[accName] = Date.now();
-            delete state.deletedAccounts[clean];
-            if (state.accounts.includes(clean)) {
-              state.accounts.splice(idx, 1);
-              toast(`Merged into "${clean}"`);
-            } else {
-              state.accounts[idx] = clean;
-              toast('Account renamed');
-            }
-            afterAccountChange();
-          } else if (act === 'del') {
-            const cnt = counts[accName] || 0;
-            if (cnt > 0) {
-              if (!confirm(`"${accName}" me ${cnt} transactions hain. Account aur uske saare ${cnt} transactions delete karne hain?\n\n(Sirf account merge karna ho to Cancel karke ✎ Rename dabayein)`)) return;
-              const nowTs = Date.now();
-              state.transactions = state.transactions.filter(t => {
-                if (t.account === accName || t.toAccount === accName) {
-                  state.deletedIds[t.id] = nowTs;
-                  return false;
-                }
-                return true;
-              });
-            }
-            state.accounts.splice(idx, 1);
-            state.deletedAccounts[accName] = Date.now();
-            afterAccountChange();
-            toast(`"${accName}" deleted`);
-          }
+    // Wire card actions & horizontal touch swipe
+    grid.querySelectorAll('.card-outer').forEach(outer => {
+      const vid = outer.dataset.vid;
+      const card = outer.querySelector('.card');
+
+      outer.querySelectorAll('[data-open]').forEach(el => {
+        el.addEventListener('click', () => openVideo(vid));
+      });
+      outer.querySelectorAll('[data-act]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          applyCardAction(vid, btn.dataset.act);
         });
+      });
+
+      // Touch swipe
+      let sx = 0, sy = 0, dx = 0, swiping = false;
+      card.addEventListener('touchstart', e => {
+        const t = e.touches[0];
+        sx = t.clientX; sy = t.clientY; dx = 0; swiping = false;
+        card.style.transition = 'none';
+      }, { passive: true });
+
+      card.addEventListener('touchmove', e => {
+        const t = e.touches[0];
+        const mx = t.clientX - sx;
+        const my = t.clientY - sy;
+        if (!swiping && Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.3) {
+          swiping = true;
+        }
+        if (swiping) {
+          dx = Math.max(-140, Math.min(140, mx));
+          card.style.transform = `translateX(${dx}px)`;
+        }
+      }, { passive: true });
+
+      card.addEventListener('touchend', () => {
+        card.style.transition = 'transform 0.18s ease';
+        card.style.transform = 'translateX(0)';
+        if (swiping && Math.abs(dx) > 78) {
+          const action = dx > 0 ? userState.prefs.swipeRight : userState.prefs.swipeLeft;
+          if (action && action !== 'none') applyCardAction(vid, action);
+        }
+        swiping = false;
       });
     });
   }
 
-  function afterAccountChange() {
-    renderAccountManager();
-    render();
-    scheduleSync();
-  }
+  function applyCardAction(vid, action) {
+    const prevWatched = userState.watched[vid];
+    const prevLater = userState.watchLater[vid];
+    const prevIgnored = userState.ignored[vid];
 
-  // Modal Helpers
-  function openModal(id) { $(id).classList.add('open'); }
-  function closeModal(id) { $(id).classList.remove('open'); }
-
-  function setTxType(type) {
-    activeTxType = type;
-    document.querySelectorAll('.type-opt').forEach(btn => {
-      btn.className = 'type-opt';
-      if (btn.dataset.txtype === type) {
-        btn.classList.add(type === 'expense' ? 'active-exp' : type === 'income' ? 'active-inc' : 'active-trf');
-      }
-    });
-    const isTrf = type === 'transfer';
-    $('toAccountWrap').style.display = isTrf ? 'block' : 'none';
-    $('catWrap').style.display = isTrf ? 'none' : 'block';
-    $('subcatWrap').style.display = isTrf ? 'none' : 'block';
-    $('lblAccount').textContent = isTrf ? 'From Account' : 'Account';
-    updateCategoryDatalist();
-  }
-
-  function openTxModal(editId = null) {
-    const form = $('txForm');
-    form.reset();
-    $('txId').value = '';
-    $('btnDeleteTx').style.display = 'none';
-
-    if (editId) {
-      const tx = state.transactions.find(t => t.id === editId);
-      if (!tx) return;
-      $('txModalTitle').textContent = 'Edit Transaction';
-      $('txId').value = tx.id;
-      setTxType(tx.type || 'expense');
-      $('txAmount').value = tx.amount;
-      $('txDate').value = tx.date || toISODate(new Date());
-      $('txAccount').value = tx.account || '';
-      $('txToAccount').value = tx.toAccount || '';
-      $('txCategory').value = tx.category || '';
-      $('txSubcategory').value = tx.subcategory || '';
-      $('txPayment').value = tx.paymentMethod || '';
-      $('txPayee').value = tx.payee || '';
-      $('txDesc').value = tx.description || '';
-      $('txStatus').value = tx.status === 'Uncleared' ? 'Cleared' : (tx.status || 'Cleared');
-      $('txTag').value = tx.tag || '';
-      $('btnDeleteTx').style.display = 'block';
-    } else {
-      $('txModalTitle').textContent = 'Add Transaction';
-      setTxType('expense');
-      $('txDate').value = period.mode === 'day' ? period.dayISO : toISODate(new Date());
-      const curAcc = $('accountFilter').value;
-      $('txAccount').value = curAcc !== 'ALL' ? curAcc : (state.accounts[0] || 'Cash');
-    }
-    openModal('txModal');
-    setTimeout(() => $('txAmount').focus(), 100);
-  }
-
-  function parseCSVText(text) {
-    const clean = text.replace(/^\uFEFF/, '');
-    const firstLine = clean.split(/\r?\n/)[0] || '';
-    const semiCount = (firstLine.match(/;/g) || []).length;
-    const commaCount = (firstLine.match(/,/g) || []).length;
-    const delim = semiCount > commaCount ? ';' : ',';
-
-    const rows = [];
-    let row = [], field = '', inQuotes = false;
-    for (let i = 0; i < clean.length; i++) {
-      const ch = clean[i];
-      if (inQuotes) {
-        if (ch === '"' && clean[i + 1] === '"') { field += '"'; i++; }
-        else if (ch === '"') inQuotes = false;
-        else field += ch;
-      } else {
-        if (ch === '"') inQuotes = true;
-        else if (ch === delim) { row.push(field.trim()); field = ''; }
-        else if (ch === '\r' || ch === '\n') {
-          if (ch === '\r' && clean[i + 1] === '\n') i++;
-          row.push(field.trim());
-          if (row.some(v => v !== '')) rows.push(row);
-          row = []; field = '';
-        } else field += ch;
-      }
-    }
-    if (field.length || row.length) {
-      row.push(field.trim());
-      if (row.some(v => v !== '')) rows.push(row);
-    }
-    return { delim, rows };
-  }
-
-  function detectDateOrder(dateStrings) {
-    for (const s of dateStrings) {
-      const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-      if (!m) continue;
-      const a = Number(m[1]), b = Number(m[2]);
-      if (a > 12) return 'DMY';
-      if (b > 12) return 'MDY';
-    }
-    return 'DMY';
-  }
-
-  function normalizeDate(str, order = 'DMY') {
-    if (!str) return toISODate(new Date());
-    const s = str.trim().split(' ')[0];
-    let m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
-    if (m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
-    m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-    if (m) {
-      let y = m[3].length === 2 ? '20' + m[3] : m[3];
-      let d = order === 'DMY' ? m[1] : m[2];
-      let mo = order === 'DMY' ? m[2] : m[1];
-      return `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`;
-    }
-    const parsed = new Date(str);
-    if (!isNaN(parsed)) return toISODate(parsed);
-    return toISODate(new Date());
-  }
-
-  function txFingerprint(tx) {
-    return [
-      tx.date,
-      tx.type,
-      Number(tx.amount).toFixed(2),
-      (tx.account || '').toLowerCase(),
-      (tx.toAccount || '').toLowerCase(),
-      (tx.category || '').toLowerCase(),
-      (tx.description || '').toLowerCase(),
-      (tx.payee || '').toLowerCase()
-    ].join('|');
-  }
-
-  async function handleCsvFiles(files) {
-    const rawParsed = [];
-    let totalFound = 0, delims = new Set();
-
-    for (const file of files) {
-      const text = await file.text();
-      const { delim, rows } = parseCSVText(text);
-      delims.add(delim === ';' ? 'Semicolon (;)' : 'Comma (,)');
-      if (rows.length < 2) continue;
-
-      const headers = rows[0].map(h => h.toLowerCase().replace(/\s+/g, ' ').trim());
-      const col = (...names) => headers.findIndex(h => names.some(n => h === n || h.includes(n)));
-
-      const iDate = col('date');
-      const iAmt  = col('amount', 'value');
-      const iType = col('type');
-      const iCat  = col('category');
-      const iSub  = col('subcategory', 'sub-category', 'sub category');
-      const iAcc  = col('account');
-      const iPM   = col('payment method', 'payment', 'method', 'mode');
-      const iPay  = col('payee/payer', 'payee', 'payer', 'merchant');
-      const iDesc = col('description', 'note', 'memo', 'remark');
-      const iStat = col('status');
-      const iTag  = col('tag');
-      const iRef  = col('ref', 'check');
-
-      const dataRows = rows.slice(1);
-      const dateOrder = detectDateOrder(dataRows.map(r => iDate >= 0 ? r[iDate] || '' : ''));
-      const rawAmts = dataRows.map(r => parseFloat((r[iAmt] || '0').replace(/[^0-9.\-]/g, '')) || 0);
-      const hasNegatives = rawAmts.some(a => a < 0);
-      const fallbackAcc = file.name.replace(/\.csv$/i, '').replace(/[_-]+/g, ' ').trim() || 'Main Account';
-
-      dataRows.forEach((r, idx) => {
-        const rawAmt = rawAmts[idx];
-        if (!rawAmt) return;
-        totalFound++;
-
-        let cat = iCat >= 0 ? (r[iCat] || '') : '';
-        let sub = iSub >= 0 ? (r[iSub] || '') : '';
-        if (!sub && cat.includes(':')) {
-          const parts = cat.split(':');
-          cat = parts[0].trim();
-          sub = parts.slice(1).join(':').trim();
-        }
-
-        const rawType = (iType >= 0 ? (r[iType] || '') : '').toLowerCase();
-        const catLow = cat.toLowerCase();
-        let type = 'expense';
-
-        if (rawType.includes('income') || rawType.includes('credit')) type = 'income';
-        else if (rawType.includes('transfer')) type = 'transfer';
-        else if (rawType.includes('expense') || rawType.includes('debit')) type = 'expense';
-        else if (rawAmt < 0) type = 'expense';
-        else if (catLow === 'income' || catLow.startsWith('income') || catLow === 'salary') type = 'income';
-        else if (hasNegatives && rawAmt > 0) type = 'income';
-
-        if (type === 'income' && catLow === 'income' && sub) {
-          cat = sub; sub = '';
-        }
-
-        rawParsed.push({
-          id: 'imp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7),
-          type,
-          date: normalizeDate(iDate >= 0 ? r[iDate] : '', dateOrder),
-          amount: Math.abs(rawAmt),
-          category: cat || (type === 'income' ? 'Income' : 'Other'),
-          subcategory: sub,
-          account: (iAcc >= 0 && r[iAcc]) ? r[iAcc] : fallbackAcc,
-          toAccount: '',
-          paymentMethod: iPM >= 0 ? (r[iPM] || '') : '',
-          payee: iPay >= 0 ? (r[iPay] || '') : '',
-          description: iDesc >= 0 ? (r[iDesc] || '') : '',
-          status: (iStat >= 0 && r[iStat]) ? r[iStat] : 'Cleared',
-          tag: iTag >= 0 ? (r[iTag] || '') : '',
-          ref: iRef >= 0 ? (r[iRef] || '') : '',
-          updatedAt: Date.now()
-        });
-      });
-    }
-
-    const normalized = normalizeTransfers(rawParsed);
-    const existingSet = new Set(state.transactions.map(txFingerprint));
-    pendingCsvRows = [];
-    let dupes = 0;
-
-    for (const tx of normalized) {
-      const fp = txFingerprint(tx);
-      if (existingSet.has(fp)) dupes++;
+    if (action === 'later') {
+      if (userState.watchLater[vid]) delete userState.watchLater[vid];
+      else userState.watchLater[vid] = Date.now();
+    } else if (action === 'watched') {
+      if (userState.watched[vid]) delete userState.watched[vid];
       else {
-        existingSet.add(fp);
-        pendingCsvRows.push(tx);
+        userState.watched[vid] = Date.now();
+        userState.watchHistory[vid] = Date.now();
       }
+    } else if (action === 'ignore') {
+      if (userState.ignored[vid]) delete userState.ignored[vid];
+      else userState.ignored[vid] = Date.now();
     }
 
-    const box = $('csvPreview');
-    box.style.display = 'block';
-    box.innerHTML = `
-      <b>Files scanned:</b> ${files.length} (${Array.from(delims).join(', ')})<br>
-      <b>Raw rows found:</b> ${totalFound}<br>
-      <b>New clean records to import:</b> <span style="color:var(--green);font-weight:700;">${pendingCsvRows.length}</span><br>
-      <b>Duplicates skipped:</b> ${dupes}
-    `;
-    $('csvImportActions').style.display = pendingCsvRows.length ? 'flex' : 'none';
+    renderAll();
+    scheduleSync(false);
+
+    toast(`Updated (${action})`, () => {
+      if (prevWatched) userState.watched[vid] = prevWatched; else delete userState.watched[vid];
+      if (prevLater) userState.watchLater[vid] = prevLater; else delete userState.watchLater[vid];
+      if (prevIgnored) userState.ignored[vid] = prevIgnored; else delete userState.ignored[vid];
+      renderAll();
+      scheduleSync(false);
+    });
   }
 
-  function downloadOrShare(filename, content, mime) {
-    if (window.AndroidApp && typeof window.AndroidApp.shareText === 'function') {
-      window.AndroidApp.shareText(filename, content);
+  function openVideo(vid) {
+    const v = videos.find(x => x.id === vid);
+    if (!v) return;
+    userState.watched[vid] = Date.now();
+    userState.watchHistory[vid] = Date.now();
+    renderAll();
+    scheduleSync(false);
+
+    if (v.isShort) {
+      openShortsPlayer(vid);
+    } else {
+      window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(vid)}`, '_blank', 'noopener');
+    }
+  }
+
+  // Shorts Player
+  function openShortsPlayer(startVid = null) {
+    const filtered = getFilteredVideos().filter(v => v.isShort);
+    shortsQueue = filtered.length ? filtered : videos.filter(v => v.isShort);
+    if (!shortsQueue.length) {
+      toast('Is filter me koi Shorts nahi hain');
       return;
     }
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    shortsIdx = startVid ? Math.max(0, shortsQueue.findIndex(v => v.id === startVid)) : 0;
+    $('shortsModal').classList.add('open');
+    loadShortAt(shortsIdx);
   }
 
-  function exportCSV() {
-    const header = ['Date','Type','Amount','Category','Subcategory','Account','To Account','Payment Method','Payee/Payer','Description','Status','Tag'];
-    const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const lines = [header.join(',')];
-    for (const t of state.transactions) {
-      const signedAmt = t.type === 'expense' ? -Math.abs(t.amount) : Math.abs(t.amount);
-      lines.push([t.date, t.type, signedAmt, t.category, t.subcategory, t.account, t.toAccount, t.paymentMethod, t.payee, t.description, t.status, t.tag].map(esc).join(','));
-    }
-    downloadOrShare(`expenses_${toISODate(new Date())}.csv`, lines.join('\n'), 'text/csv;charset=utf-8');
-    toast('CSV exported');
+  function loadShortAt(idx) {
+    if (!shortsQueue.length) return;
+    shortsIdx = (idx + shortsQueue.length) % shortsQueue.length;
+    const v = shortsQueue[shortsIdx];
+    userState.watched[v.id] = Date.now();
+    userState.watchHistory[v.id] = Date.now();
+    scheduleSync(false);
+
+    $('shortsIframe').src = `https://www.youtube.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0&loop=1&playlist=${encodeURIComponent(v.id)}`;
+    $('shortsCounter').textContent = `${shortsIdx + 1} / ${shortsQueue.length}`;
+    $('shTitle').textContent = v.title;
+    $('shMeta').textContent = `${getChannelTitle(v)} · ${getVideoCategory(v)}`;
+    $('shLater').classList.toggle('active', Boolean(userState.watchLater[v.id]));
   }
 
-  // Period Navigation Events
-  $('periodMode').addEventListener('change', e => {
-    period.mode = e.target.value;
-    render();
+  function closeShortsPlayer() {
+    $('shortsModal').classList.remove('open');
+    $('shortsIframe').src = '';
+    renderAll();
+  }
+
+  $('btnLaunchShorts').addEventListener('click', () => openShortsPlayer(null));
+  $('btnCloseShorts').addEventListener('click', closeShortsPlayer);
+  $('shPrev').addEventListener('click', () => loadShortAt(shortsIdx - 1));
+  $('shNext').addEventListener('click', () => loadShortAt(shortsIdx + 1));
+  $('shLater').addEventListener('click', () => {
+    const v = shortsQueue[shortsIdx];
+    if (!v) return;
+    applyCardAction(v.id, 'later');
+    $('shLater').classList.toggle('active', Boolean(userState.watchLater[v.id]));
+  });
+  $('shIgnore').addEventListener('click', () => {
+    const v = shortsQueue[shortsIdx];
+    if (!v) return;
+    applyCardAction(v.id, 'ignore');
+    loadShortAt(shortsIdx + 1);
+  });
+  $('shOpenYT').addEventListener('click', () => {
+    const v = shortsQueue[shortsIdx];
+    if (v) window.open(`https://www.youtube.com/shorts/${encodeURIComponent(v.id)}`, '_blank', 'noopener');
   });
 
-  $('prevPeriod').addEventListener('click', () => {
-    if (period.mode === 'month') {
-      period.month--;
-      if (period.month < 0) { period.month = 11; period.year--; }
-    } else if (period.mode === 'week') {
-      const d = parseISODate(period.weekStart);
-      d.setDate(d.getDate() - 7);
-      period.weekStart = toISODate(d);
-    } else if (period.mode === 'day') {
-      const d = parseISODate(period.dayISO);
-      d.setDate(d.getDate() - 1);
-      period.dayISO = toISODate(d);
+  $('btnUnlockControls').addEventListener('click', () => {
+    const shield = $('shortsShield');
+    shield.classList.add('unlocked');
+    $('btnUnlockControls').textContent = '🎛 Unlocked (5s)';
+    clearTimeout(unlockTimer);
+    unlockTimer = setTimeout(() => {
+      shield.classList.remove('unlocked');
+      $('btnUnlockControls').textContent = '🎛 Controls (5s)';
+    }, 5000);
+  });
+
+  // Vertical swipe on Shorts shield
+  let shStartY = 0;
+  $('shortsShield').addEventListener('touchstart', e => {
+    shStartY = e.touches[0].clientY;
+  }, { passive: true });
+  $('shortsShield').addEventListener('touchend', e => {
+    const dy = e.changedTouches[0].clientY - shStartY;
+    if (Math.abs(dy) > 48) {
+      if (dy < 0) loadShortAt(shortsIdx + 1);
+      else loadShortAt(shortsIdx - 1);
     }
-    render();
   });
 
-  $('nextPeriod').addEventListener('click', () => {
-    if (period.mode === 'month') {
-      period.month++;
-      if (period.month > 11) { period.month = 0; period.year++; }
-    } else if (period.mode === 'week') {
-      const d = parseISODate(period.weekStart);
-      d.setDate(d.getDate() + 7);
-      period.weekStart = toISODate(d);
-    } else if (period.mode === 'day') {
-      const d = parseISODate(period.dayISO);
-      d.setDate(d.getDate() + 1);
-      period.dayISO = toISODate(d);
-    }
-    render();
+  // Drawer & Edge Swipe
+  function openDrawer() {
+    $('drawer').classList.add('open');
+    $('drawerBackdrop').classList.add('open');
+  }
+  function closeDrawer() {
+    $('drawer').classList.remove('open');
+    $('drawerBackdrop').classList.remove('open');
+  }
+  $('btnDrawer').addEventListener('click', openDrawer);
+  $('btnCloseDrawer').addEventListener('click', closeDrawer);
+  $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+  let edgeX = 999;
+  document.addEventListener('touchstart', e => {
+    edgeX = e.touches[0].clientX;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (edgeX < 24 && e.changedTouches[0].clientX - edgeX > 65) openDrawer();
   });
 
-  $('dayPickerInput').addEventListener('change', e => {
-    if (e.target.value) {
-      period.dayISO = e.target.value;
-      render();
-    }
-  });
-
-  $('rangeStart').addEventListener('change', e => {
-    period.rangeStart = e.target.value;
-    render();
-  });
-  $('rangeEnd').addEventListener('change', e => {
-    period.rangeEnd = e.target.value;
-    render();
-  });
-
-  $('accountFilter').addEventListener('change', render);
-  $('typeFilter').addEventListener('change', renderTxList);
-  $('catFilter').addEventListener('change', renderTxList);
-  $('searchInput').addEventListener('input', renderTxList);
-
-  document.querySelectorAll('.tab-btn').forEach(btn => {
+  document.querySelectorAll('.drawer-item[data-view]').forEach(btn => {
     btn.addEventListener('click', () => {
-      activeTab = btn.dataset.tab;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
-      $('tabTx').style.display = activeTab === 'tx' ? 'block' : 'none';
-      $('tabSummary').style.display = activeTab === 'summary' ? 'block' : 'none';
-      render();
+      ui.view = btn.dataset.view;
+      ui.category = 'ALL';
+      ui.channel = 'ALL';
+      closeDrawer();
+      renderAll();
     });
   });
 
-  document.querySelectorAll('.type-opt').forEach(btn => {
-    btn.addEventListener('click', () => setTxType(btn.dataset.txtype));
+  $('chkHideWatched').addEventListener('change', e => {
+    userState.prefs.hideWatched = e.target.checked;
+    renderAll();
+    scheduleSync(false);
+  });
+  $('chkHideIgnored').addEventListener('change', e => {
+    userState.prefs.hideIgnored = e.target.checked;
+    renderAll();
+    scheduleSync(false);
+  });
+
+  // Header Controls
+  $('searchInput').addEventListener('input', e => { ui.search = e.target.value; renderAll(); });
+  $('catSelect').addEventListener('change', e => { ui.category = e.target.value; ui.channel = 'ALL'; renderAll(); });
+  $('chanSelect').addEventListener('change', e => { ui.channel = e.target.value; renderAll(); });
+
+  document.querySelectorAll('#typeTabs .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ui.contentType = btn.dataset.ctype;
+      document.querySelectorAll('#typeTabs .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderAll();
+    });
+  });
+
+  $('btnBulkAction').addEventListener('click', () => {
+    if (ui.view === 'history') {
+      if (!confirm('Clear watch history?')) return;
+      userState.watchHistory = {};
+      renderAll();
+      scheduleSync(false);
+      toast('History cleared');
+    } else {
+      const list = getFilteredVideos();
+      const now = Date.now();
+      list.forEach(v => {
+        userState.watched[v.id] = now;
+        userState.watchHistory[v.id] = now;
+      });
+      renderAll();
+      scheduleSync(false);
+      toast(`${list.length} marked watched`);
+    }
+  });
+
+  $('btnSync').addEventListener('click', () => pushToGitHub(false));
+  $('btnRefresh').addEventListener('click', triggerFeedWorkflow);
+
+  // Manage Channels (with Duplicate Prevention)
+  function normHandleOrId(raw) {
+    const s = raw.trim();
+    const uc = s.match(/(UC[\w-]{22})/);
+    if (uc) return { ucId: uc[1], handle: '', cleanUrl: `https://www.youtube.com/channel/${uc[1]}` };
+    const h = s.match(/@([\w.-]+)/);
+    if (h) return { ucId: '', handle: '@' + h[1].toLowerCase(), cleanUrl: `https://www.youtube.com/@${h[1]}` };
+    return { ucId: '', handle: '', cleanUrl: s };
+  }
+
+  async function checkDuplicateChannel() {
+    const raw = $('chInputUrl').value.trim();
+    if (!raw) {
+      matchedChannelId = null;
+      $('btnSaveChannel').textContent = 'Add Channel';
+      return;
+    }
+    const { ucId, handle, cleanUrl } = normHandleOrId(raw);
+    let found = channels.find(c =>
+      (ucId && c.id === ucId) ||
+      (handle && (c.url || '').toLowerCase().includes(handle)) ||
+      (c.url || '').toLowerCase() === cleanUrl.toLowerCase()
+    );
+
+    if (!found && cleanUrl.startsWith('http')) {
+      try {
+        const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(cleanUrl)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const author = (data.author_name || '').trim();
+          if (author) {
+            if (!$('chInputName').value.trim()) $('chInputName').value = author;
+            found = channels.find(c => c.title.toLowerCase() === author.toLowerCase());
+          }
+        }
+      } catch {}
+    }
+
+    if (found) {
+      matchedChannelId = found.id;
+      $('btnSaveChannel').textContent = 'Update Existing';
+      if (!$('chInputName').value.trim()) $('chInputName').value = found.title;
+      if (!$('chInputCat').value.trim()) $('chInputCat').value = found.category;
+    } else {
+      matchedChannelId = null;
+      $('btnSaveChannel').textContent = 'Add Channel';
+    }
+  }
+
+  $('chInputUrl').addEventListener('blur', checkDuplicateChannel);
+
+  function renderChannelManager() {
+    $('chModalCount').textContent = channels.length;
+    $('channelListBox').innerHTML = channels.map((c, i) => `
+      <div class="list-row">
+        <div style="min-width:0; flex:1;">
+          <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.title)}</div>
+          <div style="font-size:11px; color:var(--muted);">${esc(c.category || 'General')} · ${esc(c.id)}</div>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="mini-btn" data-cact="up" data-idx="${i}">↑</button>
+          <button class="mini-btn" data-cact="down" data-idx="${i}">↓</button>
+          <button class="mini-btn" data-cact="edit" data-idx="${i}">✎</button>
+          <button class="mini-btn" data-cact="del" data-idx="${i}" style="color:var(--primary);">🗑</button>
+        </div>
+      </div>
+    `).join('');
+
+    $('channelListBox').querySelectorAll('[data-cact]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.idx);
+        const act = btn.dataset.cact;
+        if (act === 'up' && idx > 0) {
+          [channels[idx - 1], channels[idx]] = [channels[idx], channels[idx - 1]];
+        } else if (act === 'down' && idx < channels.length - 1) {
+          [channels[idx + 1], channels[idx]] = [channels[idx], channels[idx + 1]];
+        } else if (act === 'edit') {
+          const c = channels[idx];
+          matchedChannelId = c.id;
+          $('chInputUrl').value = c.url || c.id;
+          $('chInputName').value = c.title;
+          $('chInputCat').value = c.category || 'General';
+          $('btnSaveChannel').textContent = 'Update Existing';
+          $('btnCancelEditCh').style.display = 'inline-block';
+          return;
+        } else if (act === 'del') {
+          if (!confirm(`Remove "${channels[idx].title}"?`)) return;
+          channels.splice(idx, 1);
+        }
+        userState.channelOrder = channels.map(c => c.id);
+        renderChannelManager();
+        renderAll();
+        scheduleSync(true);
+      });
+    });
+  }
+
+  $('btnSaveChannel').addEventListener('click', async () => {
+    await checkDuplicateChannel();
+    const raw = $('chInputUrl').value.trim();
+    const name = $('chInputName').value.trim();
+    const cat = $('chInputCat').value.trim() || 'General';
+    if (!raw && !matchedChannelId) return toast('Enter channel URL or ID');
+
+    delete userState.deletedCats[cat];
+
+    if (matchedChannelId) {
+      const c = channels.find(x => x.id === matchedChannelId);
+      if (c) {
+        if (name) { c.title = name; userState.channelNames[c.id] = name; }
+        c.category = cat;
+        userState.channelCatMap[c.id] = cat;
+      }
+      toast('Channel updated');
+    } else {
+      const { ucId, cleanUrl } = normHandleOrId(raw);
+      const id = ucId || ('ch_' + Date.now().toString(36));
+      const title = name || raw;
+      channels.unshift({ id, title, url: cleanUrl, category: cat });
+      userState.channelNames[id] = title;
+      userState.channelCatMap[id] = cat;
+      toast('Channel added');
+    }
+
+    matchedChannelId = null;
+    $('chInputUrl').value = '';
+    $('chInputName').value = '';
+    $('chInputCat').value = '';
+    $('btnSaveChannel').textContent = 'Add Channel';
+    $('btnCancelEditCh').style.display = 'none';
+    userState.channelOrder = channels.map(c => c.id);
+    renderChannelManager();
+    renderAll();
+    scheduleSync(true);
+  });
+
+  $('btnCancelEditCh').addEventListener('click', () => {
+    matchedChannelId = null;
+    $('chInputUrl').value = '';
+    $('chInputName').value = '';
+    $('chInputCat').value = '';
+    $('btnSaveChannel').textContent = 'Add Channel';
+    $('btnCancelEditCh').style.display = 'none';
+  });
+
+  // Settings Modal
+  function renderCategoryOrganizer() {
+    const cats = getOrderedCategories();
+    $('catOrganizeList').innerHTML = cats.map((c, i) => `
+      <div class="list-row">
+        <span style="font-weight:600;">${esc(c)}</span>
+        <div style="display:flex; gap:4px;">
+          <button class="mini-btn" data-catact="up" data-idx="${i}">↑</button>
+          <button class="mini-btn" data-catact="down" data-idx="${i}">↓</button>
+          ${c !== 'General' ? `<button class="mini-btn" data-catact="del" data-idx="${i}" style="color:var(--primary);">🗑</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    $('catOrganizeList').querySelectorAll('[data-catact]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const list = getOrderedCategories();
+        const idx = Number(btn.dataset.idx);
+        const act = btn.dataset.catact;
+        if (act === 'up' && idx > 0) {
+          [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]];
+          userState.catOrder = list;
+        } else if (act === 'down' && idx < list.length - 1) {
+          [list[idx + 1], list[idx]] = [list[idx], list[idx + 1]];
+          userState.catOrder = list;
+        } else if (act === 'del') {
+          const target = list[idx];
+          if (!confirm(`Delete category "${target}"? Videos will move to General.`)) return;
+          userState.deletedCats[target] = Date.now();
+          for (const [vid, cat] of Object.entries(userState.videoCatMap)) {
+            if (cat === target) delete userState.videoCatMap[vid];
+          }
+          channels.forEach(ch => {
+            if (ch.category === target) {
+              ch.category = 'General';
+              userState.channelCatMap[ch.id] = 'General';
+            }
+          });
+        }
+        renderCategoryOrganizer();
+        renderAll();
+        scheduleSync(true);
+      });
+    });
+  }
+
+  function openSettingsModal() {
+    closeDrawer();
+    $('cfgToken').value = getToken();
+    $('cfgDensity').value = userState.prefs.density || 'comfortable';
+    $('cfgSwipeRight').value = userState.prefs.swipeRight || 'later';
+    $('cfgSwipeLeft').value = userState.prefs.swipeLeft || 'ignore';
+    renderCategoryOrganizer();
+    $('settingsModal').classList.add('open');
+  }
+
+  $('btnSettings').addEventListener('click', openSettingsModal);
+  $('navSettings').addEventListener('click', openSettingsModal);
+  $('navManageChannels').addEventListener('click', () => {
+    closeDrawer();
+    renderChannelManager();
+    $('channelsModal').classList.add('open');
   });
 
   document.querySelectorAll('[data-close]').forEach(btn => {
-    btn.addEventListener('click', () => closeModal(btn.dataset.close));
-  });
-  document.querySelectorAll('.modal-bg').forEach(bg => {
-    bg.addEventListener('click', e => { if (e.target === bg) bg.classList.remove('open'); });
+    btn.addEventListener('click', () => $(btn.dataset.close).classList.remove('open'));
   });
 
-  $('btnAdd').addEventListener('click', () => openTxModal(null));
-  $('btnSync').addEventListener('click', () => syncWithGitHub(true));
-
-  function openSettings() {
-    renderAccountManager();
-    $('cfgOwner').value = cfg.owner || 'Ansaridata';
-    $('cfgRepo').value = cfg.repo || 'expense-data';
-    $('cfgPath').value = cfg.path || 'expenses.json';
-    $('cfgCurrency').value = state.currency || '₹';
-    $('cfgToken').value = cfg.token || '';
-    $('csvPreview').style.display = 'none';
-    $('csvImportActions').style.display = 'none';
-    $('csvFileInput').value = '';
-    openModal('settingsModal');
-  }
-  $('btnSettings').addEventListener('click', openSettings);
-  $('btnBannerSetup').addEventListener('click', openSettings);
-
-  // Account Manager Buttons
-  $('btnSortAccounts').addEventListener('click', () => {
-    state.accounts.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
-    afterAccountChange();
-    toast('Accounts sorted 1–9 / A–Z');
+  $('btnSaveToken').addEventListener('click', async () => {
+    setToken($('cfgToken').value);
+    $('settingsModal').classList.remove('open');
+    await loadFeedData();
+    await pushToGitHub(false);
+    toast('Settings saved');
   });
 
-  $('btnAddAccount').addEventListener('click', () => {
-    const inp = $('newAccountInput');
-    const name = inp.value.trim();
-    if (!name) return;
-    delete state.deletedAccounts[name];
-    if (!state.accounts.includes(name)) {
-      state.accounts.push(name);
-      inp.value = '';
-      afterAccountChange();
-      toast('Account added');
-    } else {
-      toast('Ye account pehle se hai');
-    }
-  });
-
-  $('txForm').addEventListener('submit', e => {
-    e.preventDefault();
-    const id = $('txId').value || ('tx_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
-    const tx = {
-      id,
-      type: activeTxType,
-      date: $('txDate').value || toISODate(new Date()),
-      amount: Math.abs(parseFloat($('txAmount').value) || 0),
-      account: $('txAccount').value.trim() || 'Cash',
-      toAccount: activeTxType === 'transfer' ? $('txToAccount').value.trim() : '',
-      category: activeTxType === 'transfer' ? 'Transfer' : ($('txCategory').value.trim() || 'Other'),
-      subcategory: activeTxType === 'transfer' ? '' : $('txSubcategory').value.trim(),
-      paymentMethod: $('txPayment').value.trim(),
-      payee: $('txPayee').value.trim(),
-      description: $('txDesc').value.trim(),
-      status: $('txStatus').value || 'Cleared',
-      tag: $('txTag').value.trim(),
-      updatedAt: Date.now()
-    };
-    if (!tx.amount) return toast('Amount enter karein');
-
-    ensureMetaFromTx(tx);
-    const idx = state.transactions.findIndex(t => t.id === id);
-    if (idx >= 0) state.transactions[idx] = tx;
-    else state.transactions.push(tx);
-
-    closeModal('txModal');
-    render();
-    scheduleSync();
-    toast(idx >= 0 ? 'Updated' : 'Saved');
-  });
-
-  $('btnDeleteTx').addEventListener('click', () => {
-    const id = $('txId').value;
-    if (!id || !confirm('Is transaction ko delete karna hai?')) return;
-    state.transactions = state.transactions.filter(t => t.id !== id);
-    state.deletedIds[id] = Date.now();
-    closeModal('txModal');
-    render();
-    scheduleSync();
-    toast('Deleted');
-  });
-
-  $('btnSaveSync').addEventListener('click', async () => {
-    cfg.owner = $('cfgOwner').value.trim() || 'Ansaridata';
-    cfg.repo = $('cfgRepo').value.trim() || 'expense-data';
-    cfg.path = $('cfgPath').value.trim() || 'expenses.json';
-    cfg.token = $('cfgToken').value.trim();
-    state.currency = $('cfgCurrency').value.trim() || '₹';
-    saveCfg();
-    saveLocal(true);
-    closeModal('settingsModal');
-    render();
-    await syncWithGitHub(true);
-    toast('Sync settings saved');
-  });
-
-  $('btnDisconnect').addEventListener('click', () => {
-    cfg.token = '';
-    saveCfg();
+  $('btnClearToken').addEventListener('click', () => {
+    setToken('');
     $('cfgToken').value = '';
-    remoteSha = null;
-    setSyncPill('Local');
-    render();
-    toast('Token cleared');
+    $('btnSync').style.display = 'none';
+    $('btnRefresh').style.display = 'none';
+    toast('Token cleared (Guest mode)');
   });
 
-  $('csvFileInput').addEventListener('change', e => {
-    if (e.target.files?.length) handleCsvFiles(Array.from(e.target.files));
+  $('cfgDensity').addEventListener('change', e => {
+    userState.prefs.density = e.target.value;
+    renderAll();
+    scheduleSync(false);
+  });
+  $('cfgSwipeRight').addEventListener('change', e => {
+    userState.prefs.swipeRight = e.target.value;
+    renderAll();
+    scheduleSync(false);
+  });
+  $('cfgSwipeLeft').addEventListener('change', e => {
+    userState.prefs.swipeLeft = e.target.value;
+    renderAll();
+    scheduleSync(false);
   });
 
-  $('btnConfirmCsv').addEventListener('click', () => {
-    if (!pendingCsvRows.length) return;
-    for (const tx of pendingCsvRows) {
-      ensureMetaFromTx(tx);
-      state.transactions.push(tx);
-    }
-    cleanUnusedAccounts();
-    const count = pendingCsvRows.length;
-    pendingCsvRows = [];
-    closeModal('settingsModal');
-    render();
-    scheduleSync();
-    toast(`${count} records imported!`);
+  // Export & Import Backup
+  $('btnExportBackup').addEventListener('click', () => {
+    const payload = { exportedAt: new Date().toISOString(), channels, userState };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `yt-feeds-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Backup exported');
   });
 
-  $('btnFixTransfers').addEventListener('click', () => {
-    const before = state.transactions.length;
-    state.transactions = normalizeTransfers(state.transactions, state.deletedIds);
-    cleanUnusedAccounts();
-    state.categories.expense = state.categories.expense.filter(c => c.toLowerCase() !== 'account transfer');
-    state.categories.income = state.categories.income.filter(c => c.toLowerCase() !== 'account transfer');
-    const mergedCount = before - state.transactions.length;
-    renderAccountManager();
-    render();
-    scheduleSync();
-    toast(`Done! ${mergedCount} transfers merged & unused accounts removed`);
-  });
-
-  $('btnExportCsv').addEventListener('click', exportCSV);
-  $('btnExportJson').addEventListener('click', () => {
-    downloadOrShare(`expense_backup_${toISODate(new Date())}.json`, JSON.stringify(state, null, 2), 'application/json');
-    toast('JSON backup exported');
-  });
-
-  $('btnImportJsonTrigger').addEventListener('click', () => $('jsonFileInput').click());
-  $('jsonFileInput').addEventListener('change', async e => {
+  $('btnImportBackup').addEventListener('click', () => $('importFileInput').click());
+  $('importFileInput').addEventListener('change', async e => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const incoming = JSON.parse(await file.text());
-      state = mergeData(state, incoming);
-      state.transactions = normalizeTransfers(state.transactions, state.deletedIds);
-      cleanUnusedAccounts();
-      renderAccountManager();
-      render();
-      scheduleSync();
-      closeModal('settingsModal');
-      toast('JSON backup merged');
+      const data = JSON.parse(await file.text());
+      if (data.userState) {
+        userState = Object.assign(defaultState(), userState, data.userState);
+      }
+      if (Array.isArray(data.channels)) {
+        const existing = new Set(channels.map(c => c.id));
+        for (const c of data.channels) {
+          if (c.id && !existing.has(c.id)) channels.push(c);
+        }
+      }
+      applyChannelOrder();
+      renderAll();
+      scheduleSync(true);
+      $('settingsModal').classList.remove('open');
+      toast('Backup imported & synced');
     } catch {
-      toast('Invalid JSON file');
+      toast('Invalid backup file');
     }
     e.target.value = '';
   });
 
-  render();
-  if (cfg.token) syncWithGitHub(true);
+  loadFeedData();
 })();
 </script>
 </body>
