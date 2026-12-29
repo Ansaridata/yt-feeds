@@ -2,1723 +2,275 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>YT Feeds</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#ffffff" />
-  <style>
-    :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #64748b;
-      --primary: #dc2626;
-      --primary-soft: #fee2e2;
-      --blue: #0284c7;
-      --blue-soft: #e0f2fe;
-      --green: #16a34a;
-      --green-soft: #dcfce7;
-      --radius: 12px;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.4;
-      overflow-x: hidden;
-    }
-    button, input, select { font: inherit; color: inherit; }
-    button { cursor: pointer; border: none; background: none; }
-
-    /* Sticky 3-Row Compact Header */
-    .header {
-      position: sticky; top: 0; z-index: 30;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-    }
-    .header-inner { max-width: 960px; margin: 0 auto; padding: 8px 12px; }
-
-    /* Row 1: Top Bar */
-    .h-row1 {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      margin-bottom: 8px;
-    }
-    .h-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-    .hamburger {
-      width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0;
-    }
-    .hamburger:active { background: #f1f5f9; }
-    .title-wrap { min-width: 0; }
-    .title-line { display: flex; align-items: center; gap: 6px; }
-    .title-line h1 {
-      font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .count-badge {
-      font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px;
-      background: var(--primary-soft); color: var(--primary); flex-shrink: 0;
-    }
-    .meta-sub {
-      font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .h-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
-    .act-btn {
-      height: 34px; padding: 0 9px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--surface); font-size: 12px; font-weight: 600;
-      display: inline-flex; align-items: center; gap: 4px;
-    }
-    .act-btn:active { background: #f1f5f9; }
-    .act-btn.ok { border-color: #bbf7d0; background: var(--green-soft); color: var(--green); }
-    .act-btn.busy { border-color: #bae6fd; background: var(--blue-soft); color: var(--blue); }
-
-    /* Row 2: Toolbar */
-    .h-row2 {
-      display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; margin-bottom: 8px;
-    }
-    @media (max-width: 540px) {
-      .h-row2 { grid-template-columns: 1fr 1fr; }
-      .h-row2 .search-box { grid-column: 1 / -1; }
-    }
-    .ctrl-input, .ctrl-select {
-      width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--border);
-      border-radius: 8px; background: var(--bg); font-size: 13px;
-    }
-    .ctrl-input:focus, .ctrl-select:focus { outline: none; border-color: var(--primary); background: var(--surface); }
-
-    /* Row 3: Quick Strip */
-    .h-row3 {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-    }
-    .seg-group {
-      display: inline-flex; background: var(--bg); border: 1px solid var(--border);
-      border-radius: 8px; padding: 2px;
-    }
-    .seg-btn {
-      padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted);
-    }
-    .seg-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
-    .strip-right { display: flex; align-items: center; gap: 6px; }
-    .shorts-launch {
-      height: 30px; padding: 0 10px; border-radius: 8px;
-      background: var(--primary); color: #fff; font-size: 12px; font-weight: 600;
-      display: inline-flex; align-items: center; gap: 4px;
-    }
-    .bulk-btn {
-      height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--surface); font-size: 12px; font-weight: 600; color: var(--text);
-    }
-
-    /* Gmail-style Slide-out Drawer */
-    .drawer-backdrop {
-      position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.45);
-      opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
-    }
-    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
-    .drawer {
-      position: fixed; top: 0; left: 0; bottom: 0; z-index: 65;
-      width: 285px; max-width: 84vw; background: var(--surface);
-      border-right: 1px solid var(--border);
-      transform: translateX(-100%); transition: transform 0.22s ease;
-      display: flex; flex-direction: column; overflow-y: auto;
-    }
-    .drawer.open { transform: translateX(0); }
-    .drawer-head {
-      padding: 14px 16px; border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; justify-content: space-between;
-    }
-    .drawer-head strong { font-size: 16px; color: var(--primary); }
-    .drawer-sec { padding: 10px 8px; border-bottom: 1px solid #f1f5f9; }
-    .drawer-sec-title {
-      font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase;
-      letter-spacing: 0.4px; padding: 2px 10px 6px;
-    }
-    .drawer-item {
-      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 9px 12px; border-radius: 99px; font-size: 13px; font-weight: 600; color: var(--text);
-      text-align: left;
-    }
-    .drawer-item:hover { background: #f8fafc; }
-    .drawer-item.active { background: var(--primary-soft); color: var(--primary); }
-    .drawer-pill {
-      font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px;
-      background: #f1f5f9; color: var(--muted);
-    }
-    .drawer-item.active .drawer-pill { background: #fff; color: var(--primary); }
-    .toggle-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 8px 12px; font-size: 13px; font-weight: 500;
-    }
-    .toggle-row input { width: 16px; height: 16px; accent-color: var(--primary); }
-
-    /* Feed Container & Cards */
-    .feed-wrap { max-width: 960px; margin: 0 auto; padding: 12px; }
-    .feed-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px;
-    }
-    .feed-grid.density-compact, .feed-grid.density-text {
-      grid-template-columns: 1fr; gap: 8px;
-    }
-
-    .card-outer {
-      position: relative; border-radius: var(--radius); overflow: hidden;
-      background: var(--surface); border: 1px solid var(--border);
-    }
-    .swipe-bg {
-      position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between;
-      padding: 0 18px; font-size: 13px; font-weight: 700; color: #fff; pointer-events: none;
-    }
-    .swipe-bg-left { background: var(--blue); }
-    .swipe-bg-right { background: #475569; }
-    .card {
-      position: relative; z-index: 2; background: var(--surface);
-      transition: transform 0.18s ease; touch-action: pan-y;
-    }
-    .card.watched { opacity: 0.62; }
-
-    /* Comfortable Density */
-    .density-comfortable .thumb-box {
-      position: relative; aspect-ratio: 16 / 9; background: #0f172a; overflow: hidden; cursor: pointer;
-    }
-    .density-comfortable .thumb-box img {
-      width: 100%; height: 100%; object-fit: cover; display: block;
-    }
-    .dur-badge {
-      position: absolute; right: 7px; bottom: 7px;
-      background: rgba(15, 23, 42, 0.86); color: #fff;
-      font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
-    }
-    .short-tag {
-      position: absolute; left: 7px; top: 7px;
-      background: var(--primary); color: #fff;
-      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
-    }
-    .card-body { padding: 10px 12px; }
-    .card-title {
-      font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-      cursor: pointer;
-    }
-    .card-meta {
-      font-size: 12px; color: var(--muted); margin-top: 5px;
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    }
-    .card-actions {
-      display: flex; align-items: center; gap: 4px; margin-top: 8px; padding-top: 8px;
-      border-top: 1px solid #f1f5f9;
-    }
-    .c-btn {
-      font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px;
-      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
-    }
-    .c-btn.on { background: var(--blue-soft); border-color: #bae6fd; color: var(--blue); }
-
-    /* Compact Density */
-    .density-compact .card {
-      display: flex; align-items: center; gap: 10px; padding: 8px;
-    }
-    .density-compact .thumb-box {
-      position: relative; width: 132px; height: 74px; border-radius: 8px;
-      background: #0f172a; overflow: hidden; flex-shrink: 0; cursor: pointer;
-    }
-    .density-compact .thumb-box img { width: 100%; height: 100%; object-fit: cover; }
-    .density-compact .card-body { padding: 0; flex: 1; min-width: 0; }
-    .density-compact .card-actions { border-top: none; padding-top: 4px; margin-top: 4px; }
-
-    /* Text Only Density */
-    .density-text .card { padding: 10px 12px; }
-    .density-text .thumb-box { display: none; }
-    .density-text .card-body { padding: 0; }
-    .inline-pill {
-      display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px;
-      border-radius: 5px; background: #f1f5f9; color: var(--muted); margin-right: 4px;
-    }
-
-    /* Full-Screen Shorts Player */
-    .shorts-modal {
-      position: fixed; inset: 0; z-index: 80; background: #000; color: #fff;
-      display: none; flex-direction: column; height: 100dvh;
-    }
-    .shorts-modal.open { display: flex; }
-    .shorts-stage {
-      position: relative; flex: 1; width: 100%; max-width: 460px; margin: 0 auto;
-      background: #000; overflow: hidden;
-    }
-    .shorts-stage iframe {
-      width: 100%; height: 100%; border: 0; display: block;
-    }
-    .shorts-shield {
-      position: absolute; inset: 0; z-index: 5; touch-action: none;
-    }
-    .shorts-shield.unlocked { pointer-events: none; }
-    .shorts-top {
-      position: absolute; top: 12px; left: 12px; right: 12px; z-index: 10;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      pointer-events: none;
-    }
-    .shorts-top button {
-      pointer-events: auto; background: rgba(15, 23, 42, 0.72); color: #fff;
-      padding: 7px 12px; border-radius: 99px; font-size: 12px; font-weight: 600;
-      border: 1px solid rgba(255,255,255,0.18);
-    }
-    .shorts-rail {
-      position: absolute; right: 10px; bottom: 86px; z-index: 10;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .rail-btn {
-      width: 44px; height: 44px; border-radius: 50%;
-      background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 15px; font-weight: 700;
-      border: 1px solid rgba(255,255,255,0.2);
-      display: flex; align-items: center; justify-content: center;
-    }
-    .rail-btn.active { background: var(--blue); border-color: var(--blue); }
-    .shorts-caption {
-      position: absolute; left: 12px; right: 64px; bottom: 16px; z-index: 10;
-      background: linear-gradient(transparent, rgba(0,0,0,0.82));
-      padding: 16px 8px 4px; pointer-events: none;
-    }
-    .shorts-caption h3 { font-size: 14px; font-weight: 600; line-height: 1.35; }
-    .shorts-caption p { font-size: 12px; color: #cbd5e1; margin-top: 3px; }
-
-    /* Modals (Channels & Settings) */
-    .modal-bg {
-      position: fixed; inset: 0; z-index: 70; background: rgba(15, 23, 42, 0.45);
-      display: none; align-items: flex-end; justify-content: center;
-    }
-    .modal-bg.open { display: flex; }
-    @media (min-width: 620px) { .modal-bg { align-items: center; padding: 16px; } }
-    .modal {
-      background: var(--surface); width: 100%; max-width: 560px; max-height: 90vh;
-      overflow-y: auto; border-radius: 16px 16px 0 0; padding: 16px;
-    }
-    @media (min-width: 620px) { .modal { border-radius: 16px; } }
-    .modal-head {
-      display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
-    }
-    .modal-head h2 { font-size: 16px; font-weight: 700; }
-    .sec-box {
-      border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px;
-    }
-    .sec-box h4 { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .field { margin-bottom: 8px; }
-    .field.full { grid-column: 1 / -1; }
-    .field label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
-    .field input, .field select {
-      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px;
-    }
-    .btn {
-      padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; text-align: center;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-secondary { background: #f1f5f9; color: var(--text); }
-    .btn-row { display: flex; gap: 8px; margin-top: 8px; }
-    .list-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 8px 10px; border-bottom: 1px solid #f1f5f9; font-size: 13px;
-    }
-    .list-row:last-child { border-bottom: none; }
-    .mini-btn {
-      padding: 4px 7px; border-radius: 6px; border: 1px solid var(--border);
-      font-size: 11px; font-weight: 600; background: var(--surface);
-    }
-    .empty-state {
-      text-align: center; padding: 40px 16px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted);
-    }
-
-    /* Toast */
-    .toast {
-      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
-      z-index: 95; background: #0f172a; color: #fff; padding: 9px 14px;
-      border-radius: 99px; font-size: 13px; display: none; align-items: center; gap: 10px;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.22);
-    }
-    .toast.show { display: flex; }
-    .toast button { color: #38bdf8; font-weight: 700; text-transform: uppercase; font-size: 12px; }
-  </style>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23ff0033'/%3E%3Cpolygon points='205,155 205,357 365,256' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <title>My YouTube Feed</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <header>
+    <div class="top-bar">
+      <button class="menu-btn" id="openDrawerBtn" title="Open Menu">☰</button>
+      <div class="title-area">
+        <div class="title-line">
+          <h1 id="headerTitle">All</h1>
+          <span class="cnt-pill" id="headerCountPill">0</span>
+        </div>
+        <span class="meta" id="metaText">Loading...</span>
+      </div>
+      <div class="hdr-actions">
+        <button class="hdr-btn" id="tvModeHdrBtn" onclick="toggleTvModeQuick()" title="Toggle TV Remote UI">📺 TV</button>
+        <button class="hdr-btn" id="syncBtn" onclick="syncAll(false)" style="display:none;">Sync</button>
+        <button class="hdr-btn icon-only" id="manualUpdBtn" onclick="triggerUpdate()" title="Fetch Latest Videos" style="display:none;">↻</button>
+        <button class="hdr-btn icon-only" onclick="openSettingsModal('display')" title="Settings & Organize">⚙️</button>
+      </div>
+    </div>
 
-<header class="header">
-  <div class="header-inner">
-    <!-- Row 1: Top Bar -->
-    <div class="h-row1">
-      <div class="h-left">
-        <button class="hamburger" id="btnDrawer" title="Menu">☰</button>
-        <div class="title-wrap">
-          <div class="title-line">
-            <h1 id="viewTitle">All Videos</h1>
-            <span class="count-badge" id="unreadBadge">0</span>
-          </div>
-          <div class="meta-sub" id="metaSub">Loading feed...</div>
+    <div class="toolbar-row">
+      <div class="search-wrap"><input type="search" id="searchInput" placeholder="Search..." /></div>
+      <div class="cat-drop-wrap"><select id="categoryFilterSelect" class="cat-select" title="Filter by category"></select></div>
+      <div class="ch-drop-wrap"><select id="channelFilterSelect" class="cat-select" title="Filter by channel"></select></div>
+    </div>
+
+    <div class="quick-strip">
+      <div class="strip-left">
+        <button class="toggle-btn active" id="videosToggle">Videos</button>
+        <button class="toggle-btn" id="shortsToggle">Shorts</button>
+        <button class="toggle-btn play-shorts" id="launchShortsBtn" onclick="openShortsPlayer()" style="display:none;">▶ Shorts</button>
+      </div>
+      <button class="toggle-btn mark-all" id="markAllViewBtn" onclick="handleBulkActionBtn()">✓ Mark All</button>
+    </div>
+
+    <div class="tv-cat-bar" id="tvCatBar"></div>
+  </header>
+
+  <main class="grid" id="videoList"></main>
+
+  <!-- Video Summary Modal -->
+  <div class="modal-bg" id="summaryModal" style="z-index:88;">
+    <div class="sheet">
+      <div class="sheet-hdr">
+        <span class="sheet-title">✨ Video Summary</span>
+        <div class="hdr-actions">
+          <button class="hdr-btn" id="sumRegenBtn" onclick="generateAISummary(true)" title="Regenerate AI Summary" style="display:none;">↻ Regen</button>
+          <button class="close-btn" onclick="closeSummaryModal()">✕</button>
         </div>
       </div>
-      <div class="h-actions">
-        <button class="act-btn" id="btnSync" style="display:none;" title="Sync state">Sync</button>
-        <button class="act-btn" id="btnRefresh" style="display:none;" title="Trigger feed refresh">↻ Update</button>
-        <button class="act-btn" id="btnSettings" title="Settings">⚙️</button>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div style="font-size:14px;font-weight:700;line-height:1.35;" id="sumVidTitle">Video Title</div>
+        <div class="sum-meta-row" id="sumVidMeta"></div>
+      </div>
+      <div class="set-tabs" id="sumLangTabs">
+        <button class="set-tab active" data-slang="en" onclick="switchSummaryLang('en')">English</button>
+        <button class="set-tab" data-slang="ur" onclick="switchSummaryLang('ur')">Roman Urdu</button>
+        <button class="set-tab" data-slang="desc" onclick="switchSummaryLang('desc')">Description</button>
+      </div>
+      <div class="sum-box" id="sumContentBox">Loading...</div>
+      <div class="sum-key-box" id="sumApiKeySetup" style="display:none;">
+        <div><b>✨ English + Roman Urdu AI Summary:</b> <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> se free Gemini API Key paste karein:</div>
+        <div class="row-flex">
+          <input type="password" id="sumKeyInput" placeholder="AIzaSy... Gemini API Key paste karein" />
+          <button class="save-btn" onclick="saveGeminiKeyFromSummary()">Save</button>
+        </div>
+      </div>
+      <div class="vid-m-acts">
+        <div class="card-acts">
+          <button class="hdr-btn primary" id="sumPlayBtn">▶ Play</button>
+          <button class="w-btn" id="sumWatchBtn">✓ Mark Watched</button>
+          <button class="wl-btn" id="sumWlBtn">🕒 Later</button>
+        </div>
+        <a class="hdr-btn" id="sumExtLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
       </div>
     </div>
+  </div>
 
-    <!-- Row 2: Toolbar -->
-    <div class="h-row2">
-      <div class="search-box">
-        <input type="search" id="searchInput" class="ctrl-input" placeholder="Search videos or channels..." />
+  <!-- In-App Normal Video Preview Modal -->
+  <div class="vid-modal" id="videoPreviewModal">
+    <div class="vid-sheet">
+      <div class="sheet-hdr" style="padding:12px 14px 0;">
+        <span class="sheet-title" id="vidPrevHdrCh">Video Preview</span>
+        <div class="hdr-actions">
+          <button class="hdr-btn primary" id="vidPrevFullBtn" onclick="requestPreviewFullscreen()">⛶ Fullscreen</button>
+          <button class="hdr-btn" id="vidPrevSumBtn">✨ Summary</button>
+          <a class="hdr-btn" id="vidPrevExtLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
+          <button class="close-btn" onclick="closeVideoPreview()">✕</button>
+        </div>
       </div>
-      <select id="catSelect" class="ctrl-select"></select>
-      <select id="chanSelect" class="ctrl-select"></select>
+      <div class="vid-box" id="vidPrevBox">
+        <iframe id="vidPrevIframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      </div>
+      <div class="vid-meta">
+        <div class="vid-m-title" id="vidPrevTitle">Title</div>
+        <div class="vid-m-sub">
+          <button class="hdr-btn" id="vidPrevChBtn" style="padding:3px 9px;">Channel</button>
+          <span id="vidPrevTime"></span>
+        </div>
+        <div class="vid-m-acts">
+          <div class="card-acts">
+            <button class="w-btn" id="vidPrevWatchBtn">✓ Watched</button>
+            <button class="wl-btn" id="vidPrevWlBtn">🕒 Later</button>
+            <button class="ign-btn" id="vidPrevIgnBtn">✕ Ignore</button>
+          </div>
+          <button class="cat-chip" id="vidPrevCatBtn">+ Cat</button>
+        </div>
+      </div>
     </div>
+  </div>
 
-    <!-- Row 3: Quick Strip -->
-    <div class="h-row3">
-      <div class="seg-group" id="typeTabs">
-        <button class="seg-btn active" data-ctype="all">All</button>
-        <button class="seg-btn" data-ctype="videos">Videos</button>
-        <button class="seg-btn" data-ctype="shorts">Shorts</button>
+  <!-- Full-Screen Shorts Swipe-Up Player -->
+  <div class="shorts-modal" id="shortsPlayerModal">
+    <div class="shorts-stage">
+      <div class="shorts-frame-wrap" id="shortsFrameWrap">
+        <iframe id="shortsIframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
       </div>
-      <div class="strip-right">
-        <button class="shorts-launch" id="btnLaunchShorts">▶ Shorts</button>
-        <button class="bulk-btn" id="btnBulkAction">✓ Mark All</button>
+      <div class="shorts-touch-shield" id="shortsTouchShield"></div>
+      <div class="shorts-top">
+        <div class="shorts-top-left">
+          <button class="sh-circle-btn" onclick="closeShortsPlayer()" title="Close">✕</button>
+          <span class="shorts-pill-info" id="shortsCounterPill">1 / 1</span>
+        </div>
+        <button class="shorts-pill-info" id="shortsUnlockBtn" onclick="unlockShortsTouch(5000)">🎛 Controls</button>
+      </div>
+      <div class="shorts-rail">
+        <button class="rail-item" id="shPrevBtn" onclick="stepShort(-1)"><span class="rail-btn">▲</span><span class="rail-lbl">Prev</span></button>
+        <button class="rail-item" id="shNextBtn" onclick="stepShort(1)"><span class="rail-btn">▼</span><span class="rail-lbl">Next</span></button>
+        <button class="rail-item" onclick="toggleCurrentShortWL()"><span class="rail-btn" id="shWlBtn">🕒</span><span class="rail-lbl">Later</span></button>
+        <button class="rail-item" onclick="ignoreCurrentShort()"><span class="rail-btn" id="shIgnBtn">✕</span><span class="rail-lbl">Ignore</span></button>
+        <a class="rail-item" id="shExtLink" href="#" target="_blank" rel="noopener"><span class="rail-btn">↗</span><span class="rail-lbl">YouTube</span></a>
+      </div>
+      <div class="shorts-bottom">
+        <div class="shorts-ch-row">
+          <button class="shorts-ch-name" id="shChannelBtn" onclick="filterToCurrentShortChannel()">Channel</button>
+          <button class="shorts-cat-tag" id="shCatBtn" onclick="editCurrentShortCategory()">Category</button>
+        </div>
+        <div class="shorts-vid-title" id="shVideoTitle">Loading Short...</div>
+        <div class="shorts-hint">Up/Down ya Swipe ↑ agle Short ke liye • Back band karne ke liye</div>
       </div>
     </div>
   </div>
-</header>
 
-<!-- Gmail-Style Left Drawer -->
-<div class="drawer-backdrop" id="drawerBackdrop"></div>
-<aside class="drawer" id="drawer">
-  <div class="drawer-head">
-    <strong>YT Feeds</strong>
-    <button id="btnCloseDrawer" style="font-size:20px; color:var(--muted);">×</button>
-  </div>
-
-  <div class="drawer-sec">
-    <button class="drawer-item" id="navManageChannels">
-      <span>📺 Manage Channels</span>
-      <span class="drawer-pill" id="drawerChanCount">0</span>
-    </button>
-    <button class="drawer-item" id="navSettings">
-      <span>⚙️ Settings & Organize</span>
-    </button>
-  </div>
-
-  <div class="drawer-sec">
-    <div class="drawer-sec-title">Views</div>
-    <button class="drawer-item active" data-view="all">
-      <span>All Videos</span>
-      <span class="drawer-pill" id="cntViewAll">0</span>
-    </button>
-    <button class="drawer-item" data-view="later">
-      <span>Watch Later</span>
-      <span class="drawer-pill" id="cntViewLater">0</span>
-    </button>
-    <button class="drawer-item" data-view="history">
-      <span>Watch History</span>
-      <span class="drawer-pill" id="cntViewHistory">0</span>
-    </button>
-  </div>
-
-  <div class="drawer-sec">
-    <div class="drawer-sec-title">Feed Toggles</div>
-    <label class="toggle-row">
-      <span>Hide Watched</span>
-      <input type="checkbox" id="chkHideWatched" />
-    </label>
-    <label class="toggle-row">
-      <span>Hide Ignored</span>
-      <input type="checkbox" id="chkHideIgnored" checked />
-    </label>
-  </div>
-
-  <div class="drawer-sec" style="border-bottom:none;">
-    <div class="drawer-sec-title">Categories</div>
+  <!-- Left Drawer -->
+  <div class="drawer-bg" id="drawerBackdrop" onclick="closeDrawer()"></div>
+  <aside class="drawer" id="sideDrawer">
+    <div class="drawer-hdr">
+      <div class="drawer-brand"><span class="brand-dot">▶</span> My Feed</div>
+      <button class="close-btn" onclick="closeDrawer()">✕</button>
+    </div>
+    <button class="nav-item" onclick="closeDrawer();openManagerModal();"><span class="nav-left"><span>📺</span><span class="nav-txt">Manage Channels</span></span><span class="nav-badge" id="drawerChCount">0</span></button>
+    <button class="nav-item" onclick="closeDrawer();openSettingsModal('display');"><span class="nav-left"><span>⚙️</span><span class="nav-txt">Settings & Organize</span></span></button>
+    <div class="nav-divider"></div>
+    <div class="drawer-sec-lbl">Views</div>
+    <button class="nav-item active" id="navViewFeed" onclick="selectDrawerView('feed')"><span class="nav-left"><span>📥</span><span class="nav-txt">All Videos</span></span><span class="nav-cnt" id="drawerAllCnt">0</span></button>
+    <button class="nav-item" id="navViewWL" onclick="selectDrawerView('wl')"><span class="nav-left"><span>🕒</span><span class="nav-txt">Watch Later</span></span><span class="nav-cnt" id="drawerWlCnt">0</span></button>
+    <button class="nav-item" id="navViewHist" onclick="selectDrawerView('hist')"><span class="nav-left"><span>📜</span><span class="nav-txt">Watch History</span></span><span class="nav-cnt" id="drawerHistCnt">0</span></button>
+    <div class="nav-divider"></div>
+    <div class="drawer-sec-lbl">Feed Toggles</div>
+    <button class="nav-item" onclick="toggleHideWatched()"><span class="nav-left"><span>👁️</span><span class="nav-txt">Hide Watched</span></span><span class="switch-pill on" id="drawerHideWatchedPill">ON</span></button>
+    <button class="nav-item" onclick="toggleHideIgnored()"><span class="nav-left"><span>🚫</span><span class="nav-txt">Hide Ignored</span></span><span class="switch-pill on" id="drawerHideIgnoredPill">ON</span></button>
+    <div class="nav-divider"></div>
+    <div class="drawer-sec-lbl">Categories</div>
     <div id="drawerCatList"></div>
+  </aside>
+
+  <div class="toast" id="undoToast">
+    <span id="toastMsg">Done</span>
+    <button class="toast-undo" onclick="triggerUndo()">UNDO</button>
   </div>
-</aside>
 
-<!-- Main Feed -->
-<main class="feed-wrap">
-  <div id="feedGrid" class="feed-grid density-comfortable"></div>
-</main>
-
-<!-- Full-Screen Shorts Swipe-Up Player -->
-<div class="shorts-modal" id="shortsModal">
-  <div class="shorts-stage" id="shortsStage">
-    <iframe id="shortsIframe" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
-    <div class="shorts-shield" id="shortsShield"></div>
-
-    <div class="shorts-top">
-      <button id="btnCloseShorts">✕ Close</button>
-      <span id="shortsCounter" style="font-size:12px; font-weight:700; background:rgba(0,0,0,0.6); padding:4px 10px; border-radius:99px;">1 / 1</span>
-      <button id="btnUnlockControls">🎛 Controls (5s)</button>
-    </div>
-
-    <div class="shorts-rail">
-      <button class="rail-btn" id="shPrev" title="Previous">↑</button>
-      <button class="rail-btn" id="shNext" title="Next">↓</button>
-      <button class="rail-btn" id="shLater" title="Watch Later">🕒</button>
-      <button class="rail-btn" id="shIgnore" title="Ignore">✕</button>
-      <button class="rail-btn" id="shOpenYT" title="Open in YouTube">↗</button>
-    </div>
-
-    <div class="shorts-caption">
-      <h3 id="shTitle"></h3>
-      <p id="shMeta"></p>
+  <!-- Channel Picker Modal -->
+  <div class="modal-bg" id="pickerModal" style="z-index:92;">
+    <div class="sheet">
+      <div class="sheet-hdr">
+        <span class="sheet-title" id="pickerChannelName">Channel</span>
+        <div class="hdr-actions">
+          <button class="hdr-btn primary" onclick="filterToEditingChannel()">View Videos</button>
+          <a class="hdr-btn" id="ytExternalLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
+          <button class="del-btn" id="deleteChBtn">Delete</button>
+          <button class="close-btn" onclick="closePicker()">✕</button>
+        </div>
+      </div>
+      <div class="row-flex"><input type="text" id="renameChInput" placeholder="Channel ka naya naam..." /><button class="hdr-btn ok" onclick="saveRenamedChannel()">Rename</button></div>
+      <button class="hdr-btn ok" id="markChReadBtn" style="width:100%;text-align:center;padding:8px;" onclick="markChannelWatched()">✓ Mark All Watched</button>
+      <div class="preview-box" id="previewVideosList"></div>
+      <div class="row-flex"><input type="text" id="newCatInput" placeholder="Nayi category likhein (e.g. Islam, Tech)..." /><button class="save-btn" onclick="saveNewCat()">Add</button></div>
+      <div class="cat-grid" id="pickerOptions"></div>
     </div>
   </div>
-</div>
 
-<!-- Manage Channels Modal -->
-<div class="modal-bg" id="channelsModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h2>Manage Channels</h2>
-      <button data-close="channelsModal" style="font-size:22px; color:var(--muted);">×</button>
-    </div>
-
-    <div class="sec-box">
-      <h4 id="chFormTitle">Add / Update Channel</h4>
-      <div class="form-grid">
-        <div class="field full">
-          <label>Channel URL, @handle, or UC Channel ID</label>
-          <input type="text" id="chInputUrl" placeholder="https://www.youtube.com/@handle or UC..." />
-        </div>
-        <div class="field">
-          <label>Channel Name (auto-fetched if blank)</label>
-          <input type="text" id="chInputName" placeholder="Optional custom name" />
-        </div>
-        <div class="field">
-          <label>Category</label>
-          <input list="catDatalist" id="chInputCat" placeholder="Tech, News, Study..." />
+  <!-- Channels Manager Modal -->
+  <div class="modal-bg" id="managerModal" style="z-index:55;">
+    <div class="sheet" style="height:86vh;">
+      <div class="sheet-hdr">
+        <span class="sheet-title" id="managerTitle">Channels</span>
+        <div class="hdr-actions">
+          <button class="hdr-btn" onclick="openCatManager()">Categories</button>
+          <button class="save-btn" onclick="toggleAddBox()">+ Add</button>
+          <button class="close-btn" onclick="closeManager()">✕</button>
         </div>
       </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-secondary" id="btnCancelEditCh" style="display:none;">Cancel</button>
-        <button type="button" class="btn btn-primary" id="btnSaveChannel" style="flex:1;">Add Channel</button>
+      <div class="add-panel" id="addChannelBox">
+        <input type="text" id="addUrlInput" placeholder="YouTube Channel Link ya @handle paste karein..." />
+        <div class="dup-warn" id="dupWarnBox"></div>
+        <div class="row-flex">
+          <input type="text" id="addNameInput" placeholder="Channel Name (auto)" style="flex:1.15;" />
+          <select id="addCatSelect" class="cat-select" style="flex:1;"></select>
+        </div>
+        <div class="row-flex" id="addNewCatRow" style="display:none;"><input type="text" id="addNewCatInput" placeholder="Nayi category ka naam likhein..." /></div>
+        <button class="save-btn" id="addSaveBtn" style="width:100%;" onclick="addNewChannel()">Save Channel</button>
       </div>
-    </div>
-
-    <div class="sec-box">
-      <h4>Subscribed Channels (<span id="chModalCount">0</span>)</h4>
-      <div id="channelListBox" style="max-height:320px; overflow-y:auto;"></div>
+      <div class="row-flex">
+        <input type="search" id="chSearchInput" placeholder="Search channel..." />
+        <button class="toggle-btn" id="sortChBtn">Sort: A-Z</button>
+        <button class="toggle-btn" id="onlyUncatBtn">Uncat</button>
+      </div>
+      <div class="row-flex"><select id="activityFilterSelect" class="cat-select" title="Filter by last upload age"></select></div>
+      <div class="bulk-bar" id="chBulkBar">
+        <button class="toggle-btn" id="selAllChBtn" onclick="toggleSelectAllFilteredChs()">☑ Select All</button>
+        <button class="del-btn" id="delSelChBtn" onclick="deleteSelectedChannels()" disabled>🗑 Delete (0)</button>
+      </div>
+      <div class="ch-list" id="allChannelsList"></div>
     </div>
   </div>
-</div>
 
-<!-- Settings & Organize Modal -->
-<div class="modal-bg" id="settingsModal">
-  <div class="modal">
-    <div class="modal-head">
-      <h2>Settings & Organize</h2>
-      <button data-close="settingsModal" style="font-size:22px; color:var(--muted);">×</button>
-    </div>
-
-    <div class="sec-box">
-      <h4>Owner GitHub Sync (Private Activity)</h4>
-      <div class="form-grid">
-        <div class="field full">
-          <label>GitHub Personal Access Token (Blank = Guest Mode)</label>
-          <input type="password" id="cfgToken" placeholder="github_pat_... or ghp_..." autocomplete="off" />
-        </div>
+  <!-- Category Manager Modal -->
+  <div class="modal-bg" id="catManagerModal" style="z-index:62;">
+    <div class="sheet" style="height:86vh;">
+      <div id="catListView" style="display:flex;flex-direction:column;gap:11px;height:100%;">
+        <div class="sheet-hdr"><span class="sheet-title">Manage Categories</span><button class="close-btn" onclick="closeCatManager()">✕</button></div>
+        <div class="row-flex"><input type="text" id="createCatInput" placeholder="Nayi category banayein..." /><button class="save-btn" onclick="createNewCategory()">+ Create</button></div>
+        <div class="ch-list" id="categoryManagerList"></div>
       </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-primary" id="btnSaveToken" style="flex:1;">Save & Sync</button>
-        <button type="button" class="btn btn-secondary" id="btnClearToken">Clear Token</button>
-      </div>
-    </div>
-
-    <div class="sec-box">
-      <h4>Layout & Swipe Gestures</h4>
-      <div class="form-grid">
-        <div class="field">
-          <label>Card Density</label>
-          <select id="cfgDensity">
-            <option value="comfortable">Comfortable</option>
-            <option value="compact">Compact</option>
-            <option value="text">Text Only</option>
-          </select>
+      <div id="catDetailView" style="display:none;flex-direction:column;gap:10px;height:100%;">
+        <div class="sheet-hdr">
+          <div class="row-flex" style="min-width:0;flex:1;"><button class="hdr-btn" onclick="showCatListView()">← Back</button><span class="sheet-title" id="catDetailTitle">Category</span></div>
+          <div class="hdr-actions"><button class="del-btn" onclick="deleteManagedCategory()">Delete</button><button class="close-btn" onclick="closeCatManager()">✕</button></div>
         </div>
-        <div class="field">
-          <label>Right Swipe Action</label>
-          <select id="cfgSwipeRight">
-            <option value="later">Watch Later</option>
-            <option value="watched">Mark Watched</option>
-            <option value="ignore">Ignore</option>
-            <option value="none">None</option>
-          </select>
-        </div>
-        <div class="field full">
-          <label>Left Swipe Action</label>
-          <select id="cfgSwipeLeft">
-            <option value="ignore">Ignore</option>
-            <option value="later">Watch Later</option>
-            <option value="watched">Mark Watched</option>
-            <option value="none">None</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <div class="sec-box">
-      <h4>Organize Categories</h4>
-      <div id="catOrganizeList"></div>
-    </div>
-
-    <div class="sec-box">
-      <h4>Backup & Portability</h4>
-      <div class="btn-row">
-        <button type="button" class="btn btn-secondary" id="btnExportBackup" style="flex:1;">⬇ Export Backup</button>
-        <button type="button" class="btn btn-secondary" id="btnImportBackup" style="flex:1;">⬆ Import Backup</button>
-        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+        <div class="row-flex"><input type="text" id="catDetailRenameInput" placeholder="Category ka naya naam..." /><button class="hdr-btn ok" onclick="renameManagedCategory()">Rename</button></div>
+        <div class="add-panel open" style="gap:6px;"><input type="search" id="addChToCatSearch" placeholder="+ Is category me channel add karne ke liye search karein..." /><div class="suggest-list" id="addChToCatResults"></div></div>
+        <div class="row-flex"><input type="search" id="catChFilterInput" placeholder="Is category ke channels filter karein..." /><button class="toggle-btn" id="catDetailSortBtn">Sort: A-Z</button></div>
+        <div class="ch-list" id="catDetailChannelsList"></div>
       </div>
     </div>
   </div>
-</div>
 
-<datalist id="catDatalist"></datalist>
-<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" style="display:none;">UNDO</button></div>
-
-<script>
-(() => {
-  const OWNER = 'Ansaridata';
-  const REPO  = 'yt-feeds';
-  const REPO_API = `https://api.github.com/repos/${OWNER}/${REPO}`;
-  const TOK_KEY = 'yt_feeds_token';
-  const LS_STATE = 'yt_feeds_state_v2';
-
-  const getToken = () =>
-    localStorage.getItem(TOK_KEY) ||
-    localStorage.getItem('TOK_KEY') ||
-    localStorage.getItem('gh_token') || '';
-
-  const setToken = t => {
-    if (t) localStorage.setItem(TOK_KEY, t.trim());
-    else {
-      localStorage.removeItem(TOK_KEY);
-      localStorage.removeItem('TOK_KEY');
-      localStorage.removeItem('gh_token');
-    }
-  };
-
-  let videos = [];
-  let channels = []; // { id, title, url, category }
-  let feedMetaText = '';
-  let stateSha = null;
-  let csvSha = null;
-  let syncTimer = null;
-  let undoAction = null;
-  let matchedChannelId = null;
-
-  let userState = loadLocalState();
-  let ui = {
-    view: 'all',       // 'all' | 'later' | 'history'
-    category: 'ALL',
-    channel: 'ALL',
-    contentType: 'all', // 'all' | 'videos' | 'shorts'
-    search: ''
-  };
-
-  let shortsQueue = [];
-  let shortsIdx = 0;
-  let unlockTimer = null;
-
-  const $ = id => document.getElementById(id);
-
-  function defaultState() {
-    return {
-      watched: {},
-      watchHistory: {},
-      ignored: {},
-      watchLater: {},
-      videoCatMap: {},
-      channelCatMap: {},
-      channelNames: {},
-      channelOrder: [],
-      catOrder: [],
-      deletedCats: {},
-      prefs: {
-        density: 'comfortable',
-        hideWatched: false,
-        hideIgnored: true,
-        swipeRight: 'later',
-        swipeLeft: 'ignore'
-      }
-    };
-  }
-
-  function loadLocalState() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(LS_STATE) || '{}');
-      const base = defaultState();
-      return Object.assign(base, raw, {
-        prefs: Object.assign(base.prefs, raw.prefs || {})
-      });
-    } catch { return defaultState(); }
-  }
-
-  function saveLocalState() {
-    localStorage.setItem(LS_STATE, JSON.stringify(userState));
-  }
-
-  function toast(msg, onUndo = null) {
-    const box = $('toast');
-    $('toastMsg').textContent = msg;
-    const uBtn = $('toastUndo');
-    undoAction = onUndo;
-    uBtn.style.display = onUndo ? 'inline-block' : 'none';
-    box.classList.add('show');
-    clearTimeout(box._t);
-    box._t = setTimeout(() => {
-      box.classList.remove('show');
-      undoAction = null;
-    }, 3500);
-  }
-  $('toastUndo').addEventListener('click', () => {
-    if (undoAction) undoAction();
-    $('toast').classList.remove('show');
-    undoAction = null;
-  });
-
-  function utf8ToB64(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin);
-  }
-  function b64ToUtf8(b64) {
-    const bin = atob(b64.replace(/\s/g, ''));
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new TextDecoder().decode(bytes);
-  }
-
-  function esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
-
-  function relTime(iso) {
-    if (!iso) return '';
-    const d = new Date(iso);
-    if (isNaN(d)) return iso;
-    const diff = Math.max(1, Math.floor((Date.now() - d.getTime()) / 1000));
-    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-    if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
-    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  }
-
-  function parseCSV(text) {
-    const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim());
-    if (!lines.length) return [];
-    const parseLine = line => {
-      const out = []; let cur = '', q = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (q) {
-          if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
-          else if (ch === '"') q = false;
-          else cur += ch;
-        } else {
-          if (ch === '"') q = true;
-          else if (ch === ',') { out.push(cur.trim()); cur = ''; }
-          else cur += ch;
-        }
-      }
-      out.push(cur.trim());
-      return out;
-    };
-    const headers = parseLine(lines[0]).map(h => h.toLowerCase());
-    const idxId  = headers.findIndex(h => h.includes('id'));
-    const idxUrl = headers.findIndex(h => h.includes('url'));
-    const idxTit = headers.findIndex(h => h.includes('title') || h.includes('name'));
-    const idxCat = headers.findIndex(h => h.includes('cat'));
-
-    return lines.slice(1).map(l => {
-      const r = parseLine(l);
-      const id = (idxId >= 0 ? r[idxId] : r[0]) || '';
-      const url = (idxUrl >= 0 ? r[idxUrl] : (id.startsWith('UC') ? `https://www.youtube.com/channel/${id}` : '')) || '';
-      const title = (idxTit >= 0 ? r[idxTit] : r[1]) || id;
-      let cat = (idxCat >= 0 ? r[idxCat] : r[2]) || 'General';
-      if (userState.deletedCats[cat]) cat = 'General';
-      return { id, url, title, category: cat };
-    }).filter(c => c.id || c.url);
-  }
-
-  function serializeCSV() {
-    const escCsv = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = ['Channel Id,Channel Url,Channel Title,Category'];
-    for (const c of channels) {
-      const cat = userState.deletedCats[c.category] ? 'General' : (c.category || 'General');
-      rows.push([c.id, c.url || `https://www.youtube.com/channel/${c.id}`, c.title, cat].map(escCsv).join(','));
-    }
-    return rows.join('\n') + '\n';
-  }
-
-  function getVideoCategory(v) {
-    const mapped = userState.videoCatMap[v.id] || userState.channelCatMap[v.channelId] || v.category || 'General';
-    return userState.deletedCats[mapped] ? 'General' : mapped;
-  }
-
-  function getChannelTitle(v) {
-    return userState.channelNames[v.channelId] || v.channelTitle || 'Channel';
-  }
-
-  async function loadFeedData() {
-    const token = getToken();
-    $('btnSync').style.display = token ? 'inline-flex' : 'none';
-    $('btnRefresh').style.display = token ? 'inline-flex' : 'none';
-
-    try {
-      const [vRes, cRes] = await Promise.all([
-        fetch(`./videos.json?t=${Date.now()}`),
-        fetch(`./subscriptions.csv?t=${Date.now()}`).catch(() => null)
-      ]);
-
-      if (vRes.ok) {
-        const raw = await vRes.json();
-        const list = Array.isArray(raw) ? raw : (raw.videos || raw.items || []);
-        videos = list.map(item => {
-          const id = item.id || item.videoId || '';
-          const url = item.url || item.link || `https://www.youtube.com/watch?v=${id}`;
-          const dur = item.duration || '';
-          const isShort = Boolean(item.isShort || item.is_short || /\/shorts\//i.test(url));
-          return {
-            id,
-            title: item.title || 'Untitled',
-            channelId: item.channelId || item.channel_id || item.authorId || '',
-            channelTitle: item.channelTitle || item.channel || item.author || '',
-            category: item.category || 'General',
-            publishedAt: item.publishedAt || item.published || item.date || '',
-            thumbnail: item.thumbnail || item.thumb || `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
-            duration: dur,
-            isShort,
-            url
-          };
-        }).filter(v => v.id);
-
-        if (!Array.isArray(raw) && raw.updatedAt) {
-          feedMetaText = `Updated ${relTime(raw.updatedAt)}`;
-        } else if (videos[0]?.publishedAt) {
-          feedMetaText = `Latest ${relTime(videos[0].publishedAt)}`;
-        }
-      }
-
-      if (cRes && cRes.ok) {
-        channels = parseCSV(await cRes.text());
-      }
-    } catch (e) {
-      console.error(e);
-    }
-
-    // Load remote state.json
-    await pullRemoteState();
-    applyChannelOrder();
-    renderAll();
-  }
-
-  async function pullRemoteState() {
-    const token = getToken();
-    try {
-      let remote = null;
-      if (token) {
-        const res = await fetch(`${REPO_API}/contents/state.json`, {
-          headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
-          cache: 'no-store'
-        });
-        if (res.ok) {
-          const j = await res.json();
-          stateSha = j.sha;
-          remote = JSON.parse(b64ToUtf8(j.content));
-        }
-      } else {
-        const res = await fetch(`./state.json?t=${Date.now()}`);
-        if (res.ok) remote = await res.json();
-      }
-
-      if (remote) {
-        // Guest-friendly mode: skip personal watched/watchHistory/ignored/watchLater when no token
-        if (token) {
-          userState.watched = Object.assign({}, remote.watched || {}, userState.watched);
-          userState.watchHistory = Object.assign({}, remote.watchHistory || {}, userState.watchHistory);
-          userState.ignored = Object.assign({}, remote.ignored || {}, userState.ignored);
-          userState.watchLater = Object.assign({}, remote.watchLater || {}, userState.watchLater);
-        }
-        userState.deletedCats = Object.assign({}, remote.deletedCats || {}, userState.deletedCats);
-        userState.channelCatMap = Object.assign({}, remote.channelCatMap || {}, userState.channelCatMap);
-        userState.channelNames = Object.assign({}, remote.channelNames || {}, userState.channelNames);
-        if (Array.isArray(remote.channelOrder) && !userState.channelOrder.length) userState.channelOrder = remote.channelOrder;
-        if (Array.isArray(remote.catOrder) && !userState.catOrder.length) userState.catOrder = remote.catOrder;
-
-        const cleanVMap = Object.assign({}, remote.videoCatMap || {}, userState.videoCatMap);
-        for (const [vid, cat] of Object.entries(cleanVMap)) {
-          if (userState.deletedCats[cat]) delete cleanVMap[vid];
-        }
-        userState.videoCatMap = cleanVMap;
-        saveLocalState();
-      }
-    } catch (e) {
-      console.warn('state.json load skipped', e);
-    }
-  }
-
-  function applyChannelOrder() {
-    for (const c of channels) {
-      if (userState.channelNames[c.id]) c.title = userState.channelNames[c.id];
-      if (userState.channelCatMap[c.id]) c.category = userState.channelCatMap[c.id];
-      if (userState.deletedCats[c.category]) c.category = 'General';
-    }
-    if (userState.channelOrder.length) {
-      const idxMap = new Map(userState.channelOrder.map((id, i) => [id, i]));
-      channels.sort((a, b) => (idxMap.get(a.id) ?? 9999) - (idxMap.get(b.id) ?? 9999));
-    }
-  }
-
-  function scheduleSync(includeCsv = false) {
-    saveLocalState();
-    const token = getToken();
-    if (!token) return;
-    const btn = $('btnSync');
-    btn.className = 'act-btn busy';
-    btn.textContent = 'Syncing...';
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => pushToGitHub(includeCsv), 2500);
-  }
-
-  async function pushToGitHub(includeCsv = false) {
-    const token = getToken();
-    if (!token) return;
-    const btn = $('btnSync');
-    btn.className = 'act-btn busy';
-    btn.textContent = 'Saving...';
-
-    try {
-      // Strip deleted categories before pushing
-      for (const [vid, cat] of Object.entries(userState.videoCatMap)) {
-        if (userState.deletedCats[cat]) delete userState.videoCatMap[vid];
-      }
-
-      if (!stateSha) {
-        const chk = await fetch(`${REPO_API}/contents/state.json`, {
-          headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
-          cache: 'no-store'
-        });
-        if (chk.ok) stateSha = (await chk.json()).sha;
-      }
-
-      const body = {
-        message: `Sync state (${new Date().toISOString()})`,
-        content: utf8ToB64(JSON.stringify(userState, null, 2))
-      };
-      if (stateSha) body.sha = stateSha;
-
-      const res = await fetch(`${REPO_API}/contents/state.json`, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/vnd.github+json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(body)
-      });
-      if (res.ok) {
-        const out = await res.json();
-        stateSha = out.content?.sha || stateSha;
-      }
-
-      if (includeCsv) {
-        if (!csvSha) {
-          const chkCsv = await fetch(`${REPO_API}/contents/subscriptions.csv`, {
-            headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
-            cache: 'no-store'
-          });
-          if (chkCsv.ok) csvSha = (await chkCsv.json()).sha;
-        }
-        const csvBody = {
-          message: `Update subscriptions (${new Date().toISOString()})`,
-          content: utf8ToB64(serializeCSV())
-        };
-        if (csvSha) csvBody.sha = csvSha;
-        const cRes = await fetch(`${REPO_API}/contents/subscriptions.csv`, {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(csvBody)
-        });
-        if (cRes.ok) csvSha = (await cRes.json()).content?.sha || csvSha;
-      }
-
-      btn.className = 'act-btn ok';
-      btn.textContent = 'Synced';
-    } catch (e) {
-      console.error(e);
-      btn.className = 'act-btn';
-      btn.textContent = 'Sync !';
-    }
-  }
-
-  async function triggerFeedWorkflow() {
-    const token = getToken();
-    if (!token) return;
-    const btn = $('btnRefresh');
-    btn.className = 'act-btn busy';
-    btn.textContent = '↻ Running...';
-    try {
-      const wfRes = await fetch(`${REPO_API}/actions/workflows`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' }
-      });
-      const wfData = await wfRes.json();
-      const feedWf = (wfData.workflows || []).find(w =>
-        !w.path.includes('pages') && !w.path.includes('apk')
-      ) || (wfData.workflows || [])[0];
-
-      if (!feedWf) throw new Error('Workflow not found');
-
-      const disp = await fetch(`${REPO_API}/actions/workflows/${feedWf.id}/dispatches`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/vnd.github+json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ ref: 'main' })
-      });
-      if (!disp.ok) throw new Error(`HTTP ${disp.status}`);
-      toast('Feed refresh started! 1 min me naye videos aayenge');
-    } catch (e) {
-      console.error(e);
-      toast('Workflow trigger failed');
-    } finally {
-      setTimeout(() => {
-        btn.className = 'act-btn';
-        btn.textContent = '↻ Update';
-      }, 2000);
-    }
-  }
-
-  function getOrderedCategories() {
-    const set = new Set(['General']);
-    channels.forEach(c => { if (c.category && !userState.deletedCats[c.category]) set.add(c.category); });
-    videos.forEach(v => {
-      const cat = getVideoCategory(v);
-      if (cat && !userState.deletedCats[cat]) set.add(cat);
-    });
-    const list = Array.from(set);
-    if (userState.catOrder.length) {
-      const idx = new Map(userState.catOrder.map((c, i) => [c, i]));
-      list.sort((a, b) => (idx.get(a) ?? 999) - (idx.get(b) ?? 999));
-    }
-    return list;
-  }
-
-  function getFilteredVideos() {
-    const q = ui.search.trim().toLowerCase();
-    return videos.filter(v => {
-      const isWatched = Boolean(userState.watched[v.id]);
-      const isIgnored = Boolean(userState.ignored[v.id]);
-      const isLater = Boolean(userState.watchLater[v.id]);
-      const isHist = Boolean(userState.watchHistory[v.id] || isWatched);
-
-      if (ui.view === 'later' && !isLater) return false;
-      if (ui.view === 'history' && !isHist) return false;
-
-      if (ui.view === 'all') {
-        if (userState.prefs.hideWatched && isWatched) return false;
-        if (userState.prefs.hideIgnored && isIgnored) return false;
-      }
-
-      if (ui.contentType === 'videos' && v.isShort) return false;
-      if (ui.contentType === 'shorts' && !v.isShort) return false;
-
-      const cat = getVideoCategory(v);
-      if (ui.category !== 'ALL' && cat !== ui.category) return false;
-      if (ui.channel !== 'ALL' && v.channelId !== ui.channel) return false;
-
-      if (q) {
-        const hay = `${v.title} ${getChannelTitle(v)} ${cat}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }
-
-  function renderAll() {
-    const cats = getOrderedCategories();
-
-    // Update category dropdown & datalist
-    const catSel = $('catSelect');
-    catSel.innerHTML = `<option value="ALL">All Categories</option>` +
-      cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-    catSel.value = cats.includes(ui.category) ? ui.category : 'ALL';
-    ui.category = catSel.value;
-
-    $('catDatalist').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
-
-    // Filter channel dropdown dynamically by selected category
-    const chanMap = new Map();
-    channels.forEach(c => {
-      if (ui.category === 'ALL' || (c.category || 'General') === ui.category) {
-        chanMap.set(c.id, c.title);
-      }
-    });
-    videos.forEach(v => {
-      if (!v.channelId) return;
-      if (ui.category === 'ALL' || getVideoCategory(v) === ui.category) {
-        if (!chanMap.has(v.channelId)) chanMap.set(v.channelId, getChannelTitle(v));
-      }
-    });
-
-    const chanSel = $('chanSelect');
-    chanSel.innerHTML = `<option value="ALL">All Channels (${chanMap.size})</option>` +
-      Array.from(chanMap.entries()).map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('');
-    chanSel.value = chanMap.has(ui.channel) ? ui.channel : 'ALL';
-    ui.channel = chanSel.value;
-
-    // Drawer counts & categories
-    $('drawerChanCount').textContent = channels.length;
-    const unreadAll = videos.filter(v => !userState.watched[v.id] && !userState.ignored[v.id]).length;
-    $('cntViewAll').textContent = unreadAll;
-    $('cntViewLater').textContent = Object.keys(userState.watchLater).length;
-    $('cntViewHistory').textContent = Object.keys(userState.watchHistory).length;
-
-    $('chkHideWatched').checked = Boolean(userState.prefs.hideWatched);
-    $('chkHideIgnored').checked = Boolean(userState.prefs.hideIgnored);
-
-    const catUnread = {};
-    videos.forEach(v => {
-      if (userState.watched[v.id] || userState.ignored[v.id]) return;
-      const c = getVideoCategory(v);
-      catUnread[c] = (catUnread[c] || 0) + 1;
-    });
-
-    $('drawerCatList').innerHTML = cats.map(c => `
-      <button class="drawer-item ${ui.view === 'all' && ui.category === c ? 'active' : ''}" data-dcat="${esc(c)}">
-        <span>${esc(c)}</span>
-        <span class="drawer-pill">${catUnread[c] || 0}</span>
-      </button>
-    `).join('');
-
-    $('drawerCatList').querySelectorAll('[data-dcat]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        ui.view = 'all';
-        ui.category = btn.dataset.dcat;
-        ui.channel = 'ALL';
-        closeDrawer();
-        renderAll();
-      });
-    });
-
-    document.querySelectorAll('.drawer-item[data-view]').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.view === ui.view && ui.category === 'ALL');
-    });
-
-    // Header titles & bulk button
-    const viewName = ui.view === 'later' ? 'Watch Later'
-      : ui.view === 'history' ? 'Watch History'
-      : (ui.category !== 'ALL' ? ui.category : 'All Videos');
-    $('viewTitle').textContent = viewName;
-
-    const list = getFilteredVideos();
-    $('unreadBadge').textContent = list.length;
-    $('metaSub').textContent = feedMetaText || `${channels.length} channels`;
-    $('btnBulkAction').textContent = ui.view === 'history' ? '🗑 Clear History' : '✓ Mark All';
-
-    renderFeed(list);
-  }
-
-  function renderFeed(list) {
-    const grid = $('feedGrid');
-    grid.className = `feed-grid density-${userState.prefs.density || 'comfortable'}`;
-
-    if (!list.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
-        <p>Is filter me abhi koi video nahi hai.</p>
-      </div>`;
-      return;
-    }
-
-    const rAct = userState.prefs.swipeRight;
-    const lAct = userState.prefs.swipeLeft;
-    const actLabel = a => a === 'later' ? '🕒 Watch Later' : a === 'ignore' ? '✕ Ignore' : a === 'watched' ? '✓ Watched' : '';
-
-    grid.innerHTML = list.map(v => {
-      const isWatched = Boolean(userState.watched[v.id]);
-      const isLater = Boolean(userState.watchLater[v.id]);
-      const cat = getVideoCategory(v);
-      return `
-        <div class="card-outer" data-vid="${esc(v.id)}">
-          <div class="swipe-bg">
-            <span class="swipe-bg-left" style="padding:4px 10px; border-radius:6px;">${actLabel(rAct)}</span>
-            <span class="swipe-bg-right" style="padding:4px 10px; border-radius:6px;">${actLabel(lAct)}</span>
-          </div>
-          <article class="card ${isWatched ? 'watched' : ''}">
-            <div class="thumb-box" data-open="${esc(v.id)}">
-              <img src="${esc(v.thumbnail)}" loading="lazy" alt="" />
-              ${v.isShort ? '<span class="short-tag">SHORTS</span>' : ''}
-              ${v.duration ? `<span class="dur-badge">${esc(v.duration)}</span>` : ''}
-            </div>
-            <div class="card-body">
-              <a class="card-title" data-open="${esc(v.id)}">
-                ${userState.prefs.density === 'text' && v.duration ? `<span class="inline-pill">${esc(v.duration)}</span>` : ''}
-                ${userState.prefs.density === 'text' && v.isShort ? `<span class="inline-pill">SHORT</span>` : ''}
-                ${esc(v.title)}
-              </a>
-              <div class="card-meta">
-                <span>${esc(getChannelTitle(v))} · ${esc(cat)}</span>
-                <span>${relTime(v.publishedAt)}</span>
-              </div>
-              <div class="card-actions">
-                <button class="c-btn ${isLater ? 'on' : ''}" data-act="later">🕒 Later</button>
-                <button class="c-btn ${isWatched ? 'on' : ''}" data-act="watched">✓ Watched</button>
-                <button class="c-btn" data-act="ignore">✕ Ignore</button>
-              </div>
-            </div>
-          </article>
-        </div>`;
-    }).join('');
-
-    // Wire card actions & horizontal touch swipe
-    grid.querySelectorAll('.card-outer').forEach(outer => {
-      const vid = outer.dataset.vid;
-      const card = outer.querySelector('.card');
-
-      outer.querySelectorAll('[data-open]').forEach(el => {
-        el.addEventListener('click', () => openVideo(vid));
-      });
-      outer.querySelectorAll('[data-act]').forEach(btn => {
-        btn.addEventListener('click', e => {
-          e.stopPropagation();
-          applyCardAction(vid, btn.dataset.act);
-        });
-      });
-
-      // Touch swipe
-      let sx = 0, sy = 0, dx = 0, swiping = false;
-      card.addEventListener('touchstart', e => {
-        const t = e.touches[0];
-        sx = t.clientX; sy = t.clientY; dx = 0; swiping = false;
-        card.style.transition = 'none';
-      }, { passive: true });
-
-      card.addEventListener('touchmove', e => {
-        const t = e.touches[0];
-        const mx = t.clientX - sx;
-        const my = t.clientY - sy;
-        if (!swiping && Math.abs(mx) > 12 && Math.abs(mx) > Math.abs(my) * 1.3) {
-          swiping = true;
-        }
-        if (swiping) {
-          dx = Math.max(-140, Math.min(140, mx));
-          card.style.transform = `translateX(${dx}px)`;
-        }
-      }, { passive: true });
-
-      card.addEventListener('touchend', () => {
-        card.style.transition = 'transform 0.18s ease';
-        card.style.transform = 'translateX(0)';
-        if (swiping && Math.abs(dx) > 78) {
-          const action = dx > 0 ? userState.prefs.swipeRight : userState.prefs.swipeLeft;
-          if (action && action !== 'none') applyCardAction(vid, action);
-        }
-        swiping = false;
-      });
-    });
-  }
-
-  function applyCardAction(vid, action) {
-    const prevWatched = userState.watched[vid];
-    const prevLater = userState.watchLater[vid];
-    const prevIgnored = userState.ignored[vid];
-
-    if (action === 'later') {
-      if (userState.watchLater[vid]) delete userState.watchLater[vid];
-      else userState.watchLater[vid] = Date.now();
-    } else if (action === 'watched') {
-      if (userState.watched[vid]) delete userState.watched[vid];
-      else {
-        userState.watched[vid] = Date.now();
-        userState.watchHistory[vid] = Date.now();
-      }
-    } else if (action === 'ignore') {
-      if (userState.ignored[vid]) delete userState.ignored[vid];
-      else userState.ignored[vid] = Date.now();
-    }
-
-    renderAll();
-    scheduleSync(false);
-
-    toast(`Updated (${action})`, () => {
-      if (prevWatched) userState.watched[vid] = prevWatched; else delete userState.watched[vid];
-      if (prevLater) userState.watchLater[vid] = prevLater; else delete userState.watchLater[vid];
-      if (prevIgnored) userState.ignored[vid] = prevIgnored; else delete userState.ignored[vid];
-      renderAll();
-      scheduleSync(false);
-    });
-  }
-
-  function openVideo(vid) {
-    const v = videos.find(x => x.id === vid);
-    if (!v) return;
-    userState.watched[vid] = Date.now();
-    userState.watchHistory[vid] = Date.now();
-    renderAll();
-    scheduleSync(false);
-
-    if (v.isShort) {
-      openShortsPlayer(vid);
-    } else {
-      window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(vid)}`, '_blank', 'noopener');
-    }
-  }
-
-  // Shorts Player
-  function openShortsPlayer(startVid = null) {
-    const filtered = getFilteredVideos().filter(v => v.isShort);
-    shortsQueue = filtered.length ? filtered : videos.filter(v => v.isShort);
-    if (!shortsQueue.length) {
-      toast('Is filter me koi Shorts nahi hain');
-      return;
-    }
-    shortsIdx = startVid ? Math.max(0, shortsQueue.findIndex(v => v.id === startVid)) : 0;
-    $('shortsModal').classList.add('open');
-    loadShortAt(shortsIdx);
-  }
-
-  function loadShortAt(idx) {
-    if (!shortsQueue.length) return;
-    shortsIdx = (idx + shortsQueue.length) % shortsQueue.length;
-    const v = shortsQueue[shortsIdx];
-    userState.watched[v.id] = Date.now();
-    userState.watchHistory[v.id] = Date.now();
-    scheduleSync(false);
-
-    $('shortsIframe').src = `https://www.youtube.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0&loop=1&playlist=${encodeURIComponent(v.id)}`;
-    $('shortsCounter').textContent = `${shortsIdx + 1} / ${shortsQueue.length}`;
-    $('shTitle').textContent = v.title;
-    $('shMeta').textContent = `${getChannelTitle(v)} · ${getVideoCategory(v)}`;
-    $('shLater').classList.toggle('active', Boolean(userState.watchLater[v.id]));
-  }
-
-  function closeShortsPlayer() {
-    $('shortsModal').classList.remove('open');
-    $('shortsIframe').src = '';
-    renderAll();
-  }
-
-  $('btnLaunchShorts').addEventListener('click', () => openShortsPlayer(null));
-  $('btnCloseShorts').addEventListener('click', closeShortsPlayer);
-  $('shPrev').addEventListener('click', () => loadShortAt(shortsIdx - 1));
-  $('shNext').addEventListener('click', () => loadShortAt(shortsIdx + 1));
-  $('shLater').addEventListener('click', () => {
-    const v = shortsQueue[shortsIdx];
-    if (!v) return;
-    applyCardAction(v.id, 'later');
-    $('shLater').classList.toggle('active', Boolean(userState.watchLater[v.id]));
-  });
-  $('shIgnore').addEventListener('click', () => {
-    const v = shortsQueue[shortsIdx];
-    if (!v) return;
-    applyCardAction(v.id, 'ignore');
-    loadShortAt(shortsIdx + 1);
-  });
-  $('shOpenYT').addEventListener('click', () => {
-    const v = shortsQueue[shortsIdx];
-    if (v) window.open(`https://www.youtube.com/shorts/${encodeURIComponent(v.id)}`, '_blank', 'noopener');
-  });
-
-  $('btnUnlockControls').addEventListener('click', () => {
-    const shield = $('shortsShield');
-    shield.classList.add('unlocked');
-    $('btnUnlockControls').textContent = '🎛 Unlocked (5s)';
-    clearTimeout(unlockTimer);
-    unlockTimer = setTimeout(() => {
-      shield.classList.remove('unlocked');
-      $('btnUnlockControls').textContent = '🎛 Controls (5s)';
-    }, 5000);
-  });
-
-  // Vertical swipe on Shorts shield
-  let shStartY = 0;
-  $('shortsShield').addEventListener('touchstart', e => {
-    shStartY = e.touches[0].clientY;
-  }, { passive: true });
-  $('shortsShield').addEventListener('touchend', e => {
-    const dy = e.changedTouches[0].clientY - shStartY;
-    if (Math.abs(dy) > 48) {
-      if (dy < 0) loadShortAt(shortsIdx + 1);
-      else loadShortAt(shortsIdx - 1);
-    }
-  });
-
-  // Drawer & Edge Swipe
-  function openDrawer() {
-    $('drawer').classList.add('open');
-    $('drawerBackdrop').classList.add('open');
-  }
-  function closeDrawer() {
-    $('drawer').classList.remove('open');
-    $('drawerBackdrop').classList.remove('open');
-  }
-  $('btnDrawer').addEventListener('click', openDrawer);
-  $('btnCloseDrawer').addEventListener('click', closeDrawer);
-  $('drawerBackdrop').addEventListener('click', closeDrawer);
-
-  let edgeX = 999;
-  document.addEventListener('touchstart', e => {
-    edgeX = e.touches[0].clientX;
-  }, { passive: true });
-  document.addEventListener('touchend', e => {
-    if (edgeX < 24 && e.changedTouches[0].clientX - edgeX > 65) openDrawer();
-  });
-
-  document.querySelectorAll('.drawer-item[data-view]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      ui.view = btn.dataset.view;
-      ui.category = 'ALL';
-      ui.channel = 'ALL';
-      closeDrawer();
-      renderAll();
-    });
-  });
-
-  $('chkHideWatched').addEventListener('change', e => {
-    userState.prefs.hideWatched = e.target.checked;
-    renderAll();
-    scheduleSync(false);
-  });
-  $('chkHideIgnored').addEventListener('change', e => {
-    userState.prefs.hideIgnored = e.target.checked;
-    renderAll();
-    scheduleSync(false);
-  });
-
-  // Header Controls
-  $('searchInput').addEventListener('input', e => { ui.search = e.target.value; renderAll(); });
-  $('catSelect').addEventListener('change', e => { ui.category = e.target.value; ui.channel = 'ALL'; renderAll(); });
-  $('chanSelect').addEventListener('change', e => { ui.channel = e.target.value; renderAll(); });
-
-  document.querySelectorAll('#typeTabs .seg-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      ui.contentType = btn.dataset.ctype;
-      document.querySelectorAll('#typeTabs .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
-      renderAll();
-    });
-  });
-
-  $('btnBulkAction').addEventListener('click', () => {
-    if (ui.view === 'history') {
-      if (!confirm('Clear watch history?')) return;
-      userState.watchHistory = {};
-      renderAll();
-      scheduleSync(false);
-      toast('History cleared');
-    } else {
-      const list = getFilteredVideos();
-      const now = Date.now();
-      list.forEach(v => {
-        userState.watched[v.id] = now;
-        userState.watchHistory[v.id] = now;
-      });
-      renderAll();
-      scheduleSync(false);
-      toast(`${list.length} marked watched`);
-    }
-  });
-
-  $('btnSync').addEventListener('click', () => pushToGitHub(false));
-  $('btnRefresh').addEventListener('click', triggerFeedWorkflow);
-
-  // Manage Channels (with Duplicate Prevention)
-  function normHandleOrId(raw) {
-    const s = raw.trim();
-    const uc = s.match(/(UC[\w-]{22})/);
-    if (uc) return { ucId: uc[1], handle: '', cleanUrl: `https://www.youtube.com/channel/${uc[1]}` };
-    const h = s.match(/@([\w.-]+)/);
-    if (h) return { ucId: '', handle: '@' + h[1].toLowerCase(), cleanUrl: `https://www.youtube.com/@${h[1]}` };
-    return { ucId: '', handle: '', cleanUrl: s };
-  }
-
-  async function checkDuplicateChannel() {
-    const raw = $('chInputUrl').value.trim();
-    if (!raw) {
-      matchedChannelId = null;
-      $('btnSaveChannel').textContent = 'Add Channel';
-      return;
-    }
-    const { ucId, handle, cleanUrl } = normHandleOrId(raw);
-    let found = channels.find(c =>
-      (ucId && c.id === ucId) ||
-      (handle && (c.url || '').toLowerCase().includes(handle)) ||
-      (c.url || '').toLowerCase() === cleanUrl.toLowerCase()
-    );
-
-    if (!found && cleanUrl.startsWith('http')) {
-      try {
-        const res = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(cleanUrl)}`);
-        if (res.ok) {
-          const data = await res.json();
-          const author = (data.author_name || '').trim();
-          if (author) {
-            if (!$('chInputName').value.trim()) $('chInputName').value = author;
-            found = channels.find(c => c.title.toLowerCase() === author.toLowerCase());
-          }
-        }
-      } catch {}
-    }
-
-    if (found) {
-      matchedChannelId = found.id;
-      $('btnSaveChannel').textContent = 'Update Existing';
-      if (!$('chInputName').value.trim()) $('chInputName').value = found.title;
-      if (!$('chInputCat').value.trim()) $('chInputCat').value = found.category;
-    } else {
-      matchedChannelId = null;
-      $('btnSaveChannel').textContent = 'Add Channel';
-    }
-  }
-
-  $('chInputUrl').addEventListener('blur', checkDuplicateChannel);
-
-  function renderChannelManager() {
-    $('chModalCount').textContent = channels.length;
-    $('channelListBox').innerHTML = channels.map((c, i) => `
-      <div class="list-row">
-        <div style="min-width:0; flex:1;">
-          <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.title)}</div>
-          <div style="font-size:11px; color:var(--muted);">${esc(c.category || 'General')} · ${esc(c.id)}</div>
-        </div>
-        <div style="display:flex; gap:4px;">
-          <button class="mini-btn" data-cact="up" data-idx="${i}">↑</button>
-          <button class="mini-btn" data-cact="down" data-idx="${i}">↓</button>
-          <button class="mini-btn" data-cact="edit" data-idx="${i}">✎</button>
-          <button class="mini-btn" data-cact="del" data-idx="${i}" style="color:var(--primary);">🗑</button>
-        </div>
+  <!-- Settings & Organize Modal -->
+  <div class="modal-bg" id="settingsModal" style="z-index:60;">
+    <div class="sheet" style="height:86vh;">
+      <div class="sheet-hdr"><span class="sheet-title">⚙️ Settings & Organize</span><button class="close-btn" onclick="closeSettingsModal()">✕</button></div>
+      <div class="set-tabs" id="settingsTabs">
+        <button class="set-tab active" data-stab="display" onclick="switchSettingsTab('display')">Display & Startup</button>
+        <button class="set-tab" data-stab="swipe" onclick="switchSettingsTab('swipe')">Swipe & Behavior</button>
+        <button class="set-tab" data-stab="organize" onclick="switchSettingsTab('organize')">Organize Categories</button>
+        <button class="set-tab" data-stab="backup" onclick="switchSettingsTab('backup')">Private Repo & Sync</button>
       </div>
-    `).join('');
+      <div id="settingsBody" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;"></div>
+    </div>
+  </div>
 
-    $('channelListBox').querySelectorAll('[data-cact]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.idx);
-        const act = btn.dataset.cact;
-        if (act === 'up' && idx > 0) {
-          [channels[idx - 1], channels[idx]] = [channels[idx], channels[idx - 1]];
-        } else if (act === 'down' && idx < channels.length - 1) {
-          [channels[idx + 1], channels[idx]] = [channels[idx], channels[idx + 1]];
-        } else if (act === 'edit') {
-          const c = channels[idx];
-          matchedChannelId = c.id;
-          $('chInputUrl').value = c.url || c.id;
-          $('chInputName').value = c.title;
-          $('chInputCat').value = c.category || 'General';
-          $('btnSaveChannel').textContent = 'Update Existing';
-          $('btnCancelEditCh').style.display = 'inline-block';
-          return;
-        } else if (act === 'del') {
-          if (!confirm(`Remove "${channels[idx].title}"?`)) return;
-          channels.splice(idx, 1);
-        }
-        userState.channelOrder = channels.map(c => c.id);
-        renderChannelManager();
-        renderAll();
-        scheduleSync(true);
-      });
-    });
-  }
-
-  $('btnSaveChannel').addEventListener('click', async () => {
-    await checkDuplicateChannel();
-    const raw = $('chInputUrl').value.trim();
-    const name = $('chInputName').value.trim();
-    const cat = $('chInputCat').value.trim() || 'General';
-    if (!raw && !matchedChannelId) return toast('Enter channel URL or ID');
-
-    delete userState.deletedCats[cat];
-
-    if (matchedChannelId) {
-      const c = channels.find(x => x.id === matchedChannelId);
-      if (c) {
-        if (name) { c.title = name; userState.channelNames[c.id] = name; }
-        c.category = cat;
-        userState.channelCatMap[c.id] = cat;
-      }
-      toast('Channel updated');
-    } else {
-      const { ucId, cleanUrl } = normHandleOrId(raw);
-      const id = ucId || ('ch_' + Date.now().toString(36));
-      const title = name || raw;
-      channels.unshift({ id, title, url: cleanUrl, category: cat });
-      userState.channelNames[id] = title;
-      userState.channelCatMap[id] = cat;
-      toast('Channel added');
-    }
-
-    matchedChannelId = null;
-    $('chInputUrl').value = '';
-    $('chInputName').value = '';
-    $('chInputCat').value = '';
-    $('btnSaveChannel').textContent = 'Add Channel';
-    $('btnCancelEditCh').style.display = 'none';
-    userState.channelOrder = channels.map(c => c.id);
-    renderChannelManager();
-    renderAll();
-    scheduleSync(true);
-  });
-
-  $('btnCancelEditCh').addEventListener('click', () => {
-    matchedChannelId = null;
-    $('chInputUrl').value = '';
-    $('chInputName').value = '';
-    $('chInputCat').value = '';
-    $('btnSaveChannel').textContent = 'Add Channel';
-    $('btnCancelEditCh').style.display = 'none';
-  });
-
-  // Settings Modal
-  function renderCategoryOrganizer() {
-    const cats = getOrderedCategories();
-    $('catOrganizeList').innerHTML = cats.map((c, i) => `
-      <div class="list-row">
-        <span style="font-weight:600;">${esc(c)}</span>
-        <div style="display:flex; gap:4px;">
-          <button class="mini-btn" data-catact="up" data-idx="${i}">↑</button>
-          <button class="mini-btn" data-catact="down" data-idx="${i}">↓</button>
-          ${c !== 'General' ? `<button class="mini-btn" data-catact="del" data-idx="${i}" style="color:var(--primary);">🗑</button>` : ''}
-        </div>
-      </div>
-    `).join('');
-
-    $('catOrganizeList').querySelectorAll('[data-catact]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const list = getOrderedCategories();
-        const idx = Number(btn.dataset.idx);
-        const act = btn.dataset.catact;
-        if (act === 'up' && idx > 0) {
-          [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]];
-          userState.catOrder = list;
-        } else if (act === 'down' && idx < list.length - 1) {
-          [list[idx + 1], list[idx]] = [list[idx], list[idx + 1]];
-          userState.catOrder = list;
-        } else if (act === 'del') {
-          const target = list[idx];
-          if (!confirm(`Delete category "${target}"? Videos will move to General.`)) return;
-          userState.deletedCats[target] = Date.now();
-          for (const [vid, cat] of Object.entries(userState.videoCatMap)) {
-            if (cat === target) delete userState.videoCatMap[vid];
-          }
-          channels.forEach(ch => {
-            if (ch.category === target) {
-              ch.category = 'General';
-              userState.channelCatMap[ch.id] = 'General';
-            }
-          });
-        }
-        renderCategoryOrganizer();
-        renderAll();
-        scheduleSync(true);
-      });
-    });
-  }
-
-  function openSettingsModal() {
-    closeDrawer();
-    $('cfgToken').value = getToken();
-    $('cfgDensity').value = userState.prefs.density || 'comfortable';
-    $('cfgSwipeRight').value = userState.prefs.swipeRight || 'later';
-    $('cfgSwipeLeft').value = userState.prefs.swipeLeft || 'ignore';
-    renderCategoryOrganizer();
-    $('settingsModal').classList.add('open');
-  }
-
-  $('btnSettings').addEventListener('click', openSettingsModal);
-  $('navSettings').addEventListener('click', openSettingsModal);
-  $('navManageChannels').addEventListener('click', () => {
-    closeDrawer();
-    renderChannelManager();
-    $('channelsModal').classList.add('open');
-  });
-
-  document.querySelectorAll('[data-close]').forEach(btn => {
-    btn.addEventListener('click', () => $(btn.dataset.close).classList.remove('open'));
-  });
-
-  $('btnSaveToken').addEventListener('click', async () => {
-    setToken($('cfgToken').value);
-    $('settingsModal').classList.remove('open');
-    await loadFeedData();
-    await pushToGitHub(false);
-    toast('Settings saved');
-  });
-
-  $('btnClearToken').addEventListener('click', () => {
-    setToken('');
-    $('cfgToken').value = '';
-    $('btnSync').style.display = 'none';
-    $('btnRefresh').style.display = 'none';
-    toast('Token cleared (Guest mode)');
-  });
-
-  $('cfgDensity').addEventListener('change', e => {
-    userState.prefs.density = e.target.value;
-    renderAll();
-    scheduleSync(false);
-  });
-  $('cfgSwipeRight').addEventListener('change', e => {
-    userState.prefs.swipeRight = e.target.value;
-    renderAll();
-    scheduleSync(false);
-  });
-  $('cfgSwipeLeft').addEventListener('change', e => {
-    userState.prefs.swipeLeft = e.target.value;
-    renderAll();
-    scheduleSync(false);
-  });
-
-  // Export & Import Backup
-  $('btnExportBackup').addEventListener('click', () => {
-    const payload = { exportedAt: new Date().toISOString(), channels, userState };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `yt-feeds-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast('Backup exported');
-  });
-
-  $('btnImportBackup').addEventListener('click', () => $('importFileInput').click());
-  $('importFileInput').addEventListener('change', async e => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const data = JSON.parse(await file.text());
-      if (data.userState) {
-        userState = Object.assign(defaultState(), userState, data.userState);
-      }
-      if (Array.isArray(data.channels)) {
-        const existing = new Set(channels.map(c => c.id));
-        for (const c of data.channels) {
-          if (c.id && !existing.has(c.id)) channels.push(c);
-        }
-      }
-      applyChannelOrder();
-      renderAll();
-      scheduleSync(true);
-      $('settingsModal').classList.remove('open');
-      toast('Backup imported & synced');
-    } catch {
-      toast('Invalid backup file');
-    }
-    e.target.value = '';
-  });
-
-  loadFeedData();
-})();
-</script>
+  <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+  <script src="app.js"></script>
 </body>
 </html>
