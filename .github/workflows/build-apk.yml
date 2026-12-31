@@ -1,32 +1,106 @@
 name: Build Android APK
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'apk/**'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Accept Android SDK licenses
-        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-
-      - name: Build APK
-        working-directory: apk
+      - name: Determine APK version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          gradle wrapper --gradle-version 8.9
-          ./gradlew assembleDebug
-          cp build/outputs/apk/debug/*.apk ../MyFeed.apk
+          CUR_VER=$(grep -oP 'CURRENT_VERSION\s*=\s*\K[0-9]+' apk/src/main/java/com/ansaridata/myfeed/MainActivity.java || echo "1")
+          LATEST_TAG=$(gh release view --json tagName -q .tagName 2>/dev/null || echo "")
+          LATEST_NUM=$(echo "$LATEST_TAG" | tr -cd '0-9')
+          LATEST_NUM=${LATEST_NUM:-0}
+          if [ "$LATEST_NUM" -eq 0 ]; then
+            BUILD_VER=$CUR_VER
+          else
+            BUILD_VER=$((LATEST_NUM + 1))
+          fi
+          echo "BUILD_VER=$BUILD_VER" >> $GITHUB_ENV
+          if [ "$BUILD_VER" -ne "$CUR_VER" ]; then
+            sed -i "s/CURRENT_VERSION = [0-9]\+;/CURRENT_VERSION = $BUILD_VER;/" apk/src/main/java/com/ansaridata/myfeed/MainActivity.java
+          fi
 
-      - name: Upload MyFeed.apk
+      - name: Ensure consistent signing keystore
+        run: |
+          if [ ! -f apk/myfeed.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore apk/myfeed.keystore \
+              -alias myfeed \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass myfeed123 \
+              -keypass myfeed123 \
+              -dname "CN=MyFeed, OU=App, O=Ansaridata, L=Mumbai, S=MH, C=IN"
+          fi
+
+      - name: Compile and sign MyFeed.apk
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BUILD_TOOLS=$(ls -d "$SDK/build-tools/"* | sort -V | tail -n 1)
+          PLATFORM_JAR=$(ls -d "$SDK/platforms/android-"*/android.jar | sort -V | tail -n 1)
+
+          mkdir -p build/res build/obj build/dex
+
+          "$BUILD_TOOLS/aapt2" compile --dir apk/src/main/res -o build/res/compiled.zip
+          "$BUILD_TOOLS/aapt2" link \
+            -o build/unaligned.apk \
+            -I "$PLATFORM_JAR" \
+            --manifest apk/src/main/AndroidManifest.xml \
+            -R build/res/compiled.zip \
+            --version-code "$BUILD_VER" \
+            --version-name "${BUILD_VER}.0" \
+            --auto-add-overlay
+
+          javac --release 11 -cp "$PLATFORM_JAR" -d build/obj apk/src/main/java/com/ansaridata/myfeed/*.java
+          "$BUILD_TOOLS/d8" --lib "$PLATFORM_JAR" --output build/dex $(find build/obj -name "*.class")
+
+          (cd build/dex && zip -j ../unaligned.apk classes.dex)
+          "$BUILD_TOOLS/zipalign" -f -p 4 build/unaligned.apk build/aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks apk/myfeed.keystore \
+            --ks-pass pass:myfeed123 \
+            --key-pass pass:myfeed123 \
+            --out MyFeed.apk \
+            build/aligned.apk
+
+      - name: Save keystore and version state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add apk/myfeed.keystore apk/src/main/java/com/ansaridata/myfeed/MainActivity.java
+          git diff --staged --quiet || (git commit -m "Build APK v${BUILD_VER} [skip ci]" && git pull --rebase origin main && git push)
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: MyFeed-APK
           path: MyFeed.apk
+
+      - name: Publish GitHub Release for in-app updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete "v${BUILD_VER}" --yes 2>/dev/null || true
+          gh release create "v${BUILD_VER}" MyFeed.apk \
+            --title "My Feed v${BUILD_VER}" \
+            --notes "My Feed Android & TV APK v${BUILD_VER}"
