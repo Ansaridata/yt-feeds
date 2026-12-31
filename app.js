@@ -2,7 +2,7 @@ const CAT_KEY="yt_custom_categories_v1",CAT_LIST_KEY="yt_custom_cat_list_v1",CAT
 const DEFAULT_DATA_REPO="Ansaridata/yt-feeds-data";
 
 let customCats=JSON.parse(localStorage.getItem(CAT_KEY)||"{}"),customCatList=JSON.parse(localStorage.getItem(CAT_LIST_KEY)||"[]"),customCatOrder=JSON.parse(localStorage.getItem(CAT_ORD_KEY)||"[]"),deletedCats=JSON.parse(localStorage.getItem(DEL_CAT_KEY)||"{}"),customNames=JSON.parse(localStorage.getItem(NAME_KEY)||"{}"),addedChs=JSON.parse(localStorage.getItem(ADD_KEY)||"[]"),deletedChs=JSON.parse(localStorage.getItem(DEL_KEY)||"{}"),watchedMap=JSON.parse(localStorage.getItem(WATCH_KEY)||"{}"),watchHistoryMap=JSON.parse(localStorage.getItem(HIST_KEY)||"{}"),ignoredMap=JSON.parse(localStorage.getItem(IGN_KEY)||"{}"),watchLaterMap=JSON.parse(localStorage.getItem(WL_KEY)||"{}"),aiSummaryCache=JSON.parse(localStorage.getItem(SUM_CACHE_KEY)||"{}");
-let prefs=Object.assign({density:"comfortable",tvMode:"auto",startupView:"All",startupContent:"videos",inAppVideoPreview:true,inAppShorts:true,hideWatched:true,hideIgnored:true,swipeRight:"wl",swipeLeft:"ign",autoWatchOnOpen:true,confirmMarkAll:true},JSON.parse(localStorage.getItem(PREF_KEY)||"null")||{});
+let prefs=Object.assign({density:"comfortable",tvMode:"auto",tvPlayerMode:"fullscreen",startupView:"All",startupContent:"videos",inAppVideoPreview:true,inAppShorts:true,hideWatched:true,hideIgnored:true,swipeRight:"wl",swipeLeft:"ign",autoWatchOnOpen:true,confirmMarkAll:true},JSON.parse(localStorage.getItem(PREF_KEY)||"null")||{});
 
 let allVideos=[],csvChannels=[],lastUploadMap={},videoCatMap={},syncTimer=null,nameLookupTimer=null,toastTimer=null,undoAction=null;
 let selectedTab=prefs.startupView==="__WL__"||prefs.startupView==="__HIST__"?"All":(prefs.startupView||"All"),selectedChannel="ALL";
@@ -10,7 +10,7 @@ let showVideos=prefs.startupContent!=="shorts",showShorts=prefs.startupContent==
 let hideWatched=prefs.hideWatched!==false,hideIgnored=prefs.hideIgnored!==false,onlyWatchLater=prefs.startupView==="__WL__",onlyHistory=prefs.startupView==="__HIST__";
 let editingChannel=null,matchedExisting=null,filterUncatOnly=false,sortMode="az",activityFilter="ALL",selectedDelChs=new Set(),lastFilteredMgrChs=[];
 let managedCategory=null,catDetailSortMode="az",justSwiped=false,activeSettingsTab="display";
-let previewingVideoId=null,summaryVideoId=null,activeSummaryLang="en",summaryLoadingId=null,summaryErrorMsg="",shortsQueue=[],shortsIndex=0,unlockTimer=null,lastTvFocusEl=null;
+let previewingVideoId=null,summaryVideoId=null,activeSummaryLang="en",summaryLoadingId=null,summaryErrorMsg="",shortsQueue=[],shortsIndex=0,unlockTimer=null,lastTvFocusEl=null,tvHoldTimer=null,tvHoldTriggered=false,handlingPopState=false;
 
 const savePrefs=()=>localStorage.setItem(PREF_KEY,JSON.stringify(prefs));
 const esc=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -22,6 +22,16 @@ const getGeminiKey=()=>(localStorage.getItem(GEM_KEY)||"").trim();
 const getDataRepo=()=>(localStorage.getItem(DATA_REPO_KEY)||DEFAULT_DATA_REPO).trim().replace(/^https?:\/\/github\.com\//i,"").replace(/\/+$/,"");
 const getDataApi=()=>`https://api.github.com/repos/${getDataRepo()}`;
 const findVideoById=vidId=>allVideos.find(x=>x.id===vidId)||watchLaterMap[vidId]||watchHistoryMap[vidId]||null;
+
+function pushModalHistory(){
+  try{if(!history.state||!history.state.myFeedModal)history.pushState({myFeedModal:true},"");}catch(_){}
+}
+
+window.addEventListener("popstate",()=>{
+  if(handlingPopState)return;
+  handlingPopState=true;
+  try{if(window.handleTvBack)window.handleTvBack();}finally{handlingPopState=false;}
+});
 
 function isTvModeActive(){
   if(prefs.tvMode==="on")return true;
@@ -212,7 +222,7 @@ function focusFirstIn(el){
   setTimeout(()=>{const t=el.querySelector("button:not(:disabled),a[href],input,select,[tabindex='0']");if(t)t.focus({preventScroll:true});},40);
 }
 
-const openDrawer=()=>{lastTvFocusEl=document.activeElement;document.getElementById("drawerBackdrop").classList.add("open");const d=document.getElementById("sideDrawer");d.classList.add("open");focusFirstIn(d);};
+const openDrawer=()=>{lastTvFocusEl=document.activeElement;pushModalHistory();document.getElementById("drawerBackdrop").classList.add("open");const d=document.getElementById("sideDrawer");d.classList.add("open");focusFirstIn(d);};
 const closeDrawer=()=>{document.getElementById("drawerBackdrop").classList.remove("open");document.getElementById("sideDrawer").classList.remove("open");if(isTvModeActive()&&lastTvFocusEl)lastTvFocusEl.focus({preventScroll:true});};
 document.getElementById("openDrawerBtn").addEventListener("click",openDrawer);
 
@@ -589,13 +599,27 @@ function renderVideos(){
   el.addEventListener("touchend",end);el.addEventListener("touchcancel",end);
 })();
 
+function launchTvVideo(vidId,isShort){
+  const v=findVideoById(vidId);if(!v)return;
+  if((prefs.tvPlayerMode||"fullscreen")==="external"){
+    const ytId=extractYtId(v);
+    const targetUrl=v.link||(isShort?`https://www.youtube.com/shorts/${ytId}`:`https://www.youtube.com/watch?v=${ytId}`);
+    if(prefs.autoWatchOnOpen!==false&&!watchedMap[v.id]){const now=Math.floor(Date.now()/1000);watchedMap[v.id]=now;saveVideoToHistory(v.id,now);delete watchLaterMap[v.id];saveLocalAndQueueSync();refreshUI();}
+    if(/MyFeedTV/i.test(navigator.userAgent||""))window.location.href=targetUrl;
+    else if(!window.open(targetUrl,"_blank","noopener"))window.location.href=targetUrl;
+    return;
+  }
+  if(isShort&&prefs.inAppShorts!==false)openShortsPlayer(vidId);
+  else openVideoPreview(vidId,true);
+}
+
 document.getElementById("videoList").addEventListener("click",e=>{
   if(justSwiped){e.preventDefault();return;}
+  if(tvHoldTriggered){tvHoldTriggered=false;e.preventDefault();return;}
   const tile=e.target.closest(".tv-tile");
   if(tile){
     lastTvFocusEl=tile;
-    if(tile.dataset.isshort==="1"&&prefs.inAppShorts!==false)openShortsPlayer(tile.dataset.tvvid);
-    else openVideoPreview(tile.dataset.tvvid);
+    launchTvVideo(tile.dataset.tvvid,tile.dataset.isshort==="1");
     return;
   }
   const sum=e.target.closest("[data-sumvid]");if(sum){openSummaryModal(sum.dataset.sumvid);return;}
@@ -606,7 +630,7 @@ document.getElementById("videoList").addEventListener("click",e=>{
   const link=e.target.closest("a[data-vid]");
   if(link){
     if(link.dataset.isshort==="1"&&prefs.inAppShorts!==false){e.preventDefault();openShortsPlayer(link.dataset.vid);return;}
-    if(prefs.inAppVideoPreview!==false){e.preventDefault();openVideoPreview(link.dataset.vid);return;}
+    if(prefs.inAppVideoPreview!==false){e.preventDefault();openVideoPreview(link.dataset.vid,false);return;}
     if(prefs.autoWatchOnOpen!==false)toggleWatched(link.dataset.vid,true);
   }
 });
@@ -673,7 +697,28 @@ document.addEventListener("keydown",e=>{
     e.preventDefault();moveTvFocus(e.key);
   }else if(e.key==="Enter"||e.key===" "){
     const tile=document.activeElement?.closest(".tv-tile");
-    if(tile){e.preventDefault();tile.click();}
+    if(tile&&!e.repeat){
+      e.preventDefault();
+      tvHoldTriggered=false;clearTimeout(tvHoldTimer);
+      tvHoldTimer=setTimeout(()=>{tvHoldTriggered=true;lastTvFocusEl=tile;openSummaryModal(tile.dataset.tvvid);},650);
+    }
+  }else if((e.key==="ContextMenu"||e.key==="Info"||e.key==="s"||e.key==="S")&&!inInput){
+    const tile=document.activeElement?.closest(".tv-tile");
+    if(tile){e.preventDefault();lastTvFocusEl=tile;openSummaryModal(tile.dataset.tvvid);}
+  }
+});
+
+document.addEventListener("keyup",e=>{
+  if(!isTvModeActive())return;
+  if(e.key==="Enter"||e.key===" "){
+    clearTimeout(tvHoldTimer);
+    const tile=document.activeElement?.closest(".tv-tile");
+    if(tile){
+      e.preventDefault();
+      if(tvHoldTriggered){tvHoldTriggered=false;return;}
+      lastTvFocusEl=tile;
+      launchTvVideo(tile.dataset.tvvid,tile.dataset.isshort==="1");
+    }
   }
 });
 
@@ -701,17 +746,18 @@ function openSummaryModal(vidId){
   document.getElementById("sumVidTitle").textContent=v.title;
   document.getElementById("sumVidMeta").innerHTML=`<span>${esc(chTitle)}</span>${dur?`<span>• ⏱ ${esc(dur)}</span>`:""}<span>• ${esc(timeAgo(v.published))}</span>`;
   document.getElementById("sumExtLink").href=v.link||`https://www.youtube.com/watch?v=${ytId}`;
-  document.getElementById("sumPlayBtn").onclick=()=>{closeSummaryModal();if(isShortVideo(v)&&prefs.inAppShorts!==false)openShortsPlayer(v.id);else openVideoPreview(v.id);};
+  document.getElementById("sumPlayBtn").onclick=()=>{closeSummaryModal();if(isTvModeActive())launchTvVideo(v.id,isShortVideo(v));else if(isShortVideo(v)&&prefs.inAppShorts!==false)openShortsPlayer(v.id);else openVideoPreview(v.id,false);};
   document.getElementById("sumWatchBtn").onclick=()=>toggleWatched(v.id,false);
   document.getElementById("sumWlBtn").onclick=()=>toggleWatchLater(v.id,false);
   const hasKey=Boolean(getGeminiKey()),hasCached=Boolean(aiSummaryCache[v.id]);
   activeSummaryLang=(hasKey||hasCached)?(activeSummaryLang==="desc"?"en":activeSummaryLang):"desc";
+  pushModalHistory();
   const modal=document.getElementById("summaryModal");modal.classList.add("open");
   updateSummaryModalButtons();switchSummaryLang(activeSummaryLang);focusFirstIn(modal);
   if(hasKey&&!hasCached)generateAISummary(false);
 }
 
-function closeSummaryModal(){document.getElementById("summaryModal").classList.remove("open");summaryVideoId=null;summaryErrorMsg="";}
+function closeSummaryModal(){document.getElementById("summaryModal").classList.remove("open");summaryVideoId=null;summaryErrorMsg="";if(isTvModeActive()&&lastTvFocusEl)lastTvFocusEl.focus({preventScroll:true});}
 
 function updateSummaryModalButtons(){
   if(!summaryVideoId)return;
@@ -785,14 +831,35 @@ async function generateAISummary(forceRegen=false){
   finally{if(summaryLoadingId===targetId)summaryLoadingId=null;regenBtn.disabled=false;if(summaryVideoId===targetId)renderSummaryContent();renderVideos();}
 }
 
-// IN-APP VIDEO PREVIEW
+// IN-APP VIDEO PREVIEW & TV DIRECT FULLSCREEN PLAYER
 function requestPreviewFullscreen(){
   const el=document.getElementById("vidPrevIframe")||document.getElementById("vidPrevBox");
   if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
   else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen();
 }
 
-function openVideoPreview(vidId){
+function setDirectFullscreenLayout(on){
+  const modal=document.getElementById("videoPreviewModal");
+  const sheet=modal.querySelector(".vid-sheet");
+  const hdr=sheet.querySelector(".sheet-hdr");
+  const meta=sheet.querySelector(".vid-meta");
+  const box=document.getElementById("vidPrevBox");
+  if(on){
+    modal.style.padding="0";modal.style.background="#000";
+    sheet.style.maxWidth="100vw";sheet.style.width="100vw";sheet.style.height="100vh";sheet.style.maxHeight="100vh";sheet.style.borderRadius="0";sheet.style.border="none";sheet.style.padding="0";sheet.style.background="#000";
+    if(hdr)hdr.style.display="none";
+    if(meta)meta.style.display="none";
+    box.style.width="100vw";box.style.height="100vh";box.style.aspectRatio="auto";
+  }else{
+    modal.style.padding="";modal.style.background="";
+    sheet.style.maxWidth="";sheet.style.width="";sheet.style.height="";sheet.style.maxHeight="";sheet.style.borderRadius="";sheet.style.border="";sheet.style.padding="";sheet.style.background="";
+    if(hdr)hdr.style.display="";
+    if(meta)meta.style.display="";
+    box.style.width="";box.style.height="";box.style.aspectRatio="";
+  }
+}
+
+function openVideoPreview(vidId,directFull=false){
   const v=findVideoById(vidId);if(!v)return;
   previewingVideoId=v.id;
   const ytId=extractYtId(v),chTitle=getChannelTitle(v.channel_id,v.channel),dur=formatDuration(v);
@@ -806,11 +873,20 @@ function openVideoPreview(vidId){
   document.getElementById("vidPrevWatchBtn").onclick=()=>toggleWatched(v.id,false);
   document.getElementById("vidPrevWlBtn").onclick=()=>toggleWatchLater(v.id,false);
   document.getElementById("vidPrevIgnBtn").onclick=()=>toggleIgnored(v.id,false);
-  document.getElementById("vidPrevIframe").src=`https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&playsinline=1&rel=0`;
+
+  const iframe=document.getElementById("vidPrevIframe");
+  iframe.src=`https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&mute=0&playsinline=1&rel=0&fs=1`;
+  setDirectFullscreenLayout(directFull);
+  pushModalHistory();
   document.getElementById("videoPreviewModal").classList.add("open");
   if(prefs.autoWatchOnOpen!==false&&!watchedMap[v.id]){const now=Math.floor(Date.now()/1000);watchedMap[v.id]=now;saveVideoToHistory(v.id,now);delete watchLaterMap[v.id];saveLocalAndQueueSync();}
   updateVideoPreviewControls();
-  if(isTvModeActive())setTimeout(()=>document.getElementById("vidPrevFullBtn")?.focus({preventScroll:true}),50);
+  if(directFull){
+    iframe.focus({preventScroll:true});
+    requestPreviewFullscreen();
+  }else if(isTvModeActive()){
+    setTimeout(()=>document.getElementById("vidPrevFullBtn")?.focus({preventScroll:true}),50);
+  }
 }
 
 function updateVideoPreviewControls(){
@@ -825,8 +901,10 @@ function updateVideoPreviewControls(){
 
 function closeVideoPreview(){
   const m=document.getElementById("videoPreviewModal");if(!m.classList.contains("open"))return;
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  setDirectFullscreenLayout(false);
   m.classList.remove("open");document.getElementById("vidPrevIframe").src="about:blank";previewingVideoId=null;refreshUI();
-  if(isTvModeActive())setTimeout(()=>document.querySelector(".tv-tile")?.focus({preventScroll:true}),50);
+  if(isTvModeActive())setTimeout(()=>{const t=lastTvFocusEl&&document.body.contains(lastTvFocusEl)?lastTvFocusEl:document.querySelector(".tv-tile");if(t)t.focus({preventScroll:true});},50);
 }
 
 // FULL-SCREEN SHORTS PLAYER
@@ -835,6 +913,7 @@ function openShortsPlayer(startVidId=null){
   if(!onlyWatchLater&&!onlyHistory&&hideWatched){const u=list.filter(v=>!watchedMap[v.id]||v.id===startVidId);if(u.length)list=u;}
   if(!list.length){alert("Is filter me koi Shorts nahi mila.");return;}
   shortsQueue=list;const idx=startVidId?shortsQueue.findIndex(v=>v.id===startVidId):0;shortsIndex=idx>=0?idx:0;
+  pushModalHistory();
   document.getElementById("shortsPlayerModal").classList.add("open");loadCurrentShort();
   if(isTvModeActive())setTimeout(()=>document.getElementById("shNextBtn")?.focus({preventScroll:true}),60);
 }
@@ -842,7 +921,7 @@ function openShortsPlayer(startVidId=null){
 function closeShortsPlayer(){
   const m=document.getElementById("shortsPlayerModal");if(!m.classList.contains("open"))return;
   m.classList.remove("open");document.getElementById("shortsIframe").src="about:blank";clearTimeout(unlockTimer);refreshUI();
-  if(isTvModeActive())setTimeout(()=>document.querySelector(".tv-tile")?.focus({preventScroll:true}),50);
+  if(isTvModeActive())setTimeout(()=>{const t=lastTvFocusEl&&document.body.contains(lastTvFocusEl)?lastTvFocusEl:document.querySelector(".tv-tile");if(t)t.focus({preventScroll:true});},50);
 }
 
 function unlockShortsTouch(ms=5000){
@@ -857,7 +936,7 @@ function loadCurrentShort(){
   document.getElementById("shortsUnlockBtn").textContent="🎛 Controls";clearTimeout(unlockTimer);
   const ytId=extractYtId(v),wrap=document.getElementById("shortsFrameWrap");
   wrap.style.transition="none";wrap.style.transform="translateY(0)";
-  document.getElementById("shortsIframe").src=`https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=${encodeURIComponent(ytId)}`;
+  document.getElementById("shortsIframe").src=`https://www.youtube.com/embed/${encodeURIComponent(ytId)}?autoplay=1&mute=0&playsinline=1&rel=0&modestbranding=1&loop=1&playlist=${encodeURIComponent(ytId)}`;
   document.getElementById("shortsCounterPill").textContent=`${shortsIndex+1} / ${shortsQueue.length}`;
   document.getElementById("shChannelBtn").textContent=getChannelTitle(v.channel_id,v.channel);
   document.getElementById("shCatBtn").textContent=getCategory(v.channel_id,v.category);
@@ -936,6 +1015,7 @@ function openPicker(cid,cname){
   document.getElementById("previewVideosList").innerHTML=chVids.length?chVids.map(v=>`<a class="pv-item" href="${esc(v.link)}" target="_blank" rel="noopener"><img src="${esc(v.thumb)}" loading="lazy" alt="" /><div><div class="pv-title">${esc(v.title)}</div><div class="sub">${timeAgo(v.published)}${formatDuration(v)?" • "+esc(formatDuration(v)):""}</div></div></a>`).join(""):`<div class="sub">Preview available nahi — upar <b>YouTube ↗</b> dekhein.</div>`;
   const chObj=getMergedChannels().find(c=>c.id===cid),cur=getCategory(cid,chObj?chObj.csvCat:"");
   document.getElementById("pickerOptions").innerHTML=["Uncategorized",...getAllKnownCategories()].map(c=>`<button class="cat-option ${c===cur?'selected':''}" data-val="${esc(c)}">${esc(c)}</button>`).join("");
+  pushModalHistory();
   const m=document.getElementById("pickerModal");m.classList.add("open");focusFirstIn(m);
 }
 
@@ -951,9 +1031,9 @@ document.getElementById("pickerOptions").addEventListener("click",e=>{const o=e.
 function saveNewCat(){const v=document.getElementById("newCatInput").value.trim();if(v&&editingChannel){setChannelCategory(editingChannel.id,v);closePicker();}}
 const closePicker=()=>{document.getElementById("pickerModal").classList.remove("open");editingChannel=null;};
 const closeManager=()=>{document.getElementById("managerModal").classList.remove("open");selectedDelChs.clear();};
-function openManagerModal(){selectedDelChs.clear();renderManagerList();const m=document.getElementById("managerModal");m.classList.add("open");focusFirstIn(m);}
+function openManagerModal(){selectedDelChs.clear();renderManagerList();pushModalHistory();const m=document.getElementById("managerModal");m.classList.add("open");focusFirstIn(m);}
 
-function openCatManager(spec=null){managedCategory=null;const m=document.getElementById("catManagerModal");m.classList.add("open");if(spec)openCatDetail(spec);else showCatListView();focusFirstIn(m);}
+function openCatManager(spec=null){managedCategory=null;pushModalHistory();const m=document.getElementById("catManagerModal");m.classList.add("open");if(spec)openCatDetail(spec);else showCatListView();focusFirstIn(m);}
 const closeCatManager=()=>{document.getElementById("catManagerModal").classList.remove("open");managedCategory=null;};
 function showCatListView(){managedCategory=null;document.getElementById("catListView").style.display="flex";document.getElementById("catDetailView").style.display="none";renderCatListView();}
 
@@ -1038,7 +1118,7 @@ function deleteManagedCategory(){
 }
 
 // SETTINGS & ORGANIZE MODAL
-function openSettingsModal(tab="display"){activeSettingsTab=tab;const m=document.getElementById("settingsModal");m.classList.add("open");switchSettingsTab(tab);focusFirstIn(m);}
+function openSettingsModal(tab="display"){activeSettingsTab=tab;pushModalHistory();const m=document.getElementById("settingsModal");m.classList.add("open");switchSettingsTab(tab);focusFirstIn(m);}
 const closeSettingsModal=()=>document.getElementById("settingsModal").classList.remove("open");
 function switchSettingsTab(tab){activeSettingsTab=tab;document.querySelectorAll("#settingsTabs .set-tab").forEach(b=>b.classList.toggle("active",b.dataset.stab===tab));renderSettingsTab();}
 function updateSetting(k,v){prefs[k]=v;if(k==="hideWatched")hideWatched=v;if(k==="hideIgnored")hideIgnored=v;savePrefs();refreshUI();}
@@ -1080,7 +1160,7 @@ function clearGeminiKey(){if(!confirm("Gemini API Key remove karein?"))return;lo
 function renderSettingsTab(){
   const body=document.getElementById("settingsBody");if(!body)return;
   if(activeSettingsTab==="display"){
-    const cats=getAllKnownCategories(),tvm=prefs.tvMode||"auto";
+    const cats=getAllKnownCategories(),tvm=prefs.tvMode||"auto",tvPlay=prefs.tvPlayerMode||"fullscreen";
     body.innerHTML=`
       <div class="set-card">
         <div class="set-row"><div><b>📺 TV Remote Mode (D-Pad UI)</b><div class="set-desc">3-column grid, category pills, aur remote navigation</div></div></div>
@@ -1088,6 +1168,11 @@ function renderSettingsTab(){
           <button class="seg-btn ${tvm==='auto'?'active':''}" onclick="updateSetting('tvMode','auto')">Auto (${isTvModeActive()?'TV':'Phone'})</button>
           <button class="seg-btn ${tvm==='on'?'active':''}" onclick="updateSetting('tvMode','on')">ON (Force TV)</button>
           <button class="seg-btn ${tvm==='off'?'active':''}" onclick="updateSetting('tvMode','off')">OFF (Phone)</button>
+        </div>
+        <div class="set-row" style="margin-top:4px;"><div><b>🎬 TV Video Click Action</b><div class="set-desc">TV par video select karte hi kaise play ho</div></div></div>
+        <div class="seg-group">
+          <button class="seg-btn ${tvPlay==='fullscreen'?'active':''}" onclick="updateSetting('tvPlayerMode','fullscreen')">⛶ In-App Fullscreen</button>
+          <button class="seg-btn ${tvPlay==='external'?'active':''}" onclick="updateSetting('tvPlayerMode','external')">↗ YouTube / SmartTube App</button>
         </div>
       </div>
       <div class="set-card">
@@ -1116,7 +1201,7 @@ function renderSettingsTab(){
         </div>
       </div>
       <div class="set-card">
-        <div class="set-row"><div><b>In-App Video Preview</b><div class="set-desc">Video par tap karte hi app ke andar preview kholein</div></div><button class="toggle-btn ${prefs.inAppVideoPreview!==false?'active':''}" onclick="updateSetting('inAppVideoPreview',!(prefs.inAppVideoPreview!==false))">${prefs.inAppVideoPreview!==false?'ON':'OFF'}</button></div>
+        <div class="set-row"><div><b>In-App Video Preview (Phone)</b><div class="set-desc">Video par tap karte hi app ke andar preview kholein</div></div><button class="toggle-btn ${prefs.inAppVideoPreview!==false?'active':''}" onclick="updateSetting('inAppVideoPreview',!(prefs.inAppVideoPreview!==false))">${prefs.inAppVideoPreview!==false?'ON':'OFF'}</button></div>
         <div class="set-row"><div><b>In-App Shorts Swipe Player</b><div class="set-desc">Shorts ko swipe-up player me chalayein</div></div><button class="toggle-btn ${prefs.inAppShorts!==false?'active':''}" onclick="updateSetting('inAppShorts',!(prefs.inAppShorts!==false))">${prefs.inAppShorts!==false?'ON':'OFF'}</button></div>
         <div class="set-row"><div><b>Hide Watched Videos</b><div class="set-desc">Dekhi hui videos feed se chhupayein</div></div><button class="toggle-btn ${hideWatched?'active':''}" onclick="updateSetting('hideWatched',!hideWatched)">${hideWatched?'ON':'OFF'}</button></div>
         <div class="set-row"><div><b>Hide Ignored Videos</b><div class="set-desc">Ignored videos feed se chhupayein</div></div><button class="toggle-btn ${hideIgnored?'active':''}" onclick="updateSetting('hideIgnored',!hideIgnored)">${hideIgnored?'ON':'OFF'}</button></div>
