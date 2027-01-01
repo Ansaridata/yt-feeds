@@ -29,10 +29,11 @@ jobs:
           LATEST_TAG=$(gh release view --json tagName -q .tagName 2>/dev/null || echo "")
           LATEST_NUM=$(echo "$LATEST_TAG" | tr -cd '0-9')
           LATEST_NUM=${LATEST_NUM:-0}
-          if [ "$LATEST_NUM" -eq 0 ]; then
+          NEXT_VER=$((LATEST_NUM + 1))
+          if [ "$CUR_VER" -gt "$NEXT_VER" ]; then
             BUILD_VER=$CUR_VER
           else
-            BUILD_VER=$((LATEST_NUM + 1))
+            BUILD_VER=$NEXT_VER
           fi
           echo "BUILD_VER=$BUILD_VER" >> $GITHUB_ENV
           if [ "$BUILD_VER" -ne "$CUR_VER" ]; then
@@ -67,6 +68,8 @@ jobs:
             -I "$PLATFORM_JAR" \
             --manifest apk/src/main/AndroidManifest.xml \
             -R build/res/compiled.zip \
+            --min-sdk-version 21 \
+            --target-sdk-version 34 \
             --version-code "$BUILD_VER" \
             --version-name "${BUILD_VER}.0" \
             --auto-add-overlay
