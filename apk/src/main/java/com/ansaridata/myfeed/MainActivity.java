@@ -6,6 +6,7 @@ import android.app.ProgressDialog;
 import android.app.UiModeManager;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
@@ -37,6 +38,12 @@ import java.net.URL;
 public class MainActivity extends Activity {
     private static final int CURRENT_VERSION = 2;
     private static final String RELEASES_API = "https://api.github.com/repos/Ansaridata/yt-feeds/releases/latest";
+    private static final String[] SMARTTUBE_PACKAGES = {
+            "com.teamsmart.videomanager.tv",
+            "com.liskovsoft.smarttubetv.beta",
+            "org.smarttube.stable",
+            "org.smarttube.beta"
+    };
 
     private FrameLayout rootLayout;
     private WebView webView;
@@ -47,6 +54,41 @@ public class MainActivity extends Activity {
     private boolean isTelevision() {
         UiModeManager uiModeManager = (UiModeManager) getSystemService(UI_MODE_SERVICE);
         return uiModeManager != null && uiModeManager.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
+    }
+
+    private boolean isPackageInstalled(String packageName) {
+        try {
+            getPackageManager().getPackageInfo(packageName, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    private void openExternalUri(Uri uri) {
+        String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
+        boolean isYouTubeLink = host.equals("youtu.be")
+                || host.equals("youtube.com")
+                || host.endsWith(".youtube.com");
+
+        if (isYouTubeLink) {
+            for (String pkg : SMARTTUBE_PACKAGES) {
+                if (isPackageInstalled(pkg)) {
+                    try {
+                        Intent stIntent = new Intent(Intent.ACTION_VIEW, uri);
+                        stIntent.setPackage(pkg);
+                        startActivity(stIntent);
+                        return;
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        }
+
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -117,9 +159,7 @@ public class MainActivity extends Activity {
                 if (host != null && host.endsWith("ansaridata.github.io")) {
                     return false;
                 }
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, uri));
-                } catch (Exception ignored) {}
+                openExternalUri(uri);
                 return true;
             }
         });
