@@ -35,7 +35,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 public class MainActivity extends Activity {
-    private static final int CURRENT_VERSION = 1;
+    private static final int CURRENT_VERSION = 2;
     private static final String RELEASES_API = "https://api.github.com/repos/Ansaridata/yt-feeds/releases/latest";
 
     private FrameLayout rootLayout;
