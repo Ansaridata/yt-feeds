@@ -4,16 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f0f0f" />
-  <meta name="mobile-web-app-capable" content="yes" />
+  <title>My Feed</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%23ff0033'/%3E%3Cpolygon points='205,155 205,357 365,256' fill='%23ffffff'/%3E%3C/svg%3E" />
-  <title>My YouTube Feed</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header>
     <div class="top-bar">
-      <button class="menu-btn" id="openDrawerBtn" title="Open Menu">☰</button>
+      <button class="menu-btn" id="openDrawerBtn" aria-label="Menu">☰</button>
       <div class="title-area">
         <div class="title-line">
           <h1 id="headerTitle">All</h1>
@@ -22,23 +20,36 @@
         <span class="meta" id="metaText">Loading...</span>
       </div>
       <div class="hdr-actions">
-        <button class="hdr-btn" id="tvModeHdrBtn" onclick="toggleTvModeQuick()" title="Toggle TV Remote UI">📺 TV</button>
+        <button class="hdr-btn icon-only" id="themeHdrBtn" onclick="toggleThemeQuick()" title="Light / Dark Theme">☀️</button>
+        <button class="hdr-btn" id="tvModeHdrBtn" onclick="toggleTvModeQuick()" title="TV Remote Mode">📺 TV</button>
         <button class="hdr-btn" id="syncBtn" onclick="syncAll(false)" style="display:none;">Sync</button>
-        <button class="hdr-btn icon-only" id="manualUpdBtn" onclick="triggerUpdate()" title="Fetch Latest Videos" style="display:none;">↻</button>
-        <button class="hdr-btn icon-only" onclick="openSettingsModal('display')" title="Settings & Organize">⚙️</button>
+        <button class="hdr-btn icon-only" id="manualUpdBtn" onclick="triggerUpdate()" title="Update Feed" style="display:none;">↻</button>
+        <button class="hdr-btn icon-only" id="openSettingsBtn" onclick="openSettingsModal('display')" title="Settings">⚙️</button>
       </div>
     </div>
 
     <div class="toolbar-row">
-      <div class="search-wrap"><input type="search" id="searchInput" placeholder="Search..." /></div>
-      <div class="cat-drop-wrap"><select id="categoryFilterSelect" class="cat-select" title="Filter by category"></select></div>
-      <div class="ch-drop-wrap"><select id="channelFilterSelect" class="cat-select" title="Filter by channel"></select></div>
+      <div class="search-wrap">
+        <input type="search" id="searchInput" placeholder="Search..." />
+      </div>
+      <div class="cat-drop-wrap">
+        <select id="categoryFilterSelect" class="cat-select" aria-label="Category"></select>
+      </div>
+      <div class="ch-drop-wrap">
+        <select id="channelFilterSelect" class="cat-select" aria-label="Channel"></select>
+      </div>
     </div>
 
     <div class="quick-strip">
       <div class="strip-left">
         <button class="toggle-btn active" id="videosToggle">Videos</button>
         <button class="toggle-btn" id="shortsToggle">Shorts</button>
+        <select id="timeFilterSelect" class="cat-select time-select" aria-label="Upload Time">
+          <option value="ALL">⏱ All Time</option>
+          <option value="today">Today (24h)</option>
+          <option value="3d">Last 3 Days</option>
+          <option value="7d">This Week</option>
+        </select>
         <button class="toggle-btn play-shorts" id="launchShortsBtn" onclick="openShortsPlayer()" style="display:none;">▶ Shorts</button>
       </div>
       <button class="toggle-btn mark-all" id="markAllViewBtn" onclick="handleBulkActionBtn()">✓ Mark All</button>
@@ -47,186 +58,130 @@
     <div class="tv-cat-bar" id="tvCatBar"></div>
   </header>
 
-  <main class="grid" id="videoList"></main>
+  <main class="grid" id="videoList">
+    <div class="empty">Feed load ho raha hai...</div>
+  </main>
 
-  <!-- Video Summary Modal -->
-  <div class="modal-bg" id="summaryModal" style="z-index:88;">
-    <div class="sheet">
-      <div class="sheet-hdr">
-        <span class="sheet-title">✨ Video Summary</span>
-        <div class="hdr-actions">
-          <button class="hdr-btn" id="sumRegenBtn" onclick="generateAISummary(true)" title="Regenerate AI Summary" style="display:none;">↻ Regen</button>
-          <button class="close-btn" onclick="closeSummaryModal()">✕</button>
-        </div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:4px;">
-        <div style="font-size:14px;font-weight:700;line-height:1.35;" id="sumVidTitle">Video Title</div>
-        <div class="sum-meta-row" id="sumVidMeta"></div>
-      </div>
-      <div class="set-tabs" id="sumLangTabs">
-        <button class="set-tab active" data-slang="en" onclick="switchSummaryLang('en')">English</button>
-        <button class="set-tab" data-slang="ur" onclick="switchSummaryLang('ur')">Roman Urdu</button>
-        <button class="set-tab" data-slang="desc" onclick="switchSummaryLang('desc')">Description</button>
-      </div>
-      <div class="sum-box" id="sumContentBox">Loading...</div>
-      <div class="sum-key-box" id="sumApiKeySetup" style="display:none;">
-        <div><b>✨ English + Roman Urdu AI Summary:</b> <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> se free Gemini API Key paste karein:</div>
-        <div class="row-flex">
-          <input type="password" id="sumKeyInput" placeholder="AIzaSy... Gemini API Key paste karein" />
-          <button class="save-btn" onclick="saveGeminiKeyFromSummary()">Save</button>
-        </div>
-      </div>
-      <div class="vid-m-acts">
-        <div class="card-acts">
-          <button class="hdr-btn primary" id="sumPlayBtn">▶ Play</button>
-          <button class="w-btn" id="sumWatchBtn">✓ Mark Watched</button>
-          <button class="wl-btn" id="sumWlBtn">🕒 Later</button>
-        </div>
-        <a class="hdr-btn" id="sumExtLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- In-App Normal Video Preview Modal -->
-  <div class="vid-modal" id="videoPreviewModal">
-    <div class="vid-sheet">
-      <div class="sheet-hdr" style="padding:12px 14px 0;">
-        <span class="sheet-title" id="vidPrevHdrCh">Video Preview</span>
-        <div class="hdr-actions">
-          <button class="hdr-btn primary" id="vidPrevFullBtn" onclick="requestPreviewFullscreen()">⛶ Fullscreen</button>
-          <button class="hdr-btn" id="vidPrevSumBtn">✨ Summary</button>
-          <a class="hdr-btn" id="vidPrevExtLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
-          <button class="close-btn" onclick="closeVideoPreview()">✕</button>
-        </div>
-      </div>
-      <div class="vid-box" id="vidPrevBox">
-        <iframe id="vidPrevIframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-      </div>
-      <div class="vid-meta">
-        <div class="vid-m-title" id="vidPrevTitle">Title</div>
-        <div class="vid-m-sub">
-          <button class="hdr-btn" id="vidPrevChBtn" style="padding:3px 9px;">Channel</button>
-          <span id="vidPrevTime"></span>
-        </div>
-        <div class="vid-m-acts">
-          <div class="card-acts">
-            <button class="w-btn" id="vidPrevWatchBtn">✓ Watched</button>
-            <button class="wl-btn" id="vidPrevWlBtn">🕒 Later</button>
-            <button class="ign-btn" id="vidPrevIgnBtn">✕ Ignore</button>
-          </div>
-          <button class="cat-chip" id="vidPrevCatBtn">+ Cat</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Full-Screen Shorts Swipe-Up Player -->
-  <div class="shorts-modal" id="shortsPlayerModal">
-    <div class="shorts-stage">
-      <div class="shorts-frame-wrap" id="shortsFrameWrap">
-        <iframe id="shortsIframe" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-      </div>
-      <div class="shorts-touch-shield" id="shortsTouchShield"></div>
-      <div class="shorts-top">
-        <div class="shorts-top-left">
-          <button class="sh-circle-btn" onclick="closeShortsPlayer()" title="Close">✕</button>
-          <span class="shorts-pill-info" id="shortsCounterPill">1 / 1</span>
-        </div>
-        <button class="shorts-pill-info" id="shortsUnlockBtn" onclick="unlockShortsTouch(5000)">🎛 Controls</button>
-      </div>
-      <div class="shorts-rail">
-        <button class="rail-item" id="shPrevBtn" onclick="stepShort(-1)"><span class="rail-btn">▲</span><span class="rail-lbl">Prev</span></button>
-        <button class="rail-item" id="shNextBtn" onclick="stepShort(1)"><span class="rail-btn">▼</span><span class="rail-lbl">Next</span></button>
-        <button class="rail-item" onclick="toggleCurrentShortWL()"><span class="rail-btn" id="shWlBtn">🕒</span><span class="rail-lbl">Later</span></button>
-        <button class="rail-item" onclick="ignoreCurrentShort()"><span class="rail-btn" id="shIgnBtn">✕</span><span class="rail-lbl">Ignore</span></button>
-        <a class="rail-item" id="shExtLink" href="#" target="_blank" rel="noopener"><span class="rail-btn">↗</span><span class="rail-lbl">YouTube</span></a>
-      </div>
-      <div class="shorts-bottom">
-        <div class="shorts-ch-row">
-          <button class="shorts-ch-name" id="shChannelBtn" onclick="filterToCurrentShortChannel()">Channel</button>
-          <button class="shorts-cat-tag" id="shCatBtn" onclick="editCurrentShortCategory()">Category</button>
-        </div>
-        <div class="shorts-vid-title" id="shVideoTitle">Loading Short...</div>
-        <div class="shorts-hint">Up/Down ya Swipe ↑ agle Short ke liye • Back band karne ke liye</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Left Drawer -->
+  <!-- Slide-out Navigation Drawer -->
   <div class="drawer-bg" id="drawerBackdrop" onclick="closeDrawer()"></div>
-  <aside class="drawer" id="sideDrawer">
+  <aside class="drawer" id="sideDrawer" aria-label="Navigation">
     <div class="drawer-hdr">
-      <div class="drawer-brand"><span class="brand-dot">▶</span> My Feed</div>
+      <div class="drawer-brand"><span class="brand-dot">▶</span><span>My Feed</span></div>
       <button class="close-btn" onclick="closeDrawer()">✕</button>
     </div>
-    <button class="nav-item" onclick="closeDrawer();openManagerModal();"><span class="nav-left"><span>📺</span><span class="nav-txt">Manage Channels</span></span><span class="nav-badge" id="drawerChCount">0</span></button>
-    <button class="nav-item" onclick="closeDrawer();openSettingsModal('display');"><span class="nav-left"><span>⚙️</span><span class="nav-txt">Settings & Organize</span></span></button>
-    <div class="nav-divider"></div>
-    <div class="drawer-sec-lbl">Views</div>
-    <button class="nav-item active" id="navViewFeed" onclick="selectDrawerView('feed')"><span class="nav-left"><span>📥</span><span class="nav-txt">All Videos</span></span><span class="nav-cnt" id="drawerAllCnt">0</span></button>
-    <button class="nav-item" id="navViewWL" onclick="selectDrawerView('wl')"><span class="nav-left"><span>🕒</span><span class="nav-txt">Watch Later</span></span><span class="nav-cnt" id="drawerWlCnt">0</span></button>
-    <button class="nav-item" id="navViewHist" onclick="selectDrawerView('hist')"><span class="nav-left"><span>📜</span><span class="nav-txt">Watch History</span></span><span class="nav-cnt" id="drawerHistCnt">0</span></button>
-    <div class="nav-divider"></div>
-    <div class="drawer-sec-lbl">Feed Toggles</div>
-    <button class="nav-item" onclick="toggleHideWatched()"><span class="nav-left"><span>👁️</span><span class="nav-txt">Hide Watched</span></span><span class="switch-pill on" id="drawerHideWatchedPill">ON</span></button>
-    <button class="nav-item" onclick="toggleHideIgnored()"><span class="nav-left"><span>🚫</span><span class="nav-txt">Hide Ignored</span></span><span class="switch-pill on" id="drawerHideIgnoredPill">ON</span></button>
+
+    <div class="drawer-sec-lbl">Library &amp; Feed</div>
+    <button class="nav-item active" id="navViewFeed" onclick="selectDrawerView('feed')">
+      <span class="nav-left"><span>🏠</span><span class="nav-txt">Main Feed</span></span>
+      <span class="nav-cnt" id="drawerAllCnt">0</span>
+    </button>
+    <button class="nav-item" id="navViewWL" onclick="selectDrawerView('wl')">
+      <span class="nav-left"><span>🕒</span><span class="nav-txt">Watch Later</span></span>
+      <span class="nav-cnt" id="drawerWlCnt">0</span>
+    </button>
+    <button class="nav-item" id="navViewHist" onclick="selectDrawerView('hist')">
+      <span class="nav-left"><span>📜</span><span class="nav-txt">Watch History</span></span>
+      <span class="nav-cnt" id="drawerHistCnt">0</span>
+    </button>
+
     <div class="nav-divider"></div>
     <div class="drawer-sec-lbl">Categories</div>
     <div id="drawerCatList"></div>
+
+    <div class="nav-divider"></div>
+    <div class="drawer-sec-lbl">Filters &amp; Tools</div>
+    <button class="nav-item" onclick="toggleHideWatched()">
+      <span class="nav-left"><span>👁️</span><span class="nav-txt">Hide Watched</span></span>
+      <span class="switch-pill on" id="drawerHideWatchedPill">ON</span>
+    </button>
+    <button class="nav-item" onclick="toggleHideIgnored()">
+      <span class="nav-left"><span>🚫</span><span class="nav-txt">Hide Ignored</span></span>
+      <span class="switch-pill on" id="drawerHideIgnoredPill">ON</span>
+    </button>
+    <button class="nav-item" onclick="closeDrawer();openManagerModal()">
+      <span class="nav-left"><span>📺</span><span class="nav-txt">Manage Channels</span></span>
+      <span class="nav-badge" id="drawerChCount">0</span>
+    </button>
+    <button class="nav-item" onclick="closeDrawer();openCatManager()">
+      <span class="nav-left"><span>🗂️</span><span class="nav-txt">Manage Categories</span></span>
+    </button>
+    <button class="nav-item" onclick="closeDrawer();openSettingsModal('display')">
+      <span class="nav-left"><span>⚙️</span><span class="nav-txt">Settings &amp; Backup</span></span>
+    </button>
   </aside>
 
-  <div class="toast" id="undoToast">
-    <span id="toastMsg">Done</span>
-    <button class="toast-undo" onclick="triggerUndo()">UNDO</button>
-  </div>
-
-  <!-- Channel Picker Modal -->
-  <div class="modal-bg" id="pickerModal" style="z-index:92;">
-    <div class="sheet">
+  <!-- Category-Wise Update Choice Modal -->
+  <div class="modal-bg" id="updateChoiceModal" onclick="if(event.target===this)closeUpdateChoiceModal()">
+    <div class="sheet" style="max-width:440px;">
       <div class="sheet-hdr">
-        <span class="sheet-title" id="pickerChannelName">Channel</span>
-        <div class="hdr-actions">
-          <button class="hdr-btn primary" onclick="filterToEditingChannel()">View Videos</button>
-          <a class="hdr-btn" id="ytExternalLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
-          <button class="del-btn" id="deleteChBtn">Delete</button>
-          <button class="close-btn" onclick="closePicker()">✕</button>
-        </div>
+        <div class="sheet-title" id="updChoiceTitle">↻ Feed Update Karein</div>
+        <button class="close-btn" onclick="closeUpdateChoiceModal()">✕</button>
       </div>
-      <div class="row-flex"><input type="text" id="renameChInput" placeholder="Channel ka naya naam..." /><button class="hdr-btn ok" onclick="saveRenamedChannel()">Rename</button></div>
-      <button class="hdr-btn ok" id="markChReadBtn" style="width:100%;text-align:center;padding:8px;" onclick="markChannelWatched()">✓ Mark All Watched</button>
-      <div class="preview-box" id="previewVideosList"></div>
-      <div class="row-flex"><input type="text" id="newCatInput" placeholder="Nayi category likhein (e.g. Islam, Tech)..." /><button class="save-btn" onclick="saveNewCat()">Add</button></div>
-      <div class="cat-grid" id="pickerOptions"></div>
+      <button class="upd-choice-btn primary-choice" id="updCatOnlyBtn" onclick="startWorkflowUpdate(selectedTab)">
+        <b id="updCatOnlyTitle">Sirf is Category ko Update Karein</b>
+        <span class="set-desc" id="updCatOnlyDesc">Tez update (~10–15 sec) — baaki categories safe rahengi</span>
+      </button>
+      <button class="upd-choice-btn" id="updAllBtn" onclick="startWorkflowUpdate('')">
+        <b>🌐 Sabhi Categories Update Karein (All)</b>
+        <span class="set-desc">Saare channels ke latest videos fetch honge (~45–60 sec)</span>
+      </button>
     </div>
   </div>
 
-  <!-- Channels Manager Modal -->
-  <div class="modal-bg" id="managerModal" style="z-index:55;">
-    <div class="sheet" style="height:86vh;">
+  <!-- Channel Category & Details Picker Modal -->
+  <div class="modal-bg" id="pickerModal" onclick="if(event.target===this)closePicker()">
+    <div class="sheet">
       <div class="sheet-hdr">
-        <span class="sheet-title" id="managerTitle">Channels</span>
+        <div class="sheet-title" id="pickerChannelName">Channel</div>
         <div class="hdr-actions">
-          <button class="hdr-btn" onclick="openCatManager()">Categories</button>
-          <button class="save-btn" onclick="toggleAddBox()">+ Add</button>
+          <a class="hdr-btn ok" id="ytExternalLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
+          <button class="close-btn" onclick="closePicker()">✕</button>
+        </div>
+      </div>
+      <div class="row-flex" style="flex-wrap:wrap;">
+        <button class="toggle-btn mark-all" id="markChReadBtn" onclick="markChannelWatched()">✓ Mark All Watched</button>
+        <button class="hdr-btn" onclick="filterToEditingChannel()">Filter Channel</button>
+        <button class="del-btn" id="deleteChBtn">Delete</button>
+      </div>
+      <div class="row-flex">
+        <input type="text" id="renameChInput" placeholder="Channel name..." />
+        <button class="save-btn" onclick="saveRenamedChannel()">Rename</button>
+      </div>
+      <div class="cat-grid" id="pickerOptions"></div>
+      <div class="row-flex">
+        <input type="text" id="newCatInput" placeholder="New category..." />
+        <button class="save-btn" onclick="saveNewCat()">+ Add</button>
+      </div>
+      <div class="preview-box" id="previewVideosList"></div>
+    </div>
+  </div>
+
+  <!-- Manage Channels Modal -->
+  <div class="modal-bg" id="managerModal" onclick="if(event.target===this)closeManager()">
+    <div class="sheet">
+      <div class="sheet-hdr">
+        <div class="sheet-title" id="managerTitle">Channels</div>
+        <div class="hdr-actions">
+          <button class="hdr-btn primary" onclick="toggleAddBox()">+ Add Channel</button>
           <button class="close-btn" onclick="closeManager()">✕</button>
         </div>
       </div>
       <div class="add-panel" id="addChannelBox">
-        <input type="text" id="addUrlInput" placeholder="YouTube Channel Link ya @handle paste karein..." />
         <div class="dup-warn" id="dupWarnBox"></div>
-        <div class="row-flex">
-          <input type="text" id="addNameInput" placeholder="Channel Name (auto)" style="flex:1.15;" />
-          <select id="addCatSelect" class="cat-select" style="flex:1;"></select>
+        <input type="text" id="addUrlInput" placeholder="YouTube channel URL, @handle, ya UC... ID" />
+        <input type="text" id="addNameInput" placeholder="Channel Name (auto-fill hoga)" />
+        <select id="addCatSelect" class="cat-select"></select>
+        <div class="row-flex" id="addNewCatRow" style="display:none;">
+          <input type="text" id="addNewCatInput" placeholder="Nayi category ka naam..." />
         </div>
-        <div class="row-flex" id="addNewCatRow" style="display:none;"><input type="text" id="addNewCatInput" placeholder="Nayi category ka naam likhein..." /></div>
-        <button class="save-btn" id="addSaveBtn" style="width:100%;" onclick="addNewChannel()">Save Channel</button>
+        <button class="save-btn" id="addSaveBtn" onclick="addNewChannel()">Save Channel</button>
       </div>
-      <div class="row-flex">
-        <input type="search" id="chSearchInput" placeholder="Search channel..." />
+      <div class="row-flex" style="flex-wrap:wrap;">
+        <input type="search" id="chSearchInput" placeholder="Search channels..." style="flex:1;min-width:130px;" />
+        <button class="toggle-btn" id="onlyUncatBtn">Uncategorized</button>
         <button class="toggle-btn" id="sortChBtn">Sort: A-Z</button>
-        <button class="toggle-btn" id="onlyUncatBtn">Uncat</button>
       </div>
-      <div class="row-flex"><select id="activityFilterSelect" class="cat-select" title="Filter by last upload age"></select></div>
+      <select id="activityFilterSelect" class="cat-select"></select>
       <div class="bulk-bar" id="chBulkBar">
         <button class="toggle-btn" id="selAllChBtn" onclick="toggleSelectAllFilteredChs()">☑ Select All</button>
         <button class="del-btn" id="delSelChBtn" onclick="deleteSelectedChannels()" disabled>🗑 Delete (0)</button>
@@ -235,42 +190,197 @@
     </div>
   </div>
 
-  <!-- Category Manager Modal -->
-  <div class="modal-bg" id="catManagerModal" style="z-index:62;">
-    <div class="sheet" style="height:86vh;">
-      <div id="catListView" style="display:flex;flex-direction:column;gap:11px;height:100%;">
-        <div class="sheet-hdr"><span class="sheet-title">Manage Categories</span><button class="close-btn" onclick="closeCatManager()">✕</button></div>
-        <div class="row-flex"><input type="text" id="createCatInput" placeholder="Nayi category banayein..." /><button class="save-btn" onclick="createNewCategory()">+ Create</button></div>
+  <!-- Manage Categories Modal -->
+  <div class="modal-bg" id="catManagerModal" onclick="if(event.target===this)closeCatManager()">
+    <div class="sheet">
+      <div id="catListView" style="display:flex;flex-direction:column;gap:11px;">
+        <div class="sheet-hdr">
+          <div class="sheet-title">Manage Categories</div>
+          <button class="close-btn" onclick="closeCatManager()">✕</button>
+        </div>
+        <div class="row-flex">
+          <input type="text" id="createCatInput" placeholder="Nayi category banayein..." />
+          <button class="save-btn" onclick="createNewCategory()">+ Create</button>
+        </div>
         <div class="ch-list" id="categoryManagerList"></div>
       </div>
-      <div id="catDetailView" style="display:none;flex-direction:column;gap:10px;height:100%;">
+
+      <div id="catDetailView" style="display:none;flex-direction:column;gap:10px;">
         <div class="sheet-hdr">
-          <div class="row-flex" style="min-width:0;flex:1;"><button class="hdr-btn" onclick="showCatListView()">← Back</button><span class="sheet-title" id="catDetailTitle">Category</span></div>
-          <div class="hdr-actions"><button class="del-btn" onclick="deleteManagedCategory()">Delete</button><button class="close-btn" onclick="closeCatManager()">✕</button></div>
+          <div class="row-flex" style="min-width:0;">
+            <button class="hdr-btn" onclick="showCatListView()">← Back</button>
+            <div class="sheet-title" id="catDetailTitle">Category</div>
+          </div>
+          <button class="close-btn" onclick="closeCatManager()">✕</button>
         </div>
-        <div class="row-flex"><input type="text" id="catDetailRenameInput" placeholder="Category ka naya naam..." /><button class="hdr-btn ok" onclick="renameManagedCategory()">Rename</button></div>
-        <div class="add-panel open" style="gap:6px;"><input type="search" id="addChToCatSearch" placeholder="+ Is category me channel add karne ke liye search karein..." /><div class="suggest-list" id="addChToCatResults"></div></div>
-        <div class="row-flex"><input type="search" id="catChFilterInput" placeholder="Is category ke channels filter karein..." /><button class="toggle-btn" id="catDetailSortBtn">Sort: A-Z</button></div>
+        <div class="row-flex">
+          <input type="text" id="catDetailRenameInput" placeholder="Category name..." />
+          <button class="save-btn" onclick="renameManagedCategory()">Rename</button>
+          <button class="del-btn" onclick="deleteManagedCategory()">Delete</button>
+        </div>
+        <input type="search" id="addChToCatSearch" placeholder="+ Is category me channel jodne ke liye search karein..." />
+        <div class="suggest-list" id="addChToCatResults"></div>
+        <div class="row-flex">
+          <input type="search" id="catChFilterInput" placeholder="Category ke channels filter karein..." />
+          <button class="toggle-btn" id="catDetailSortBtn">Sort: A-Z</button>
+        </div>
         <div class="ch-list" id="catDetailChannelsList"></div>
       </div>
     </div>
   </div>
 
-  <!-- Settings & Organize Modal -->
-  <div class="modal-bg" id="settingsModal" style="z-index:60;">
-    <div class="sheet" style="height:86vh;">
-      <div class="sheet-hdr"><span class="sheet-title">⚙️ Settings & Organize</span><button class="close-btn" onclick="closeSettingsModal()">✕</button></div>
-      <div class="set-tabs" id="settingsTabs">
-        <button class="set-tab active" data-stab="display" onclick="switchSettingsTab('display')">Display & Startup</button>
-        <button class="set-tab" data-stab="swipe" onclick="switchSettingsTab('swipe')">Swipe & Behavior</button>
-        <button class="set-tab" data-stab="organize" onclick="switchSettingsTab('organize')">Organize Categories</button>
-        <button class="set-tab" data-stab="backup" onclick="switchSettingsTab('backup')">Private Repo & Sync</button>
+  <!-- Settings & Backup Modal -->
+  <div class="modal-bg" id="settingsModal" onclick="if(event.target===this)closeSettingsModal()">
+    <div class="sheet">
+      <div class="sheet-hdr">
+        <div class="sheet-title">⚙️ Settings &amp; Backup</div>
+        <button class="close-btn" onclick="closeSettingsModal()">✕</button>
       </div>
-      <div id="settingsBody" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto;"></div>
+      <div class="set-tabs" id="settingsTabs">
+        <button class="set-tab active" data-stab="display" onclick="switchSettingsTab('display')">Display &amp; Startup</button>
+        <button class="set-tab" data-stab="swipe" onclick="switchSettingsTab('swipe')">Swipe &amp; Playback</button>
+        <button class="set-tab" data-stab="organize" onclick="switchSettingsTab('organize')">Organize Categories</button>
+        <button class="set-tab" data-stab="backup" onclick="switchSettingsTab('backup')">Sync, AI &amp; Backup</button>
+      </div>
+      <div id="settingsBody" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
     </div>
   </div>
 
-  <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
+  <!-- AI Summary Modal -->
+  <div class="modal-bg" id="summaryModal" onclick="if(event.target===this)closeSummaryModal()">
+    <div class="sheet">
+      <div class="sheet-hdr">
+        <div class="sheet-title" id="sumVidTitle">Video Summary</div>
+        <button class="close-btn" onclick="closeSummaryModal()">✕</button>
+      </div>
+      <div class="sum-meta-row" id="sumVidMeta"></div>
+      <div class="row-flex" style="justify-content:space-between;flex-wrap:wrap;">
+        <div class="set-tabs" id="sumLangTabs" style="border:none;padding:0;">
+          <button class="set-tab active" data-slang="en" onclick="switchSummaryLang('en')">English</button>
+          <button class="set-tab" data-slang="ur" onclick="switchSummaryLang('ur')">Roman Urdu</button>
+          <button class="set-tab" data-slang="desc" onclick="switchSummaryLang('desc')">Description</button>
+        </div>
+        <button class="hdr-btn" id="sumRegenBtn" onclick="generateAISummary(true)" style="display:none;">↻ Regen</button>
+      </div>
+      <div class="sum-box" id="sumContentBox">Loading...</div>
+      <div class="sum-key-box" id="sumApiKeySetup" style="display:none;">
+        <div>Free AI summary ke liye <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> se Gemini API key paste karein:</div>
+        <div class="row-flex">
+          <input type="password" id="sumKeyInput" placeholder="AIzaSy..." />
+          <button class="save-btn" onclick="saveGeminiKeyFromSummary()">Save</button>
+        </div>
+      </div>
+      <div class="row-flex" style="flex-wrap:wrap;justify-content:space-between;">
+        <div class="row-flex" style="flex-wrap:wrap;">
+          <button class="save-btn" id="sumPlayBtn">▶ Play</button>
+          <button class="w-btn" id="sumWatchBtn">✓ Mark Watched</button>
+          <button class="wl-btn" id="sumWlBtn">🕒 Watch Later</button>
+        </div>
+        <a class="hdr-btn" id="sumExtLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-App Video Preview & TV Fullscreen Modal -->
+  <div class="vid-modal" id="videoPreviewModal" onclick="if(event.target===this)closeVideoPreview()">
+    <div class="vid-sheet">
+      <div class="sheet-hdr" style="padding:12px 14px 0;">
+        <div class="sheet-title" id="vidPrevHdrCh">Channel</div>
+        <div class="hdr-actions">
+          <button class="hdr-btn" id="vidPrevFullBtn" onclick="requestPreviewFullscreen()">⛶ Fullscreen</button>
+          <button class="hdr-btn" id="vidPrevSumBtn">✨ Summary</button>
+          <a class="hdr-btn ok" id="vidPrevExtLink" href="#" target="_blank" rel="noopener">YouTube ↗</a>
+          <button class="close-btn" onclick="closeVideoPreview()">✕</button>
+        </div>
+      </div>
+      <div class="vid-box" id="vidPrevBox">
+        <iframe id="vidPrevIframe" src="about:blank" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <div class="vid-meta">
+        <div class="vid-m-title" id="vidPrevTitle">Title</div>
+        <div class="vid-m-sub">
+          <span id="vidPrevTime"></span>
+          <div class="hdr-actions">
+            <button class="hdr-btn" id="vidPrevChBtn">Channel</button>
+            <button class="cat-chip" id="vidPrevCatBtn">+ Cat</button>
+          </div>
+        </div>
+        <div class="vid-m-acts">
+          <div class="hdr-actions">
+            <button class="w-btn" id="vidPrevWatchBtn">✓ Watched</button>
+            <button class="wl-btn" id="vidPrevWlBtn">🕒 Watch Later</button>
+            <button class="ign-btn" id="vidPrevIgnBtn">✕ Ignore</button>
+          </div>
+          <button class="hdr-btn" onclick="closeVideoPreview()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Shorts Swipe Player Modal -->
+  <div class="shorts-modal" id="shortsPlayerModal">
+    <div class="shorts-stage">
+      <div class="shorts-frame-wrap" id="shortsFrameWrap">
+        <iframe id="shortsIframe" src="about:blank" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+      </div>
+      <div class="shorts-touch-shield" id="shortsTouchShield"></div>
+
+      <div class="shorts-top">
+        <div class="shorts-top-left">
+          <button class="sh-circle-btn" onclick="closeShortsPlayer()" aria-label="Close">✕</button>
+          <span class="shorts-pill-info" id="shortsCounterPill">1 / 1</span>
+        </div>
+        <button class="shorts-pill-info" id="shortsUnlockBtn" onclick="unlockShortsTouch(5000)">🎛 Controls</button>
+      </div>
+
+      <div class="shorts-rail">
+        <button class="rail-item" onclick="stepShort(-1)">
+          <span class="rail-btn" id="shPrevBtn">↑</span>
+          <span class="rail-lbl">Prev</span>
+        </button>
+        <button class="rail-item" onclick="stepShort(1)">
+          <span class="rail-btn" id="shNextBtn">↓</span>
+          <span class="rail-lbl">Next</span>
+        </button>
+        <button class="rail-item" onclick="toggleCurrentShortWL()">
+          <span class="rail-btn" id="shWlBtn">🕒</span>
+          <span class="rail-lbl">Later</span>
+        </button>
+        <button class="rail-item" onclick="ignoreCurrentShort()">
+          <span class="rail-btn" id="shIgnBtn">✕</span>
+          <span class="rail-lbl">Ignore</span>
+        </button>
+        <a class="rail-item" id="shExtLink" href="#" target="_blank" rel="noopener">
+          <span class="rail-btn">↗</span>
+          <span class="rail-lbl">YouTube</span>
+        </a>
+      </div>
+
+      <div class="shorts-bottom">
+        <div class="shorts-ch-row">
+          <button class="shorts-ch-name" id="shChannelBtn" onclick="filterToCurrentShortChannel()">Channel</button>
+          <button class="shorts-cat-tag" id="shCatBtn" onclick="editCurrentShortCategory()">Category</button>
+        </div>
+        <div class="shorts-vid-title" id="shVideoTitle">Short title</div>
+        <div class="shorts-hint">Swipe up/down • Tap video for controls</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Undo Toast -->
+  <div class="toast" id="undoToast">
+    <span id="toastMsg">Done</span>
+    <button class="toast-undo" onclick="triggerUndo()">Undo</button>
+  </div>
+
   <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
