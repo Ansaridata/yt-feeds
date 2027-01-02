@@ -10,7 +10,7 @@ let prefs=Object.assign({theme:"dark",density:"comfortable",tvMode:"auto",tvPlay
 const savedLastTab=localStorage.getItem(LAST_TAB_KEY)||"",savedLastView=localStorage.getItem(LAST_VIEW_KEY)||"";
 const useRemembered=prefs.rememberLastTab!==false&&Boolean(savedLastTab||savedLastView);
 
-let allVideos=[],csvChannels=[],lastUploadMap={},videoCatMap={},syncTimer=null,nameLookupTimer=null,toastTimer=null,undoAction=null,isSyncingNow=false;
+let allVideos=[],csvChannels=[],lastUploadMap={},videoCatMap={},syncTimer=null,nameLookupTimer=null,toastTimer=null,undoAction=null,isSyncingNow=false,lastFeedUpdatedAt="";
 let selectedTab=useRemembered?(savedLastTab||"All"):(prefs.startupView==="__WL__"||prefs.startupView==="__HIST__"?"All":(prefs.startupView||"All"));
 let selectedChannel="ALL",selectedTimeFilter="ALL";
 let showVideos=prefs.startupContent!=="shorts",showShorts=prefs.startupContent==="shorts"||prefs.startupContent==="both";
@@ -227,7 +227,7 @@ function showToast(msg,undoFn){
   undoAction=undoFn||null;
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>{el.classList.remove("show");undoAction=null;},3500);
+  toastTimer=setTimeout(()=>{el.classList.remove("show");undoAction=null;},4000);
 }
 function triggerUndo(){if(undoAction){undoAction();undoAction=null;}document.getElementById("undoToast").classList.remove("show");}
 
@@ -1595,7 +1595,6 @@ function mergeRemoteState(remoteState){
   const seen=new Set(addedChs.map(c=>c.id));
   (remoteState.added||[]).forEach(c=>{if(c&&c.id&&!seen.has(c.id)&&!deletedChs[c.id])addedChs.push(c);});
 
-  // Merge Watched (latest timestamp wins unless locally unwatched after remote watch)
   const rWatched=remoteState.watched||{};
   Object.entries(rWatched).forEach(([id,ts])=>{
     const rTs=Number(ts)||0,unwTs=Number(tombstones.unwatched[id]||0);
@@ -1605,7 +1604,6 @@ function mergeRemoteState(remoteState){
     }
   });
 
-  // Merge Watch History
   const rHist=remoteState.watchHistory||{};
   Object.entries(rHist).forEach(([id,item])=>{
     if(!item||!item.id)return;
@@ -1615,7 +1613,6 @@ function mergeRemoteState(remoteState){
     }
   });
 
-  // Merge Ignored
   const rIgn=remoteState.ignored||{};
   Object.entries(rIgn).forEach(([id,ts])=>{
     const rTs=Number(ts)||0,unignTs=Number(tombstones.unignored[id]||0);
@@ -1625,7 +1622,6 @@ function mergeRemoteState(remoteState){
     }
   });
 
-  // Merge Watch Later (if not already watched more recently)
   const rWL=remoteState.watchLater||{};
   Object.entries(rWL).forEach(([id,item])=>{
     if(!item||!item.id)return;
@@ -1638,15 +1634,17 @@ function mergeRemoteState(remoteState){
   persistLocalMaps();
 }
 
-// PRIVATE GITHUB REPO API (WITH BLOB FALLBACK FOR >1MB FILES)
+// PRIVATE GITHUB REPO API (NO-STORE + BLOB FALLBACK FOR >1MB FILES)
 async function fetchPrivateRaw(path,tok){
   const res=await fetch(`${getDataApi()}/contents/${path}?t=${Date.now()}`,{
+    cache:"no-store",
     headers:{Authorization:`Bearer ${tok}`,Accept:"application/vnd.github.raw+json"}
   });
   if(res.ok)return res.text();
   if(res.status===404)return null;
   if(res.status===403||res.status===422){
     const dirRes=await fetch(`${getDataApi()}/contents/?t=${Date.now()}`,{
+      cache:"no-store",
       headers:{Authorization:`Bearer ${tok}`,Accept:"application/vnd.github+json"}
     });
     if(dirRes.ok){
@@ -1654,6 +1652,7 @@ async function fetchPrivateRaw(path,tok){
       const entry=Array.isArray(items)?items.find(x=>x.name===path):null;
       if(entry&&entry.sha){
         const blobRes=await fetch(`${getDataApi()}/git/blobs/${entry.sha}`,{
+          cache:"no-store",
           headers:{Authorization:`Bearer ${tok}`,Accept:"application/vnd.github.raw+json"}
         });
         if(blobRes.ok)return blobRes.text();
@@ -1673,7 +1672,7 @@ async function putRepoFile(path,text,headers,msg,knownSha=null){
   const url=`${getDataApi()}/contents/${path}`;
   let sha=knownSha;
   if(!sha){
-    const mRes=await fetch(`${url}?t=${Date.now()}`,{headers});
+    const mRes=await fetch(`${url}?t=${Date.now()}`,{cache:"no-store",headers});
     if(mRes.ok){const meta=await mRes.json();sha=meta.sha||null;}
   }
   const body={message:msg,content:btoa(unescape(encodeURIComponent(text)))};if(sha)body.sha=sha;
@@ -1687,10 +1686,9 @@ async function syncAll(silent){
   isSyncingNow=true;updateOwnerModeUI();
   try{
     const headers={Authorization:`Bearer ${tok}`,Accept:"application/vnd.github+json"};
-    // Pull & merge latest remote state first so TV and Phone never overwrite each other
     let remoteSha=null;
     try{
-      const metaRes=await fetch(`${getDataApi()}/contents/state.json?t=${Date.now()}`,{headers});
+      const metaRes=await fetch(`${getDataApi()}/contents/state.json?t=${Date.now()}`,{cache:"no-store",headers});
       if(metaRes.ok){
         const meta=await metaRes.json();
         remoteSha=meta.sha||null;
@@ -1720,12 +1718,12 @@ async function syncAll(silent){
   }
 }
 
-// CATEGORY-WISE & FULL WORKFLOW UPDATE
+// CATEGORY-WISE & FULL WORKFLOW UPDATE (WAITS FOR REAL COMPLETION)
 function openUpdateChoiceModal(){
   const cat=selectedTab;
   document.getElementById("updChoiceTitle").textContent="↻ Feed Update Karein";
   document.getElementById("updCatOnlyTitle").textContent=`📁 Sirf "${cat}" Update Karein`;
-  document.getElementById("updCatOnlyDesc").textContent=`Is category ke channels ~10–15 sec me update honge (baaki categories safe rahengi)`;
+  document.getElementById("updCatOnlyDesc").textContent=`Is category ke channels ~15–25 sec me update honge (baaki categories safe rahengi)`;
   pushModalHistory();
   const m=document.getElementById("updateChoiceModal");m.classList.add("open");focusFirstIn(m);
 }
@@ -1746,23 +1744,41 @@ async function startWorkflowUpdate(categoryName=""){
   const tok=getToken(true);if(!tok)return;
   const btn=document.getElementById("manualUpdBtn");btn.disabled=true;btn.textContent="...";
   const cleanCat=(categoryName&&categoryName!=="All"&&categoryName!=="Uncategorized")?categoryName:"";
+  const prevUpdatedAt=lastFeedUpdatedAt;
+  const dispatchTime=Date.now()-5000;
   try{
     const headers={Authorization:`Bearer ${tok}`,Accept:"application/vnd.github+json"};
     const body={ref:"main"};
     if(cleanCat)body.inputs={category:cleanCat};
     const res=await fetch(`${getDataApi()}/actions/workflows/update.yml/dispatches`,{method:"POST",headers,body:JSON.stringify(body)});
     if(!res.ok&&res.status!==204)throw new Error("Dispatch failed");
-    showToast(cleanCat?`"${cleanCat}" update shuru ho gaya...`:"Feed update shuru ho gaya...",null);
+    showToast(cleanCat?`"${cleanCat}" update chal raha hai...`:"Sabhi categories update ho rahi hain (~2 min)...",null);
     let sec=0;
     const timer=setInterval(async()=>{
       sec+=6;btn.textContent=`${sec}s`;if(sec<12)return;
       try{
-        const runs=await fetch(`${getDataApi()}/actions/workflows/update.yml/runs?per_page=1&t=${Date.now()}`,{headers}).then(r=>r.json());
-        if(((runs.workflow_runs||[])[0]?.status==="completed")||sec>=90){
+        const runs=await fetch(`${getDataApi()}/actions/workflows/update.yml/runs?per_page=3&t=${Date.now()}`,{cache:"no-store",headers}).then(r=>r.json());
+        const list=runs.workflow_runs||[];
+        const activeRun=list.find(r=>new Date(r.created_at).getTime()>=dispatchTime)||list[0];
+        if(activeRun&&activeRun.status==="completed"){
+          clearInterval(timer);
+          if(activeRun.conclusion==="success"){
+            await new Promise(r=>setTimeout(r,2000));
+            await loadFeedData();
+            btn.disabled=false;btn.textContent="↻";
+            showToast(cleanCat?`✅ "${cleanCat}" update ho gaya!`:"✅ Sabhi categories update ho gayin!",null);
+          }else{
+            btn.disabled=false;btn.textContent="↻";
+            alert(`Workflow "${activeRun.conclusion}" ke saath band hua — GitHub Actions logs check karein.`);
+          }
+          return;
+        }
+        if(sec>=360){
           clearInterval(timer);
           await loadFeedData();
           btn.disabled=false;btn.textContent="↻";
-          showToast(cleanCat?`✅ "${cleanCat}" update ho gaya!`:"✅ Feed update ho gaya!",null);
+          if(lastFeedUpdatedAt&&lastFeedUpdatedAt!==prevUpdatedAt)showToast("✅ Feed update ho gaya!",null);
+          else showToast("⏳ Abhi bhi GitHub par chal raha hai — 1 min baad reload karein.",null);
         }
       }catch(_){}
     },6000);
@@ -1784,6 +1800,7 @@ document.getElementById("searchInput").addEventListener("input",()=>{renderNavig
 
 function applyParsedFeed(data,csvText,remoteState,isOfflineCache=false){
   if(remoteState)mergeRemoteState(remoteState);
+  lastFeedUpdatedAt=data.updated_at||lastFeedUpdatedAt;
   allVideos=data.videos||[];csvChannels=[];lastUploadMap={};videoCatMap={};
   if(data.channel_last_upload&&typeof data.channel_last_upload==="object"){
     Object.entries(data.channel_last_upload).forEach(([cid,pub])=>{if(cid&&pub)lastUploadMap[cid]=pub;});
@@ -1820,7 +1837,6 @@ async function loadFeedData(silent=false){
     return;
   }
 
-  // Instant render from local offline cache while fresh data fetches
   const cachedVidStr=localStorage.getItem(FEED_CACHE_KEY);
   const cachedCsvStr=localStorage.getItem(CSV_CACHE_KEY)||"";
   if(cachedVidStr&&!allVideos.length){
