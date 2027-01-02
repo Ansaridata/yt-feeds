@@ -1,18 +1,28 @@
 const CAT_KEY="yt_custom_categories_v1",CAT_LIST_KEY="yt_custom_cat_list_v1",CAT_ORD_KEY="yt_cat_order_v1",DEL_CAT_KEY="yt_deleted_cats_v1",NAME_KEY="yt_custom_names_v1",ADD_KEY="yt_added_channels_v1",DEL_KEY="yt_deleted_channels_v1",WATCH_KEY="yt_watched_v1",HIST_KEY="yt_watch_history_v1",IGN_KEY="yt_ignored_v1",WL_KEY="yt_watch_later_v1",TOK_KEY="yt_gh_token_v1",DATA_REPO_KEY="yt_data_repo_v1",PREF_KEY="yt_prefs_v2",GEM_KEY="yt_gemini_key_v1",GEM_MODEL_KEY="yt_gemini_model_v2",SUM_CACHE_KEY="yt_ai_summaries_v1";
+const FEED_CACHE_KEY="yt_cached_videos_v1",CSV_CACHE_KEY="yt_cached_csv_v1",PENDING_SYNC_KEY="yt_pending_sync_v1",LAST_TAB_KEY="yt_last_tab_v1",LAST_VIEW_KEY="yt_last_view_v1",TOMB_KEY="yt_tombstones_v1";
 const DEFAULT_DATA_REPO="Ansaridata/yt-feeds-data";
 
 let customCats=JSON.parse(localStorage.getItem(CAT_KEY)||"{}"),customCatList=JSON.parse(localStorage.getItem(CAT_LIST_KEY)||"[]"),customCatOrder=JSON.parse(localStorage.getItem(CAT_ORD_KEY)||"[]"),deletedCats=JSON.parse(localStorage.getItem(DEL_CAT_KEY)||"{}"),customNames=JSON.parse(localStorage.getItem(NAME_KEY)||"{}"),addedChs=JSON.parse(localStorage.getItem(ADD_KEY)||"[]"),deletedChs=JSON.parse(localStorage.getItem(DEL_KEY)||"{}"),watchedMap=JSON.parse(localStorage.getItem(WATCH_KEY)||"{}"),watchHistoryMap=JSON.parse(localStorage.getItem(HIST_KEY)||"{}"),ignoredMap=JSON.parse(localStorage.getItem(IGN_KEY)||"{}"),watchLaterMap=JSON.parse(localStorage.getItem(WL_KEY)||"{}"),aiSummaryCache=JSON.parse(localStorage.getItem(SUM_CACHE_KEY)||"{}");
-let prefs=Object.assign({density:"comfortable",tvMode:"auto",tvPlayerMode:"fullscreen",startupView:"All",startupContent:"videos",inAppVideoPreview:true,inAppShorts:true,hideWatched:true,hideIgnored:true,swipeRight:"wl",swipeLeft:"ign",autoWatchOnOpen:true,confirmMarkAll:true},JSON.parse(localStorage.getItem(PREF_KEY)||"null")||{});
+let tombstones=Object.assign({unwatched:{},unignored:{},unwl:{},restoredCh:{},restoredCat:{}},JSON.parse(localStorage.getItem(TOMB_KEY)||"null")||{});
+let pendingSync=localStorage.getItem(PENDING_SYNC_KEY)==="1";
+let prefs=Object.assign({theme:"dark",density:"comfortable",tvMode:"auto",tvPlayerMode:"fullscreen",rememberLastTab:true,startupView:"All",startupContent:"videos",inAppVideoPreview:true,inAppShorts:true,hideWatched:true,hideIgnored:true,swipeRight:"wl",swipeLeft:"ign",autoWatchOnOpen:true,confirmMarkAll:true},JSON.parse(localStorage.getItem(PREF_KEY)||"null")||{});
 
-let allVideos=[],csvChannels=[],lastUploadMap={},videoCatMap={},syncTimer=null,nameLookupTimer=null,toastTimer=null,undoAction=null;
-let selectedTab=prefs.startupView==="__WL__"||prefs.startupView==="__HIST__"?"All":(prefs.startupView||"All"),selectedChannel="ALL";
+const savedLastTab=localStorage.getItem(LAST_TAB_KEY)||"",savedLastView=localStorage.getItem(LAST_VIEW_KEY)||"";
+const useRemembered=prefs.rememberLastTab!==false&&Boolean(savedLastTab||savedLastView);
+
+let allVideos=[],csvChannels=[],lastUploadMap={},videoCatMap={},syncTimer=null,nameLookupTimer=null,toastTimer=null,undoAction=null,isSyncingNow=false;
+let selectedTab=useRemembered?(savedLastTab||"All"):(prefs.startupView==="__WL__"||prefs.startupView==="__HIST__"?"All":(prefs.startupView||"All"));
+let selectedChannel="ALL",selectedTimeFilter="ALL";
 let showVideos=prefs.startupContent!=="shorts",showShorts=prefs.startupContent==="shorts"||prefs.startupContent==="both";
-let hideWatched=prefs.hideWatched!==false,hideIgnored=prefs.hideIgnored!==false,onlyWatchLater=prefs.startupView==="__WL__",onlyHistory=prefs.startupView==="__HIST__";
+let hideWatched=prefs.hideWatched!==false,hideIgnored=prefs.hideIgnored!==false;
+let onlyWatchLater=useRemembered?(savedLastView==="wl"):(prefs.startupView==="__WL__");
+let onlyHistory=useRemembered?(savedLastView==="hist"):(prefs.startupView==="__HIST__");
 let editingChannel=null,matchedExisting=null,filterUncatOnly=false,sortMode="az",activityFilter="ALL",selectedDelChs=new Set(),lastFilteredMgrChs=[];
 let managedCategory=null,catDetailSortMode="az",justSwiped=false,activeSettingsTab="display";
 let previewingVideoId=null,summaryVideoId=null,activeSummaryLang="en",summaryLoadingId=null,summaryErrorMsg="",shortsQueue=[],shortsIndex=0,unlockTimer=null,lastTvFocusEl=null,tvHoldTimer=null,tvHoldTriggered=false,handlingPopState=false;
 
 const savePrefs=()=>localStorage.setItem(PREF_KEY,JSON.stringify(prefs));
+const saveRememberedNav=()=>{localStorage.setItem(LAST_TAB_KEY,selectedTab);localStorage.setItem(LAST_VIEW_KEY,onlyWatchLater?"wl":onlyHistory?"hist":"feed");};
 const esc=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const isShortVideo=v=>Boolean(v&&(v.is_short||/\/shorts\//i.test(v.link||"")));
 const getCategory=(cid,fb="Uncategorized")=>{const c=customCats[cid]||fb||videoCatMap[cid]||"Uncategorized";return deletedCats[c]?"Uncategorized":c;};
@@ -40,17 +50,46 @@ function isTvModeActive(){
   return /MyFeedTV|TV Bro|Android TV|GoogleTV|SMART-TV|SmartTV|AFT[A-Z0-9]+|BRAVIA|Tizen|Web0S|MIBOX/i.test(navigator.userAgent||"");
 }
 
+function applyThemeClass(){
+  const tv=isTvModeActive();
+  const isLight=!tv&&prefs.theme==="light";
+  document.body.dataset.theme=isLight?"light":"dark";
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute("content",isLight?"#ffffff":"#0f0f0f");
+  const tb=document.getElementById("themeHdrBtn");
+  if(tb){tb.textContent=isLight?"🌙":"☀️";tb.title=isLight?"Dark Theme (Black)":"Light Theme (White)";}
+}
+
+function toggleThemeQuick(){
+  prefs.theme=prefs.theme==="light"?"dark":"light";
+  savePrefs();refreshUI();
+}
+
 function applyTvModeClass(){
   const on=isTvModeActive();
   document.body.classList.toggle("tv-mode",on);
   const b=document.getElementById("tvModeHdrBtn");
   if(b){b.classList.toggle("tv-on",on);b.textContent=on?"📺 TV ON":"📺 TV";}
+  applyThemeClass();
 }
 
 function toggleTvModeQuick(){
   prefs.tvMode=isTvModeActive()?"off":"on";
   savePrefs();refreshUI();
   if(isTvModeActive())setTimeout(()=>document.querySelector(".tv-tile")?.focus({preventScroll:true}),80);
+}
+
+function matchesTimeFilter(v){
+  if(!selectedTimeFilter||selectedTimeFilter==="ALL")return true;
+  const raw=onlyHistory&&v.watchedAt?new Date(v.watchedAt*1000).toISOString():v.published;
+  if(!raw||raw==="NONE")return false;
+  const ts=new Date(raw).getTime();
+  if(!ts||Number.isNaN(ts))return false;
+  const ageHrs=(Date.now()-ts)/3600000;
+  if(selectedTimeFilter==="today")return ageHrs<=24;
+  if(selectedTimeFilter==="3d")return ageHrs<=72;
+  if(selectedTimeFilter==="7d")return ageHrs<=168;
+  return true;
 }
 
 function getChannelAgeDays(cid){
@@ -92,11 +131,53 @@ function getToken(askIfMissing){
   return (localStorage.getItem(TOK_KEY)||"").trim();
 }
 
+function setPendingSync(flag){
+  pendingSync=Boolean(flag);
+  if(pendingSync)localStorage.setItem(PENDING_SYNC_KEY,"1");
+  else localStorage.removeItem(PENDING_SYNC_KEY);
+  updateOwnerModeUI();
+}
+
 function updateOwnerModeUI(){
   const isOwner=Boolean(getToken(false));
-  document.getElementById("syncBtn").style.display=isOwner?"inline-block":"none";
-  document.getElementById("manualUpdBtn").style.display=isOwner?"inline-block":"none";
+  const syncBtn=document.getElementById("syncBtn");
+  const updBtn=document.getElementById("manualUpdBtn");
+  syncBtn.style.display=isOwner?"inline-block":"none";
+  updBtn.style.display=isOwner?"inline-block":"none";
+  if(!isOwner)return;
+  syncBtn.classList.remove("ok","pending","offline");
+  if(!navigator.onLine){
+    syncBtn.textContent=pendingSync?"Offline · Pending":"Offline";
+    syncBtn.classList.add("offline");
+  }else if(isSyncingNow){
+    syncBtn.textContent="Syncing...";
+  }else if(pendingSync){
+    syncBtn.textContent="Sync •";
+    syncBtn.classList.add("pending");
+  }else{
+    syncBtn.textContent="Synced ✓";
+    syncBtn.classList.add("ok");
+  }
 }
+
+window.addEventListener("online",()=>{
+  updateOwnerModeUI();
+  if(getToken(false)){
+    if(pendingSync)syncAll(true);
+    else loadFeedData(true);
+  }
+});
+window.addEventListener("offline",()=>updateOwnerModeUI());
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&navigator.onLine&&pendingSync&&getToken(false)){
+    syncAll(true);
+  }
+});
+setInterval(()=>{
+  if(navigator.onLine&&pendingSync&&!isSyncingNow&&getToken(false)){
+    syncAll(true);
+  }
+},25000);
 
 function applyDensityClass(){
   const g=document.getElementById("videoList");
@@ -116,7 +197,7 @@ function formatDuration(v){
   return h>0?`${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`:`${m}:${String(s).padStart(2,"0")}`;
 }
 
-function saveLocalAndQueueSync(){
+function persistLocalMaps(){
   localStorage.setItem(CAT_KEY,JSON.stringify(customCats));
   localStorage.setItem(CAT_LIST_KEY,JSON.stringify(customCatList));
   localStorage.setItem(CAT_ORD_KEY,JSON.stringify(customCatOrder));
@@ -128,7 +209,16 @@ function saveLocalAndQueueSync(){
   localStorage.setItem(HIST_KEY,JSON.stringify(watchHistoryMap));
   localStorage.setItem(IGN_KEY,JSON.stringify(ignoredMap));
   localStorage.setItem(WL_KEY,JSON.stringify(watchLaterMap));
-  if(getToken(false)){clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncAll(true),2500);}
+  localStorage.setItem(TOMB_KEY,JSON.stringify(tombstones));
+}
+
+function saveLocalAndQueueSync(){
+  persistLocalMaps();
+  if(getToken(false)){
+    setPendingSync(true);
+    clearTimeout(syncTimer);
+    if(navigator.onLine)syncTimer=setTimeout(()=>syncAll(true),2200);
+  }
 }
 
 function showToast(msg,undoFn){
@@ -200,6 +290,7 @@ function getShortsForCurrentContext(){
     const cat=getCategory(v.channel_id,v.category);
     if(selectedTab!=="All"&&cat!==selectedTab)return false;
     if(!videoMatchesSelectedChannel(v))return false;
+    if(!matchesTimeFilter(v))return false;
     if(q&&!v.title.toLowerCase().includes(q)&&!chTitle.toLowerCase().includes(q))return false;
     return true;
   });
@@ -240,8 +331,8 @@ document.getElementById("openDrawerBtn").addEventListener("click",openDrawer);
   },{passive:true});
 })();
 
-function selectDrawerView(m){onlyWatchLater=m==="wl";onlyHistory=m==="hist";closeDrawer();refreshUI();}
-function selectCategoryFromNav(c){selectedTab=c;selectedChannel="ALL";closeDrawer();refreshUI();}
+function selectDrawerView(m){onlyWatchLater=m==="wl";onlyHistory=m==="hist";saveRememberedNav();closeDrawer();refreshUI();}
+function selectCategoryFromNav(c){selectedTab=c;selectedChannel="ALL";saveRememberedNav();closeDrawer();refreshUI();}
 function toggleHideWatched(){hideWatched=!hideWatched;prefs.hideWatched=hideWatched;savePrefs();refreshUI();}
 function toggleHideIgnored(){hideIgnored=!hideIgnored;prefs.hideIgnored=hideIgnored;savePrefs();refreshUI();}
 
@@ -252,7 +343,8 @@ function setChannelCategory(cid,cat,skipRefresh=false){
     csvChannels.forEach(c=>{if(c.id===cid)c.csvCat="";});
     addedChs.forEach(c=>{if(c.id===cid)c.csvCat="";});
   }else{
-    delete deletedCats[clean];customCats[cid]=clean;
+    delete deletedCats[clean];tombstones.restoredCat[clean]=Math.floor(Date.now()/1000);
+    customCats[cid]=clean;
     if(!customCatList.includes(clean))customCatList.push(clean);
     if(!customCatOrder.includes(clean))customCatOrder.push(clean);
   }
@@ -273,7 +365,11 @@ function saveRenamedChannel(){
 function markManyWatched(vids){
   if(!vids.length)return;
   const now=Math.floor(Date.now()/1000);
-  vids.forEach(v=>{watchedMap[v.id]=now;saveVideoToHistory(v.id,now);delete ignoredMap[v.id];delete watchLaterMap[v.id];});
+  vids.forEach(v=>{
+    watchedMap[v.id]=now;saveVideoToHistory(v.id,now);
+    delete ignoredMap[v.id];delete watchLaterMap[v.id];
+    delete tombstones.unwatched[v.id];tombstones.unwl[v.id]=now;tombstones.unignored[v.id]=now;
+  });
   saveLocalAndQueueSync();refreshUI();
 }
 
@@ -287,6 +383,7 @@ function getUnwatchedInCurrentView(){
     if((isSh&&!showShorts)||(!isSh&&!showVideos))return false;
     if(selectedTab!=="All"&&cat!==selectedTab)return false;
     if(!videoMatchesSelectedChannel(v))return false;
+    if(!matchesTimeFilter(v))return false;
     if(q&&!v.title.toLowerCase().includes(q)&&!chTitle.toLowerCase().includes(q))return false;
     return true;
   });
@@ -306,6 +403,9 @@ function clearWatchHistory(){
   const h=getWatchHistoryList();
   if(!h.length){alert("Watch History pehle se khaali hai.");return;}
   if(!confirm(`Watch History ke ${h.length} videos clear karein?`))return;
+  const now=Math.floor(Date.now()/1000);
+  Object.keys(watchedMap).forEach(id=>{tombstones.unwatched[id]=now;});
+  Object.keys(watchHistoryMap).forEach(id=>{tombstones.unwatched[id]=now;});
   watchHistoryMap={};watchedMap={};saveLocalAndQueueSync();refreshUI();
 }
 
@@ -337,17 +437,22 @@ function filterByChannel(cid,cname=""){
     const chCat=chObj?getCategory(chObj.id,chObj.csvCat):"";
     if(chCat&&chCat!==selectedTab)selectedTab="All";
   }
+  saveRememberedNav();
   closeSummaryModal();closeVideoPreview();closeShortsPlayer();closePicker();closeManager();closeCatManager();closeDrawer();refreshUI();
 }
 const filterToEditingChannel=()=>{if(editingChannel)filterByChannel(editingChannel.id,editingChannel.title);};
 
 function toggleWatchLater(vidId,viaSwipe=false){
   if(!vidId)return;
-  const was=Boolean(watchLaterMap[vidId]);
-  if(was)delete watchLaterMap[vidId];
-  else{
+  const now=Math.floor(Date.now()/1000),was=Boolean(watchLaterMap[vidId]);
+  if(was){
+    delete watchLaterMap[vidId];tombstones.unwl[vidId]=now;
+  }else{
     const v=findVideoById(vidId);if(!v)return;
-    watchLaterMap[vidId]={id:v.id,title:v.title,channel:v.channel,channel_id:v.channel_id,link:v.link,thumb:v.thumb,published:v.published,duration:formatDuration(v),summary:v.summary||"",category:v.category||"",is_short:isShortVideo(v),savedAt:Math.floor(Date.now()/1000)};
+    watchLaterMap[vidId]={id:v.id,title:v.title,channel:v.channel,channel_id:v.channel_id,link:v.link,thumb:v.thumb,published:v.published,duration:formatDuration(v),summary:v.summary||"",category:v.category||"",is_short:isShortVideo(v),savedAt:now};
+    delete tombstones.unwl[vidId];
+    if(watchedMap[vidId])tombstones.unwatched[vidId]=now;
+    if(ignoredMap[vidId])tombstones.unignored[vidId]=now;
     delete watchedMap[vidId];delete watchHistoryMap[vidId];delete ignoredMap[vidId];
   }
   saveLocalAndQueueSync();refreshUI();
@@ -356,25 +461,43 @@ function toggleWatchLater(vidId,viaSwipe=false){
 
 function toggleWatched(vidId,forceTrue=false,viaSwipe=false){
   if(!vidId)return;
-  const was=Boolean(watchedMap[vidId]),prevWL=watchLaterMap[vidId]?{...watchLaterMap[vidId]}:null;
-  if(forceTrue||!was){const now=Math.floor(Date.now()/1000);watchedMap[vidId]=now;saveVideoToHistory(vidId,now);delete ignoredMap[vidId];delete watchLaterMap[vidId];}
-  else{delete watchedMap[vidId];delete watchHistoryMap[vidId];}
+  const now=Math.floor(Date.now()/1000),was=Boolean(watchedMap[vidId]),prevWL=watchLaterMap[vidId]?{...watchLaterMap[vidId]}:null;
+  if(forceTrue||!was){
+    watchedMap[vidId]=now;saveVideoToHistory(vidId,now);delete tombstones.unwatched[vidId];
+    if(ignoredMap[vidId])tombstones.unignored[vidId]=now;
+    if(watchLaterMap[vidId])tombstones.unwl[vidId]=now;
+    delete ignoredMap[vidId];delete watchLaterMap[vidId];
+  }else{
+    delete watchedMap[vidId];delete watchHistoryMap[vidId];tombstones.unwatched[vidId]=now;
+  }
   saveLocalAndQueueSync();refreshUI();
   if(viaSwipe)showToast(was?"Unwatched kiya":"Watched mark hua",()=>{
-    if(was){const now=Math.floor(Date.now()/1000);watchedMap[vidId]=now;saveVideoToHistory(vidId,now);}else{delete watchedMap[vidId];delete watchHistoryMap[vidId];}
-    if(prevWL)watchLaterMap[vidId]=prevWL;saveLocalAndQueueSync();refreshUI();
+    const t2=Math.floor(Date.now()/1000);
+    if(was){watchedMap[vidId]=t2;saveVideoToHistory(vidId,t2);delete tombstones.unwatched[vidId];}
+    else{delete watchedMap[vidId];delete watchHistoryMap[vidId];tombstones.unwatched[vidId]=t2;}
+    if(prevWL){watchLaterMap[vidId]=prevWL;delete tombstones.unwl[vidId];}
+    saveLocalAndQueueSync();refreshUI();
   });
 }
 
 function toggleIgnored(vidId,viaSwipe=false){
   if(!vidId)return;
-  const was=Boolean(ignoredMap[vidId]),prevWL=watchLaterMap[vidId]?{...watchLaterMap[vidId]}:null;
-  if(!was){ignoredMap[vidId]=Math.floor(Date.now()/1000);delete watchedMap[vidId];delete watchHistoryMap[vidId];delete watchLaterMap[vidId];}
-  else delete ignoredMap[vidId];
+  const now=Math.floor(Date.now()/1000),was=Boolean(ignoredMap[vidId]),prevWL=watchLaterMap[vidId]?{...watchLaterMap[vidId]}:null;
+  if(!was){
+    ignoredMap[vidId]=now;delete tombstones.unignored[vidId];
+    if(watchedMap[vidId])tombstones.unwatched[vidId]=now;
+    if(watchLaterMap[vidId])tombstones.unwl[vidId]=now;
+    delete watchedMap[vidId];delete watchHistoryMap[vidId];delete watchLaterMap[vidId];
+  }else{
+    delete ignoredMap[vidId];tombstones.unignored[vidId]=now;
+  }
   saveLocalAndQueueSync();refreshUI();
   if(viaSwipe)showToast(was?"Ignore hataya":"Video Ignored",()=>{
-    if(was)ignoredMap[vidId]=Math.floor(Date.now()/1000);else delete ignoredMap[vidId];
-    if(prevWL)watchLaterMap[vidId]=prevWL;saveLocalAndQueueSync();refreshUI();
+    const t2=Math.floor(Date.now()/1000);
+    if(was){ignoredMap[vidId]=t2;delete tombstones.unignored[vidId];}
+    else{delete ignoredMap[vidId];tombstones.unignored[vidId]=t2;}
+    if(prevWL){watchLaterMap[vidId]=prevWL;delete tombstones.unwl[vidId];}
+    saveLocalAndQueueSync();refreshUI();
   });
 }
 
@@ -414,6 +537,7 @@ function renderNavigationAndFilters(){
   pool.forEach(v=>{
     const chTitle=getChannelTitle(v.channel_id,v.channel);if(isDeleted(v.channel_id,chTitle))return;
     const cat=getCategory(v.channel_id,v.category),isSh=isShortVideo(v);cats.add(cat);
+    if(!matchesTimeFilter(v))return;
     if(!isSpecial&&isSh&&!(hideIgnored&&ignoredMap[v.id])&&(selectedTab==="All"||cat===selectedTab)&&videoMatchesSelectedChannel(v)){if(!hideWatched||!watchedMap[v.id])shortsCnt++;}
     if((isSh&&!showShorts)||(!isSh&&!showVideos))return;
     if(!isSpecial&&(watchedMap[v.id]||ignoredMap[v.id]))return;
@@ -445,6 +569,9 @@ function renderNavigationAndFilters(){
   chSel.innerHTML=`<option value="ALL">All Channels (${listToUse.length})</option>`+sortedChs.map(c=>`<option value="${esc(c.id)}">${esc(c.title)} (${chCounts.get(c.id)||0})</option>`).join("");
   chSel.value=Array.from(chSel.options).some(o=>o.value===selectedChannel)?selectedChannel:"ALL";
 
+  const timeSel=document.getElementById("timeFilterSelect");
+  if(timeSel)timeSel.value=selectedTimeFilter;
+
   const chObj=selectedChannel!=="ALL"?merged.find(c=>c.id===selectedChannel):null;
   document.getElementById("headerTitle").textContent=`${onlyWatchLater?"Watch Later • ":onlyHistory?"History • ":""}${chObj?chObj.title:selectedTab}`;
   document.getElementById("headerCountPill").textContent=chObj?(chCounts.get(chObj.id)||0):(counts[selectedTab]||0);
@@ -466,14 +593,15 @@ function renderNavigationAndFilters(){
   document.getElementById("drawerCatList").innerHTML=sortedCats.map(c=>`<button class="nav-item ${c===selectedTab?'active':''}" data-dcat="${esc(c)}"><span class="nav-left"><span>📁</span><span class="nav-txt">${esc(c)}</span></span><span class="nav-cnt">${counts[c]||0}</span></button>`).join("");
 }
 
-document.getElementById("tvCatBar").addEventListener("click",e=>{const b=e.target.closest("[data-tvcat]");if(b){selectedTab=b.dataset.tvcat;selectedChannel="ALL";refreshUI();}});
+document.getElementById("tvCatBar").addEventListener("click",e=>{const b=e.target.closest("[data-tvcat]");if(b){selectedTab=b.dataset.tvcat;selectedChannel="ALL";saveRememberedNav();refreshUI();}});
 document.getElementById("drawerCatList").addEventListener("click",e=>{const b=e.target.closest("[data-dcat]");if(b)selectCategoryFromNav(b.dataset.dcat);});
-document.getElementById("categoryFilterSelect").addEventListener("change",e=>{selectedTab=e.target.value;selectedChannel="ALL";refreshUI();});
+document.getElementById("categoryFilterSelect").addEventListener("change",e=>{selectedTab=e.target.value;selectedChannel="ALL";saveRememberedNav();refreshUI();});
 document.getElementById("channelFilterSelect").addEventListener("change",e=>{
   selectedChannel=e.target.value;
   if(selectedChannel!=="ALL"&&selectedTab!=="All"){const ch=getMergedChannels().find(c=>c.id===selectedChannel);if(ch&&getCategory(ch.id,ch.csvCat)!==selectedTab)selectedTab="All";}
-  refreshUI();
+  saveRememberedNav();refreshUI();
 });
+document.getElementById("timeFilterSelect").addEventListener("change",e=>{selectedTimeFilter=e.target.value;refreshUI();});
 
 const getSwipeActionLabel=(t,r)=>t==="wl"?(r?"🕒 Watch Later":"Watch Later 🕒"):t==="ign"?(r?"✕ Ignore":"Ignore ✕"):t==="watch"?(r?"✓ Watched":"Watched ✓"):"";
 
@@ -509,6 +637,7 @@ function renderVideos(){
     if(!onlyWatchLater&&!onlyHistory&&((hideWatched&&watchedMap[v.id])||(hideIgnored&&ignoredMap[v.id])))return false;
     if(selectedTab!=="All"&&cat!==selectedTab)return false;
     if(!videoMatchesSelectedChannel(v))return false;
+    if(!matchesTimeFilter(v))return false;
     if(q&&!v.title.toLowerCase().includes(q)&&!chTitle.toLowerCase().includes(q))return false;
     return true;
   });
@@ -604,7 +733,7 @@ function launchTvVideo(vidId,isShort){
   if((prefs.tvPlayerMode||"fullscreen")==="external"){
     const ytId=extractYtId(v);
     const targetUrl=v.link||(isShort?`https://www.youtube.com/shorts/${ytId}`:`https://www.youtube.com/watch?v=${ytId}`);
-    if(prefs.autoWatchOnOpen!==false&&!watchedMap[v.id]){const now=Math.floor(Date.now()/1000);watchedMap[v.id]=now;saveVideoToHistory(v.id,now);delete watchLaterMap[v.id];saveLocalAndQueueSync();refreshUI();}
+    if(prefs.autoWatchOnOpen!==false&&!watchedMap[v.id]){const now=Math.floor(Date.now()/1000);watchedMap[v.id]=now;saveVideoToHistory(v.id,now);delete watchLaterMap[v.id];delete tombstones.unwatched[v.id];tombstones.unwl[v.id]=now;saveLocalAndQueueSync();refreshUI();}
     if(/MyFeedTV/i.test(navigator.userAgent||""))window.location.href=targetUrl;
     else if(!window.open(targetUrl,"_blank","noopener"))window.location.href=targetUrl;
     return;
@@ -637,7 +766,7 @@ document.getElementById("videoList").addEventListener("click",e=>{
 
 // TV REMOTE D-PAD NAVIGATION & BACK HANDLER
 function getActiveFocusScope(){
-  for(const id of ["pickerModal","summaryModal","shortsPlayerModal","videoPreviewModal","catManagerModal","settingsModal","managerModal","sideDrawer"]){
+  for(const id of ["updateChoiceModal","pickerModal","summaryModal","shortsPlayerModal","videoPreviewModal","catManagerModal","settingsModal","managerModal","sideDrawer"]){
     const el=document.getElementById(id);if(el&&el.classList.contains("open"))return el;
   }
   return document.body;
@@ -670,6 +799,7 @@ function moveTvFocus(dir){
 
 window.handleTvBack=function(){
   if(document.fullscreenElement){document.exitFullscreen().catch(()=>{});return true;}
+  if(document.getElementById("updateChoiceModal").classList.contains("open")){closeUpdateChoiceModal();return true;}
   if(document.getElementById("pickerModal").classList.contains("open")){closePicker();return true;}
   if(document.getElementById("summaryModal").classList.contains("open")){closeSummaryModal();return true;}
   if(document.getElementById("shortsPlayerModal").classList.contains("open")){closeShortsPlayer();return true;}
@@ -678,7 +808,7 @@ window.handleTvBack=function(){
   if(document.getElementById("settingsModal").classList.contains("open")){closeSettingsModal();return true;}
   if(document.getElementById("managerModal").classList.contains("open")){closeManager();return true;}
   if(document.getElementById("sideDrawer").classList.contains("open")){closeDrawer();return true;}
-  if(onlyWatchLater||onlyHistory||selectedChannel!=="ALL"||selectedTab!=="All"){onlyWatchLater=false;onlyHistory=false;selectedChannel="ALL";selectedTab="All";refreshUI();return true;}
+  if(onlyWatchLater||onlyHistory||selectedChannel!=="ALL"||selectedTab!=="All"||selectedTimeFilter!=="ALL"){onlyWatchLater=false;onlyHistory=false;selectedChannel="ALL";selectedTab="All";selectedTimeFilter="ALL";saveRememberedNav();refreshUI();return true;}
   return false;
 };
 
@@ -774,12 +904,12 @@ function switchSummaryLang(lang){activeSummaryLang=lang;document.querySelectorAl
 function renderSummaryContent(){
   const box=document.getElementById("sumContentBox");if(!summaryVideoId||!box)return;
   const v=findVideoById(summaryVideoId);if(!v)return;
-  if(activeSummaryLang==="desc"){box.innerHTML=v.summary?esc(v.summary):`<span style="color:#888;">Is video ka description abhi feed me nahi hai. Upar ↻ dabakar latest feed update karein.</span>`;return;}
+  if(activeSummaryLang==="desc"){box.innerHTML=v.summary?esc(v.summary):`<span style="color:var(--muted);">Is video ka description abhi feed me nahi hai. Upar ↻ dabakar latest feed update karein.</span>`;return;}
   const cached=aiSummaryCache[v.id];
   if(cached){const items=activeSummaryLang==="ur"?cached.ur:cached.en;box.innerHTML=Array.isArray(items)&&items.length?`<ul class="sum-bullets">${items.map(pt=>`<li>${esc(pt)}</li>`).join("")}</ul>`:esc(String(items||"Summary unavailable."));return;}
-  if(!getGeminiKey()){box.innerHTML=`<div style="color:#cbd5e1;">English aur Roman Urdu AI summary ke liye neeche free <b>Gemini API Key</b> save karein.<br><br><span style="color:#94a3b8;">Abhi ke liye <b>Description</b> tab padh sakte hain.</span></div>`;return;}
-  if(summaryLoadingId===v.id){box.innerHTML=`<span style="color:#93c5fd;">✨ AI Summary (English + Roman Urdu) ban rahi hai...</span>`;return;}
-  if(summaryErrorMsg){box.innerHTML=`<div style="display:flex;flex-direction:column;gap:8px;"><span style="color:#ff7b89;">Summary generate nahi ho payi: ${esc(summaryErrorMsg)}</span><button class="hdr-btn ok" style="align-self:flex-start;" onclick="generateAISummary(true)">↻ Dubara Try Karein</button></div>`;return;}
+  if(!getGeminiKey()){box.innerHTML=`<div>English aur Roman Urdu AI summary ke liye neeche free <b>Gemini API Key</b> save karein.<br><br><span style="color:var(--muted);">Abhi ke liye <b>Description</b> tab padh sakte hain.</span></div>`;return;}
+  if(summaryLoadingId===v.id){box.innerHTML=`<span style="color:#3b82f6;">✨ AI Summary (English + Roman Urdu) ban rahi hai...</span>`;return;}
+  if(summaryErrorMsg){box.innerHTML=`<div style="display:flex;flex-direction:column;gap:8px;"><span style="color:#ef4444;">Summary generate nahi ho payi: ${esc(summaryErrorMsg)}</span><button class="hdr-btn ok" style="align-self:flex-start;" onclick="generateAISummary(true)">↻ Dubara Try Karein</button></div>`;return;}
   box.innerHTML=`<button class="hdr-btn primary" onclick="generateAISummary(true)">✨ Summary Banayein</button>`;
 }
 
@@ -879,7 +1009,7 @@ function openVideoPreview(vidId,directFull=false){
   setDirectFullscreenLayout(directFull);
   pushModalHistory();
   document.getElementById("videoPreviewModal").classList.add("open");
-  if(prefs.autoWatchOnOpen!==false&&!watchedMap[v.id]){const now=Math.floor(Date.now()/1000);watchedMap[v.id]=now;saveVideoToHistory(v.id,now);delete watchLaterMap[v.id];saveLocalAndQueueSync();}
+  if(prefs.autoWatchOnOpen!==false&&!watchedMap[v.id]){const now=Math.floor(Date.now()/1000);watchedMap[v.id]=now;saveVideoToHistory(v.id,now);delete watchLaterMap[v.id];delete tombstones.unwatched[v.id];tombstones.unwl[v.id]=now;saveLocalAndQueueSync();}
   updateVideoPreviewControls();
   if(directFull){
     iframe.focus({preventScroll:true});
@@ -945,9 +1075,8 @@ function loadCurrentShort(){
   document.getElementById("shPrevBtn").disabled=shortsIndex<=0;
   document.getElementById("shNextBtn").disabled=shortsIndex>=shortsQueue.length-1;
   if(prefs.autoWatchOnOpen!==false&&!onlyHistory&&!watchedMap[v.id]){
-    const now=Math.floor(Date.now()/1000);watchedMap[v.id]=now;saveVideoToHistory(v.id,now);delete watchLaterMap[v.id];
-    localStorage.setItem(WATCH_KEY,JSON.stringify(watchedMap));localStorage.setItem(HIST_KEY,JSON.stringify(watchHistoryMap));localStorage.setItem(WL_KEY,JSON.stringify(watchLaterMap));
-    if(getToken(false)){clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncAll(true),2500);}
+    const now=Math.floor(Date.now()/1000);watchedMap[v.id]=now;saveVideoToHistory(v.id,now);delete watchLaterMap[v.id];delete tombstones.unwatched[v.id];tombstones.unwl[v.id]=now;
+    saveLocalAndQueueSync();
   }
   updateShortsPlayerButtons();
 }
@@ -970,14 +1099,16 @@ function stepShort(delta){
 
 function toggleCurrentShortWL(){
   const v=shortsQueue[shortsIndex];if(!v)return;
-  if(watchLaterMap[v.id]){delete watchLaterMap[v.id];showToast("Watch Later se hataya",null);}
-  else{watchLaterMap[v.id]={id:v.id,title:v.title,channel:v.channel,channel_id:v.channel_id,link:v.link,thumb:v.thumb,published:v.published,duration:formatDuration(v),summary:v.summary||"",category:v.category||"",is_short:true,savedAt:Math.floor(Date.now()/1000)};delete watchedMap[v.id];delete watchHistoryMap[v.id];delete ignoredMap[v.id];showToast("Watch Later me save hua",null);}
+  const now=Math.floor(Date.now()/1000);
+  if(watchLaterMap[v.id]){delete watchLaterMap[v.id];tombstones.unwl[v.id]=now;showToast("Watch Later se hataya",null);}
+  else{watchLaterMap[v.id]={id:v.id,title:v.title,channel:v.channel,channel_id:v.channel_id,link:v.link,thumb:v.thumb,published:v.published,duration:formatDuration(v),summary:v.summary||"",category:v.category||"",is_short:true,savedAt:now};delete tombstones.unwl[v.id];if(watchedMap[v.id])tombstones.unwatched[v.id]=now;if(ignoredMap[v.id])tombstones.unignored[v.id]=now;delete watchedMap[v.id];delete watchHistoryMap[v.id];delete ignoredMap[v.id];showToast("Watch Later me save hua",null);}
   saveLocalAndQueueSync();updateShortsPlayerButtons();
 }
 
 function ignoreCurrentShort(){
   const v=shortsQueue[shortsIndex];if(!v)return;
-  ignoredMap[v.id]=Math.floor(Date.now()/1000);delete watchedMap[v.id];delete watchHistoryMap[v.id];delete watchLaterMap[v.id];
+  const now=Math.floor(Date.now()/1000);
+  ignoredMap[v.id]=now;delete tombstones.unignored[v.id];if(watchedMap[v.id])tombstones.unwatched[v.id]=now;if(watchLaterMap[v.id])tombstones.unwl[v.id]=now;delete watchedMap[v.id];delete watchHistoryMap[v.id];delete watchLaterMap[v.id];
   saveLocalAndQueueSync();showToast("Short Ignored",null);
   if(shortsIndex<shortsQueue.length-1)stepShort(1);else closeShortsPlayer();
 }
@@ -1022,6 +1153,7 @@ function openPicker(cid,cname){
 document.getElementById("deleteChBtn").addEventListener("click",()=>{
   if(!editingChannel||!confirm(`"${editingChannel.title}" ko delete karein?`))return;
   deletedChs[editingChannel.id]=1;deletedChs[editingChannel.title.toLowerCase()]=1;
+  delete tombstones.restoredCh[editingChannel.id];
   addedChs=addedChs.filter(c=>c.id!==editingChannel.id);selectedDelChs.delete(editingChannel.id);
   if(selectedChannel===editingChannel.id)selectedChannel="ALL";
   saveLocalAndQueueSync();closePicker();refreshUI();
@@ -1052,7 +1184,8 @@ document.getElementById("categoryManagerList").addEventListener("click",e=>{cons
 function createNewCategory(){
   const inp=document.getElementById("createCatInput"),name=inp.value.trim();
   if(!name||name==="Uncategorized")return;
-  delete deletedCats[name];if(!customCatList.includes(name))customCatList.push(name);if(!customCatOrder.includes(name))customCatOrder.push(name);
+  delete deletedCats[name];tombstones.restoredCat[name]=Math.floor(Date.now()/1000);
+  if(!customCatList.includes(name))customCatList.push(name);if(!customCatOrder.includes(name))customCatOrder.push(name);
   inp.value="";saveLocalAndQueueSync();openCatDetail(name);
 }
 
@@ -1069,7 +1202,7 @@ function renderCatDetailView(){
   if(!addQ)resBox.innerHTML="";
   else{
     const ms=merged.filter(ch=>getCategory(ch.id,ch.csvCat)!==managedCategory&&(ch.title||"").toLowerCase().includes(addQ)).slice(0,6);
-    resBox.innerHTML=ms.length?ms.map(ch=>`<div class="suggest-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(ch.title)} <span style="color:#888;">(${esc(getCategory(ch.id,ch.csvCat))})</span></span><button class="cat-chip assigned" data-add-cid="${esc(ch.id)}">+ Add</button></div>`).join(""):`<div class="sub">Koi matching channel nahi mila.</div>`;
+    resBox.innerHTML=ms.length?ms.map(ch=>`<div class="suggest-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(ch.title)} <span style="color:var(--muted);">(${esc(getCategory(ch.id,ch.csvCat))})</span></span><button class="cat-chip assigned" data-add-cid="${esc(ch.id)}">+ Add</button></div>`).join(""):`<div class="sub">Koi matching channel nahi mila.</div>`;
   }
   const fQ=document.getElementById("catChFilterInput").value.trim().toLowerCase();
   let list=inCat.filter(ch=>!fQ||(ch.title||"").toLowerCase().includes(fQ));
@@ -1090,7 +1223,8 @@ function renameManagedCategory(){
   const oldCat=managedCategory,newCat=document.getElementById("catDetailRenameInput").value.trim();
   if(!newCat||oldCat===newCat||!confirm(`"${oldCat}" ka naam badal kar "${newCat}" karein?`))return;
   const isU=newCat==="Uncategorized";
-  deletedCats[oldCat]=1;if(!isU)delete deletedCats[newCat];
+  deletedCats[oldCat]=1;delete tombstones.restoredCat[oldCat];
+  if(!isU){delete deletedCats[newCat];tombstones.restoredCat[newCat]=Math.floor(Date.now()/1000);}
   customCatList=customCatList.filter(c=>c!==oldCat);
   customCatOrder=customCatOrder.map(c=>c===oldCat?newCat:c).filter(c=>c&&c!=="Uncategorized");
   if(!isU&&!customCatList.includes(newCat))customCatList.push(newCat);
@@ -1099,7 +1233,7 @@ function renameManagedCategory(){
   csvChannels.forEach(c=>{if(c.csvCat===oldCat)c.csvCat=isU?"":newCat;});
   addedChs.forEach(c=>{if(c.csvCat===oldCat)c.csvCat=isU?"":newCat;});
   allVideos.forEach(v=>{if(v.channel_id&&getCategory(v.channel_id,v.category)===oldCat){if(isU)delete customCats[v.channel_id];else customCats[v.channel_id]=newCat;}});
-  if(selectedTab===oldCat)selectedTab=newCat;
+  if(selectedTab===oldCat){selectedTab=newCat;saveRememberedNav();}
   managedCategory=isU?null:newCat;saveLocalAndQueueSync();refreshUI();if(!managedCategory)showCatListView();
 }
 
@@ -1107,13 +1241,14 @@ function deleteManagedCategory(){
   if(!managedCategory)return;
   const target=managedCategory,chs=getMergedChannels().filter(ch=>getCategory(ch.id,ch.csvCat)===target);
   if(!confirm(`"${target}" category delete karein? Iske ${chs.length} channels "Uncategorized" ho jayenge.`))return;
-  deletedCats[target]=1;customCatList=customCatList.filter(c=>c!==target);customCatOrder=customCatOrder.filter(c=>c!==target);
+  deletedCats[target]=1;delete tombstones.restoredCat[target];
+  customCatList=customCatList.filter(c=>c!==target);customCatOrder=customCatOrder.filter(c=>c!==target);
   chs.forEach(ch=>setChannelCategory(ch.id,"Uncategorized",true));
   Object.keys(videoCatMap).forEach(cid=>{if(videoCatMap[cid]===target)delete videoCatMap[cid];});
   csvChannels.forEach(c=>{if(c.csvCat===target)c.csvCat="";});
   addedChs.forEach(c=>{if(c.csvCat===target)c.csvCat="";});
   allVideos.forEach(v=>{if(v.channel_id&&getCategory(v.channel_id,v.category)===target)delete customCats[v.channel_id];});
-  if(selectedTab===target)selectedTab="All";
+  if(selectedTab===target){selectedTab="All";saveRememberedNav();}
   saveLocalAndQueueSync();showCatListView();refreshUI();
 }
 
@@ -1134,7 +1269,8 @@ function moveCategoryOrder(catName,dir){
 function createCategoryFromSettings(){
   const inp=document.getElementById("setNewCatInp"),name=(inp?inp.value:"").trim();
   if(!name||name==="Uncategorized")return;
-  delete deletedCats[name];if(!customCatList.includes(name))customCatList.push(name);if(!customCatOrder.includes(name))customCatOrder.push(name);
+  delete deletedCats[name];tombstones.restoredCat[name]=Math.floor(Date.now()/1000);
+  if(!customCatList.includes(name))customCatList.push(name);if(!customCatOrder.includes(name))customCatOrder.push(name);
   inp.value="";saveLocalAndQueueSync();refreshUI();
 }
 
@@ -1147,7 +1283,7 @@ function savePrivateRepoConfigFromSettings(){
   loadFeedData().then(()=>{showToast("Private Repo Sync active ho gaya!",null);renderSettingsTab();});
 }
 
-function clearAdminToken(){if(!confirm("Is device se GitHub Token hatayein?"))return;localStorage.removeItem(TOK_KEY);allVideos=[];csvChannels=[];updateOwnerModeUI();renderSettingsTab();refreshUI();}
+function clearAdminToken(){if(!confirm("Is device se GitHub Token hatayein?"))return;localStorage.removeItem(TOK_KEY);setPendingSync(false);allVideos=[];csvChannels=[];updateOwnerModeUI();renderSettingsTab();refreshUI();}
 
 function saveGeminiKeyFromSettings(){
   const inp=document.getElementById("gemKeyInput"),key=(inp?inp.value:"").trim();
@@ -1160,7 +1296,7 @@ function clearGeminiKey(){if(!confirm("Gemini API Key remove karein?"))return;lo
 function renderSettingsTab(){
   const body=document.getElementById("settingsBody");if(!body)return;
   if(activeSettingsTab==="display"){
-    const cats=getAllKnownCategories(),tvm=prefs.tvMode||"auto",tvPlay=prefs.tvPlayerMode||"fullscreen";
+    const cats=getAllKnownCategories(),tvm=prefs.tvMode||"auto",tvPlay=prefs.tvPlayerMode||"fullscreen",thm=prefs.theme||"dark";
     body.innerHTML=`
       <div class="set-card">
         <div class="set-row"><div><b>📺 TV Remote Mode (D-Pad UI)</b><div class="set-desc">3-column grid, category pills, aur remote navigation</div></div></div>
@@ -1172,11 +1308,16 @@ function renderSettingsTab(){
         <div class="set-row" style="margin-top:4px;"><div><b>🎬 TV Video Click Action</b><div class="set-desc">TV par video select karte hi kaise play ho</div></div></div>
         <div class="seg-group">
           <button class="seg-btn ${tvPlay==='fullscreen'?'active':''}" onclick="updateSetting('tvPlayerMode','fullscreen')">⛶ In-App Fullscreen</button>
-          <button class="seg-btn ${tvPlay==='external'?'active':''}" onclick="updateSetting('tvPlayerMode','external')">↗ YouTube / SmartTube App</button>
+          <button class="seg-btn ${tvPlay==='external'?'active':''}" onclick="updateSetting('tvPlayerMode','external')">↗ SmartTube / YouTube App</button>
         </div>
       </div>
       <div class="set-card">
-        <div class="set-row"><div><b>Card Density (Phone)</b><div class="set-desc">Feed me video cards ka size chunein</div></div></div>
+        <div class="set-row"><div><b>Theme (Phone / Desktop)</b><div class="set-desc">TV mode me hamesha Dark theme rehta hai</div></div></div>
+        <div class="seg-group">
+          <button class="seg-btn ${thm==='dark'?'active':''}" onclick="updateSetting('theme','dark')">🌙 Black (Dark)</button>
+          <button class="seg-btn ${thm==='light'?'active':''}" onclick="updateSetting('theme','light')">☀️ White (Light)</button>
+        </div>
+        <div class="set-row" style="margin-top:4px;"><div><b>Card Density (Phone)</b><div class="set-desc">Feed me video cards ka size chunein</div></div></div>
         <div class="seg-group">
           <button class="seg-btn ${prefs.density==='comfortable'?'active':''}" onclick="updateSetting('density','comfortable')">Comfortable</button>
           <button class="seg-btn ${prefs.density==='compact'?'active':''}" onclick="updateSetting('density','compact')">Compact</button>
@@ -1184,7 +1325,8 @@ function renderSettingsTab(){
         </div>
       </div>
       <div class="set-card">
-        <div class="set-row"><div><b>Default Startup Tab</b><div class="set-desc">App khulte hi kaunsa tab dikhe</div></div>
+        <div class="set-row"><div><b>Last Open Category Yaad Rakhein</b><div class="set-desc">App dubara kholne par aakhiri khuli category hi khule</div></div><button class="toggle-btn ${prefs.rememberLastTab!==false?'active':''}" onclick="updateSetting('rememberLastTab',!(prefs.rememberLastTab!==false))">${prefs.rememberLastTab!==false?'ON':'OFF'}</button></div>
+        <div class="set-row"><div><b>Fallback Startup Tab</b><div class="set-desc">Pehli baar ya auto-restore OFF hone par</div></div>
           <select class="cat-select" style="width:155px;" onchange="updateSetting('startupView',this.value)">
             <option value="All" ${prefs.startupView==='All'?'selected':''}>All Videos</option>
             <option value="__WL__" ${prefs.startupView==='__WL__'?'selected':''}>Watch Later</option>
@@ -1364,9 +1506,9 @@ function addNewChannel(){
   const ex=matchedExisting||findExistingChannel({ucId:ucM?ucM[1]:"",handle:hM?hM[1]:"",url,title:name});
   if(ex){if(name&&name!==id){customNames[ex.id]=name;ex.title=name;}setChannelCategory(ex.id,cat||"Uncategorized");}
   else{
-    delete deletedChs[id];delete deletedChs[name.toLowerCase()];
+    delete deletedChs[id];delete deletedChs[name.toLowerCase()];tombstones.restoredCh[id]=Math.floor(Date.now()/1000);
     addedChs=addedChs.filter(c=>c.id!==id);addedChs.unshift({id,url,title:name,csvCat:cat});
-    if(cat){delete deletedCats[cat];customCats[id]=cat;if(!customCatList.includes(cat))customCatList.push(cat);if(!customCatOrder.includes(cat))customCatOrder.push(cat);}
+    if(cat){delete deletedCats[cat];tombstones.restoredCat[cat]=Math.floor(Date.now()/1000);customCats[id]=cat;if(!customCatList.includes(cat))customCatList.push(cat);if(!customCatOrder.includes(cat))customCatOrder.push(cat);}
     customNames[id]=name;saveLocalAndQueueSync();refreshUI();
   }
   document.getElementById("addUrlInput").value="";addNameEl.value="";addNameEl.dataset.manual="";addCatEl.value="Uncategorized";addCatEl.dataset.manual="";
@@ -1401,7 +1543,7 @@ function deleteSelectedChannels(){
   const ids=Array.from(selectedDelChs);
   if(!ids.length||!confirm(`${ids.length} selected channels ko permanently delete karein?`))return;
   const byId=new Map(getMergedChannels().map(c=>[c.id,c]));
-  ids.forEach(id=>{deletedChs[id]=1;const ch=byId.get(id);if(ch&&ch.title)deletedChs[ch.title.toLowerCase()]=1;if(selectedChannel===id)selectedChannel="ALL";});
+  ids.forEach(id=>{deletedChs[id]=1;delete tombstones.restoredCh[id];const ch=byId.get(id);if(ch&&ch.title)deletedChs[ch.title.toLowerCase()]=1;if(selectedChannel===id)selectedChannel="ALL";});
   const idSet=new Set(ids);addedChs=addedChs.filter(c=>!idSet.has(c.id));selectedDelChs.clear();
   saveLocalAndQueueSync();refreshUI();showToast(`${ids.length} channels delete ho gaye`,null);
 }
@@ -1432,6 +1574,69 @@ function renderManagerList(){
 
 document.getElementById("allChannelsList").addEventListener("change",e=>{const chk=e.target.closest("[data-chk-cid]");if(!chk)return;const id=chk.dataset.chkCid;if(chk.checked)selectedDelChs.add(id);else selectedDelChs.delete(id);chk.closest(".ch-item")?.classList.toggle("sel-del",chk.checked);updateBulkBar();});
 document.getElementById("allChannelsList").addEventListener("click",e=>{if(e.target.closest("[data-chk-cid]"))return;const v=e.target.closest("[data-view-cid]");if(v){filterByChannel(v.dataset.viewCid,v.dataset.viewCname);return;}const ed=e.target.closest("[data-edit-cid]");if(ed)openPicker(ed.dataset.editCid,ed.dataset.editCname);});
+
+// TWO-WAY STATE MERGE (TV + PHONE SAFE MERGE)
+function mergeRemoteState(remoteState){
+  if(!remoteState||typeof remoteState!=="object")return;
+  const rDelCats=remoteState.deletedCats||{};
+  Object.keys(rDelCats).forEach(c=>{if(!tombstones.restoredCat[c])deletedCats[c]=1;});
+  Object.keys(deletedCats).forEach(c=>{delete tombstones.restoredCat[c];});
+
+  customCats={...(remoteState.cats||{}),...customCats};
+  customCatList=Array.from(new Set([...(remoteState.catList||[]),...customCatList])).filter(c=>!deletedCats[c]);
+  if(Array.isArray(remoteState.catOrder)&&remoteState.catOrder.length&&!customCatOrder.length){
+    customCatOrder=remoteState.catOrder.filter(c=>!deletedCats[c]);
+  }
+  customNames={...(remoteState.names||{}),...customNames};
+
+  const rDelChs=remoteState.deleted||{};
+  Object.keys(rDelChs).forEach(k=>{if(!tombstones.restoredCh[k])deletedChs[k]=1;});
+
+  const seen=new Set(addedChs.map(c=>c.id));
+  (remoteState.added||[]).forEach(c=>{if(c&&c.id&&!seen.has(c.id)&&!deletedChs[c.id])addedChs.push(c);});
+
+  // Merge Watched (latest timestamp wins unless locally unwatched after remote watch)
+  const rWatched=remoteState.watched||{};
+  Object.entries(rWatched).forEach(([id,ts])=>{
+    const rTs=Number(ts)||0,unwTs=Number(tombstones.unwatched[id]||0);
+    if(rTs>unwTs&&rTs>(Number(watchedMap[id])||0)){
+      watchedMap[id]=rTs;
+      delete watchLaterMap[id];delete ignoredMap[id];
+    }
+  });
+
+  // Merge Watch History
+  const rHist=remoteState.watchHistory||{};
+  Object.entries(rHist).forEach(([id,item])=>{
+    if(!item||!item.id)return;
+    const rTs=Number(item.watchedAt||0),unwTs=Number(tombstones.unwatched[id]||0);
+    if(rTs>unwTs&&(!watchHistoryMap[id]||rTs>(Number(watchHistoryMap[id].watchedAt)||0))){
+      watchHistoryMap[id]=item;
+    }
+  });
+
+  // Merge Ignored
+  const rIgn=remoteState.ignored||{};
+  Object.entries(rIgn).forEach(([id,ts])=>{
+    const rTs=Number(ts)||0,unignTs=Number(tombstones.unignored[id]||0);
+    if(rTs>unignTs&&!watchedMap[id]&&rTs>(Number(ignoredMap[id])||0)){
+      ignoredMap[id]=rTs;
+      delete watchLaterMap[id];
+    }
+  });
+
+  // Merge Watch Later (if not already watched more recently)
+  const rWL=remoteState.watchLater||{};
+  Object.entries(rWL).forEach(([id,item])=>{
+    if(!item||!item.id)return;
+    const rTs=Number(item.savedAt||0),unwlTs=Number(tombstones.unwl[id]||0),wTs=Number(watchedMap[id]||0);
+    if(rTs>unwlTs&&rTs>wTs&&!ignoredMap[id]&&(!watchLaterMap[id]||rTs>(Number(watchLaterMap[id].savedAt)||0))){
+      watchLaterMap[id]=item;
+    }
+  });
+
+  persistLocalMaps();
+}
 
 // PRIVATE GITHUB REPO API (WITH BLOB FALLBACK FOR >1MB FILES)
 async function fetchPrivateRaw(path,tok){
@@ -1464,17 +1669,38 @@ function buildCSVText(){
   return lines.join("\n");
 }
 
-async function putRepoFile(path,text,headers,msg){
-  const url=`${getDataApi()}/contents/${path}`,mRes=await fetch(url,{headers}),meta=mRes.ok?await mRes.json():{};
-  const body={message:msg,content:btoa(unescape(encodeURIComponent(text)))};if(meta.sha)body.sha=meta.sha;
+async function putRepoFile(path,text,headers,msg,knownSha=null){
+  const url=`${getDataApi()}/contents/${path}`;
+  let sha=knownSha;
+  if(!sha){
+    const mRes=await fetch(`${url}?t=${Date.now()}`,{headers});
+    if(mRes.ok){const meta=await mRes.json();sha=meta.sha||null;}
+  }
+  const body={message:msg,content:btoa(unescape(encodeURIComponent(text)))};if(sha)body.sha=sha;
   const res=await fetch(url,{method:"PUT",headers,body:JSON.stringify(body)});if(!res.ok)throw new Error("Save failed");
 }
 
 async function syncAll(silent){
   const tok=getToken(!silent);if(!tok)return;
-  const btn=document.getElementById("syncBtn");btn.textContent="Syncing...";btn.classList.remove("ok");
+  if(!navigator.onLine){setPendingSync(true);if(!silent)alert("Abhi internet offline hai — online aate hi apne aap sync ho jayega.");return;}
+  if(isSyncingNow)return;
+  isSyncingNow=true;updateOwnerModeUI();
   try{
     const headers={Authorization:`Bearer ${tok}`,Accept:"application/vnd.github+json"};
+    // Pull & merge latest remote state first so TV and Phone never overwrite each other
+    let remoteSha=null;
+    try{
+      const metaRes=await fetch(`${getDataApi()}/contents/state.json?t=${Date.now()}`,{headers});
+      if(metaRes.ok){
+        const meta=await metaRes.json();
+        remoteSha=meta.sha||null;
+        if(meta.content){
+          const decoded=decodeURIComponent(escape(atob(String(meta.content).replace(/\s/g,""))));
+          mergeRemoteState(JSON.parse(decoded));
+        }
+      }
+    }catch(_){}
+
     const payload=JSON.stringify({
       cats:customCats,catList:customCatList,catOrder:customCatOrder,deletedCats,names:customNames,added:addedChs,deleted:deletedChs,
       watched:Object.fromEntries(Object.entries(watchedMap).sort((a,b)=>b[1]-a[1]).slice(0,4000)),
@@ -1482,25 +1708,62 @@ async function syncAll(silent){
       ignored:Object.fromEntries(Object.entries(ignoredMap).sort((a,b)=>b[1]-a[1]).slice(0,4000)),
       watchLater:Object.fromEntries(Object.entries(watchLaterMap).sort((a,b)=>(b[1].savedAt||0)-(a[1].savedAt||0)).slice(0,1000))
     });
-    await putRepoFile("state.json",payload,headers,"Sync feed state");
+    await putRepoFile("state.json",payload,headers,"Sync feed state",remoteSha);
     await putRepoFile("subscriptions.csv",buildCSVText(),headers,"Sync subscriptions");
-    btn.textContent="Synced ✓";btn.classList.add("ok");
-  }catch(_){if(!silent)alert("Sync failed — private repo naam aur token permissions check karein.");btn.textContent="Sync";}
+    isSyncingNow=false;
+    setPendingSync(false);
+    refreshUI();
+  }catch(_){
+    isSyncingNow=false;
+    setPendingSync(true);
+    if(!silent)alert("Sync failed — private repo naam aur token permissions check karein.");
+  }
 }
 
-async function triggerUpdate(){
+// CATEGORY-WISE & FULL WORKFLOW UPDATE
+function openUpdateChoiceModal(){
+  const cat=selectedTab;
+  document.getElementById("updChoiceTitle").textContent="↻ Feed Update Karein";
+  document.getElementById("updCatOnlyTitle").textContent=`📁 Sirf "${cat}" Update Karein`;
+  document.getElementById("updCatOnlyDesc").textContent=`Is category ke channels ~10–15 sec me update honge (baaki categories safe rahengi)`;
+  pushModalHistory();
+  const m=document.getElementById("updateChoiceModal");m.classList.add("open");focusFirstIn(m);
+}
+function closeUpdateChoiceModal(){document.getElementById("updateChoiceModal").classList.remove("open");}
+
+function triggerUpdate(){
+  const tok=getToken(true);if(!tok)return;
+  if(!navigator.onLine){alert("Internet offline hai — online hone par update karein.");return;}
+  if(!onlyWatchLater&&!onlyHistory&&selectedTab!=="All"&&selectedTab!=="Uncategorized"){
+    openUpdateChoiceModal();
+    return;
+  }
+  startWorkflowUpdate("");
+}
+
+async function startWorkflowUpdate(categoryName=""){
+  closeUpdateChoiceModal();
   const tok=getToken(true);if(!tok)return;
   const btn=document.getElementById("manualUpdBtn");btn.disabled=true;btn.textContent="...";
+  const cleanCat=(categoryName&&categoryName!=="All"&&categoryName!=="Uncategorized")?categoryName:"";
   try{
     const headers={Authorization:`Bearer ${tok}`,Accept:"application/vnd.github+json"};
-    const res=await fetch(`${getDataApi()}/actions/workflows/update.yml/dispatches`,{method:"POST",headers,body:JSON.stringify({ref:"main"})});
+    const body={ref:"main"};
+    if(cleanCat)body.inputs={category:cleanCat};
+    const res=await fetch(`${getDataApi()}/actions/workflows/update.yml/dispatches`,{method:"POST",headers,body:JSON.stringify(body)});
     if(!res.ok&&res.status!==204)throw new Error("Dispatch failed");
+    showToast(cleanCat?`"${cleanCat}" update shuru ho gaya...`:"Feed update shuru ho gaya...",null);
     let sec=0;
     const timer=setInterval(async()=>{
       sec+=6;btn.textContent=`${sec}s`;if(sec<12)return;
       try{
         const runs=await fetch(`${getDataApi()}/actions/workflows/update.yml/runs?per_page=1&t=${Date.now()}`,{headers}).then(r=>r.json());
-        if(((runs.workflow_runs||[])[0]?.status==="completed")||sec>=90){clearInterval(timer);await loadFeedData();btn.disabled=false;btn.textContent="↻";}
+        if(((runs.workflow_runs||[])[0]?.status==="completed")||sec>=90){
+          clearInterval(timer);
+          await loadFeedData();
+          btn.disabled=false;btn.textContent="↻";
+          showToast(cleanCat?`✅ "${cleanCat}" update ho gaya!`:"✅ Feed update ho gaya!",null);
+        }
       }catch(_){}
     },6000);
   }catch(_){btn.disabled=false;btn.textContent="↻";alert("Update start nahi ho paya. Private repo me Actions: Read & Write check karein.");}
@@ -1519,7 +1782,36 @@ vidBtn.addEventListener("click",()=>{if(showVideos&&!showShorts){showVideos=fals
 shBtn.addEventListener("click",()=>{if(showShorts&&!showVideos){showShorts=false;showVideos=true;}else showShorts=!showShorts;syncFilterBtns();refreshUI();});
 document.getElementById("searchInput").addEventListener("input",()=>{renderNavigationAndFilters();renderVideos();});
 
-async function loadFeedData(){
+function applyParsedFeed(data,csvText,remoteState,isOfflineCache=false){
+  if(remoteState)mergeRemoteState(remoteState);
+  allVideos=data.videos||[];csvChannels=[];lastUploadMap={};videoCatMap={};
+  if(data.channel_last_upload&&typeof data.channel_last_upload==="object"){
+    Object.entries(data.channel_last_upload).forEach(([cid,pub])=>{if(cid&&pub)lastUploadMap[cid]=pub;});
+  }
+  const titleToId={};
+  csvText.split(/\r?\n/).forEach(line=>{
+    if(!line.trim())return;
+    const cols=parseCSVLine(line),cid=(cols[0]||"").trim();
+    if(!cid||cid.toLowerCase()==="channel id")return;
+    const url=(cols[1]||`http://www.youtube.com/channel/${cid}`).trim(),title=(cols[2]||cid).trim();
+    let csvCat=(cols[3]||"").trim();if(csvCat&&deletedCats[csvCat])csvCat="";
+    csvChannels.push({id:cid,url,title,csvCat});titleToId[title.toLowerCase()]=cid;
+  });
+  allVideos.forEach(v=>{
+    if(!v.channel_id)v.channel_id=titleToId[(v.channel||"").toLowerCase()]||v.channel;
+    if(v.channel_id&&v.category&&v.category!=="Uncategorized"&&!deletedCats[v.category])videoCatMap[v.channel_id]=v.category;
+    if(v.channel_id&&v.published){
+      const cur=lastUploadMap[v.channel_id];
+      if(!cur||cur==="NONE"||v.published>cur)lastUploadMap[v.channel_id]=v.published;
+    }
+  });
+  csvChannels.forEach(ch=>{if(!ch.csvCat&&videoCatMap[ch.id])ch.csvCat=videoCatMap[ch.id];});
+  const catNote=data.last_updated_category?` (${data.last_updated_category})`:"";
+  document.getElementById("metaText").textContent=`${isOfflineCache?"📴 Offline • ":"🔒 "}${getMergedChannels().length} ch • Updated ${timeAgo(data.updated_at)}${catNote}`;
+  refreshUI();
+}
+
+async function loadFeedData(silent=false){
   applyTvModeClass();updateOwnerModeUI();
   const tok=getToken(false);
   if(!tok){
@@ -1527,57 +1819,42 @@ async function loadFeedData(){
     renderPrivateConnectPrompt();
     return;
   }
+
+  // Instant render from local offline cache while fresh data fetches
+  const cachedVidStr=localStorage.getItem(FEED_CACHE_KEY);
+  const cachedCsvStr=localStorage.getItem(CSV_CACHE_KEY)||"";
+  if(cachedVidStr&&!allVideos.length){
+    try{applyParsedFeed(JSON.parse(cachedVidStr),cachedCsvStr,null,!navigator.onLine);}catch(_){}
+  }
+
+  if(!navigator.onLine){
+    if(!cachedVidStr){
+      document.getElementById("metaText").textContent="Offline";
+      renderPrivateConnectPrompt("Internet offline hai aur abhi koi cached feed save nahi hai.");
+    }
+    return;
+  }
+
   try{
     const [vidRaw,csvRaw,stateRaw]=await Promise.all([
       fetchPrivateRaw("videos.json",tok),
-      fetchPrivateRaw("subscriptions.csv",tok).catch(()=>""),
+      fetchPrivateRaw("subscriptions.csv",tok).catch(()=>cachedCsvStr),
       fetchPrivateRaw("state.json",tok).catch(()=>null)
     ]);
     if(!vidRaw)throw new Error("Private repo me videos.json nahi mila — pehle workflow run karein.");
-    const data=JSON.parse(vidRaw);
-    const csvText=csvRaw||"";
-    const remoteState=stateRaw?JSON.parse(stateRaw):null;
+    try{localStorage.setItem(FEED_CACHE_KEY,vidRaw);}catch(_){}
+    if(csvRaw)try{localStorage.setItem(CSV_CACHE_KEY,csvRaw);}catch(_){}
 
-    if(remoteState){
-      deletedCats={...(remoteState.deletedCats||{}),...deletedCats};
-      customCats={...remoteState.cats,...customCats};
-      customCatList=Array.from(new Set([...(remoteState.catList||[]),...customCatList])).filter(c=>!deletedCats[c]);
-      if(Array.isArray(remoteState.catOrder)&&remoteState.catOrder.length&&!customCatOrder.length)customCatOrder=remoteState.catOrder.filter(c=>!deletedCats[c]);
-      customNames={...remoteState.names,...customNames};
-      deletedChs={...remoteState.deleted,...deletedChs};
-      watchedMap={...remoteState.watched,...watchedMap};
-      watchHistoryMap={...remoteState.watchHistory,...watchHistoryMap};
-      ignoredMap={...remoteState.ignored,...ignoredMap};
-      watchLaterMap={...remoteState.watchLater,...watchLaterMap};
-      const seen=new Set(addedChs.map(c=>c.id));
-      (remoteState.added||[]).forEach(c=>{if(!seen.has(c.id))addedChs.push(c);});
-    }
-    allVideos=data.videos||[];csvChannels=[];lastUploadMap={};videoCatMap={};
-    if(data.channel_last_upload&&typeof data.channel_last_upload==="object"){
-      Object.entries(data.channel_last_upload).forEach(([cid,pub])=>{if(cid&&pub)lastUploadMap[cid]=pub;});
-    }
-    const titleToId={};
-    csvText.split(/\r?\n/).forEach(line=>{
-      if(!line.trim())return;
-      const cols=parseCSVLine(line),cid=(cols[0]||"").trim();
-      if(!cid||cid.toLowerCase()==="channel id")return;
-      const url=(cols[1]||`http://www.youtube.com/channel/${cid}`).trim(),title=(cols[2]||cid).trim();
-      let csvCat=(cols[3]||"").trim();if(csvCat&&deletedCats[csvCat])csvCat="";
-      csvChannels.push({id:cid,url,title,csvCat});titleToId[title.toLowerCase()]=cid;
-    });
-    allVideos.forEach(v=>{
-      if(!v.channel_id)v.channel_id=titleToId[(v.channel||"").toLowerCase()]||v.channel;
-      if(v.channel_id&&v.category&&v.category!=="Uncategorized"&&!deletedCats[v.category])videoCatMap[v.channel_id]=v.category;
-      if(v.channel_id&&v.published){
-        const cur=lastUploadMap[v.channel_id];
-        if(!cur||cur==="NONE"||v.published>cur)lastUploadMap[v.channel_id]=v.published;
-      }
-    });
-    csvChannels.forEach(ch=>{if(!ch.csvCat&&videoCatMap[ch.id])ch.csvCat=videoCatMap[ch.id];});
-    document.getElementById("metaText").textContent=`🔒 ${getMergedChannels().length} ch • Updated ${timeAgo(data.updated_at)}`;
-    refreshUI();
-    if(isTvModeActive())setTimeout(()=>document.querySelector(".tv-tile")?.focus({preventScroll:true}),120);
+    const data=JSON.parse(vidRaw);
+    const remoteState=stateRaw?JSON.parse(stateRaw):null;
+    applyParsedFeed(data,csvRaw||"",remoteState,false);
+
+    if(pendingSync)syncAll(true);
+    if(!silent&&isTvModeActive())setTimeout(()=>document.querySelector(".tv-tile")?.focus({preventScroll:true}),120);
   }catch(err){
+    if(cachedVidStr){
+      try{applyParsedFeed(JSON.parse(cachedVidStr),cachedCsvStr,null,true);return;}catch(_){}
+    }
     document.getElementById("metaText").textContent="Connection Error";
     renderPrivateConnectPrompt(err.message||"Private repo se data load nahi ho paya.");
   }
