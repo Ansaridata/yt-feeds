@@ -42,15 +42,12 @@
 
     <div class="quick-strip">
       <div class="strip-left">
-        <button class="toggle-btn active" id="videosToggle">Videos</button>
-        <button class="toggle-btn" id="shortsToggle">Shorts</button>
         <select id="timeFilterSelect" class="cat-select time-select" aria-label="Upload Time">
           <option value="ALL">⏱ All Time</option>
           <option value="today">Today (24h)</option>
           <option value="3d">Last 3 Days</option>
           <option value="7d">This Week</option>
         </select>
-        <button class="toggle-btn play-shorts" id="launchShortsBtn" onclick="openShortsPlayer()" style="display:none;">▶ Shorts</button>
       </div>
       <button class="toggle-btn mark-all" id="markAllViewBtn" onclick="handleBulkActionBtn()">✓ Mark All</button>
     </div>
@@ -119,11 +116,11 @@
       </div>
       <button class="upd-choice-btn primary-choice" id="updCatOnlyBtn" onclick="startWorkflowUpdate(selectedTab)">
         <b id="updCatOnlyTitle">Sirf is Category ko Update Karein</b>
-        <span class="set-desc" id="updCatOnlyDesc">Tez update (~10–15 sec) — baaki categories safe rahengi</span>
+        <span class="set-desc" id="updCatOnlyDesc">Tez update (~15–25 sec) — baaki categories safe rahengi</span>
       </button>
       <button class="upd-choice-btn" id="updAllBtn" onclick="startWorkflowUpdate('')">
         <b>🌐 Sabhi Categories Update Karein (All)</b>
-        <span class="set-desc">Saare channels ke latest videos fetch honge (~45–60 sec)</span>
+        <span class="set-desc">Saare channels ke latest videos fetch honge (~2 min)</span>
       </button>
     </div>
   </div>
@@ -314,56 +311,6 @@
           </div>
           <button class="hdr-btn" onclick="closeVideoPreview()">Close</button>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Fullscreen Shorts Swipe Player Modal -->
-  <div class="shorts-modal" id="shortsPlayerModal">
-    <div class="shorts-stage">
-      <div class="shorts-frame-wrap" id="shortsFrameWrap">
-        <iframe id="shortsIframe" src="about:blank" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
-      </div>
-      <div class="shorts-touch-shield" id="shortsTouchShield"></div>
-
-      <div class="shorts-top">
-        <div class="shorts-top-left">
-          <button class="sh-circle-btn" onclick="closeShortsPlayer()" aria-label="Close">✕</button>
-          <span class="shorts-pill-info" id="shortsCounterPill">1 / 1</span>
-        </div>
-        <button class="shorts-pill-info" id="shortsUnlockBtn" onclick="unlockShortsTouch(5000)">🎛 Controls</button>
-      </div>
-
-      <div class="shorts-rail">
-        <button class="rail-item" onclick="stepShort(-1)">
-          <span class="rail-btn" id="shPrevBtn">↑</span>
-          <span class="rail-lbl">Prev</span>
-        </button>
-        <button class="rail-item" onclick="stepShort(1)">
-          <span class="rail-btn" id="shNextBtn">↓</span>
-          <span class="rail-lbl">Next</span>
-        </button>
-        <button class="rail-item" onclick="toggleCurrentShortWL()">
-          <span class="rail-btn" id="shWlBtn">🕒</span>
-          <span class="rail-lbl">Later</span>
-        </button>
-        <button class="rail-item" onclick="ignoreCurrentShort()">
-          <span class="rail-btn" id="shIgnBtn">✕</span>
-          <span class="rail-lbl">Ignore</span>
-        </button>
-        <a class="rail-item" id="shExtLink" href="#" target="_blank" rel="noopener">
-          <span class="rail-btn">↗</span>
-          <span class="rail-lbl">YouTube</span>
-        </a>
-      </div>
-
-      <div class="shorts-bottom">
-        <div class="shorts-ch-row">
-          <button class="shorts-ch-name" id="shChannelBtn" onclick="filterToCurrentShortChannel()">Channel</button>
-          <button class="shorts-cat-tag" id="shCatBtn" onclick="editCurrentShortCategory()">Category</button>
-        </div>
-        <div class="shorts-vid-title" id="shVideoTitle">Short title</div>
-        <div class="shorts-hint">Swipe up/down • Tap video for controls</div>
       </div>
     </div>
   </div>
